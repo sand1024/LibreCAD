@@ -21,30 +21,26 @@
  ******************************************************************************/
 
 #include "lc_cheatsheet_generator.h"
+
+#include <QMap>
 #include <algorithm>
-#include <QApplication>
 #include <QCollator>
-#include <QCursor>
-#include <QDate>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
-#include <QHash>
-#include <QLocale>
-#include <QMap>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPrintDialog>
 #include <QPrinter>
-#include <QTextDocumentFragment>
 #include "lc_action.h"
 #include "lc_commands_tree_item.h"
 #include "lc_commands_tree_model.h"
+#include "lc_printable_html.h"
+#include "lc_print_export_helper.h"
 #include "lc_shortcut_tree_item.h"
 #include "lc_shortcuts_tree_model.h"
 #include "lc_wait_cursor_guard.h"
 #include "main.h"
-
 
 namespace {
     QString getActionDescription(const QAction* action) {
@@ -558,120 +554,37 @@ namespace {
         return pages;
     }
 
-void renderCheatsheetPages(QPainter& painter, QPrinter& printer, const QList<LC_PageData>& pages,
-                               const QMap<QUrl, QPixmap>& docResources, const LC_CheatsheetOptions& options, qreal contentWidth,
-                               qreal maxColHeight, qreal headerHeight, qreal footerHeight, const QRectF& pageRect, int numCols) {
-        const int totalPages = pages.size();
-        const QPixmap logoPix(":/images/librecad.png");
-        QString docTitle;
+    LC_PrintablePageOptions buildPrintablePageOptions(const LC_CheatsheetOptions& options) {
+        LC_PrintablePageOptions pageOptions;
+        pageOptions.m_paperSize = (options.paperSize == CheatsheetPaperSize::Letter)
+                                      ? QPageSize::Letter
+                                      : QPageSize::A4;
+        pageOptions.m_isLandscape = options.isLandscape;
+        pageOptions.m_marginsMm = QMarginsF(10.0, 10.0, 10.0, 10.0);
+        pageOptions.m_resolutionDpi = 96;
+        pageOptions.m_headerHeight = 44.0;
+        pageOptions.m_footerHeight = 26.0;
+        pageOptions.m_logoResourcePath = QStringLiteral(":/images/librecad.png");
+
         if (options.type == CheatsheetType::CommandAliases) {
-            docTitle = LC_CheatsheetGenerator::tr("LibreCAD Command Aliases");
+            pageOptions.m_title = LC_CheatsheetGenerator::tr("LibreCAD Command Aliases");
         }
         else {
-            docTitle = LC_CheatsheetGenerator::tr("LibreCAD Keyboard Shortcuts");
+            pageOptions.m_title = LC_CheatsheetGenerator::tr("LibreCAD Keyboard Shortcuts");
         }
 
-        const QString dateStr = QLocale().toString(QDate::currentDate(), QLocale::LongFormat);
-        const QString versionStr = QString("LibreCAD %1").arg(XSTR(LC_VERSION));
-
-        for (int currentPage = 0; currentPage < totalPages; ++currentPage) {
-            if (currentPage > 0) {
-                printer.newPage();
-            }
-
-            // Running Header
-            if (!logoPix.isNull()) {
-                painter.drawPixmap(QRectF(0, 0, 22, 22), logoPix.scaled(44, 44, Qt::KeepAspectRatio, Qt::SmoothTransformation),
-                                   QRectF(0, 0, 44, 44));
-            }
-
-            QFont titleFont = painter.font();
-            titleFont.setPointSize(11);
-            titleFont.setBold(true);
-
-            painter.setFont(titleFont);
-            painter.setPen(QColor("#111827"));
-            painter.drawText(QRectF(28, 0, contentWidth - 210, 16), Qt::AlignLeft | Qt::AlignVCenter, docTitle);
-
-            QFont subFont = painter.font();
-            subFont.setPointSize(8);
-            subFont.setBold(false);
-
-            painter.setFont(subFont);
-            painter.setPen(QColor("#4b5563"));
-            auto schemeName = !options.schemeName.isEmpty() ? options.schemeName : LC_CheatsheetGenerator::tr("Default");
-            if (options.type == CheatsheetType::CommandAliases) {
-                QString languageName = options.commandsLanguageName;
-                if (!languageName.isEmpty()) {
-                    schemeName = schemeName + " ("+languageName + ")";
-                }
-            }
-            const QString schemeSubtitle = LC_CheatsheetGenerator::tr("Scheme: %1").arg(
-                schemeName);
-            painter.drawText(QRectF(28, 16, contentWidth - 210, 14), Qt::AlignLeft | Qt::AlignVCenter, schemeSubtitle);
-
-            painter.drawText(QRectF(contentWidth - 180, 0, 180, 16), Qt::AlignRight | Qt::AlignVCenter, dateStr);
-            painter.drawText(QRectF(contentWidth - 180, 16, 180, 14), Qt::AlignRight | Qt::AlignVCenter, versionStr);
-
-            painter.setPen(QPen(QColor("#9ca3af"), 0.75));
-            painter.drawLine(QPointF(0, 36), QPointF(contentWidth, 36));
-
-            // Page Content
-            QTextDocument pageDoc;
-            for (auto it = docResources.constBegin(); it != docResources.constEnd(); ++it) {
-                pageDoc.addResource(QTextDocument::ImageResource, it.key(), it.value());
-            }
-            pageDoc.setHtml(assemblePageHtml(pages[currentPage], numCols));
-            pageDoc.setPageSize(QSizeF(contentWidth, maxColHeight));
-
-            painter.save();
-            painter.translate(0, headerHeight);
-            pageDoc.drawContents(&painter, QRectF(0, 0, contentWidth, maxColHeight));
-            painter.restore();
-
-            // Running Footer
-            const qreal footerY = pageRect.height() - footerHeight + 4;
-            painter.setPen(QPen(QColor("#9ca3af"), 0.75));
-            painter.drawLine(QPointF(0, footerY), QPointF(contentWidth, footerY));
-
-            painter.setFont(subFont);
-            painter.setPen(QColor("#6b7280"));
-            painter.drawText(QRectF(0, footerY + 3, contentWidth / 2, 14), Qt::AlignLeft | Qt::AlignVCenter,
-                             LC_CheatsheetGenerator::tr("LibreCAD Cheatsheet"));
-
-            const QString pageStr = LC_CheatsheetGenerator::tr("Page %1 of %2").arg(currentPage + 1).arg(totalPages);
-            painter.drawText(QRectF(contentWidth / 2, footerY + 3, contentWidth / 2, 14), Qt::AlignRight | Qt::AlignVCenter, pageStr);
+        QString schemeName = !options.schemeName.isEmpty()
+                                 ? options.schemeName
+                                 : LC_CheatsheetGenerator::tr("Default");
+        if (options.type == CheatsheetType::CommandAliases && !options.commandsLanguageName.isEmpty()) {
+            schemeName = schemeName + QStringLiteral(" (") + options.commandsLanguageName + QStringLiteral(")");
         }
+        pageOptions.m_subtitle = LC_CheatsheetGenerator::tr("Scheme: %1").arg(schemeName);
+        pageOptions.m_dateText = QLocale().toString(QDate::currentDate(), QLocale::LongFormat);
+        pageOptions.m_versionText = QStringLiteral("LibreCAD %1").arg(XSTR(LC_VERSION));
+        pageOptions.m_footerLeftText = LC_CheatsheetGenerator::tr("LibreCAD Cheatsheet");
+        return pageOptions;
     }
-
-    void showCompletionConfirmation(QWidget* parent, const LC_CheatsheetOptions& options) {
-        if (options.destination == CheatsheetDestination::PdfFile) {
-            const QFileInfo fileInfo(options.pdfFilePath);
-            const QString nativePath = QDir::toNativeSeparators(fileInfo.absoluteFilePath());
-            QMessageBox msgBox(parent);
-            msgBox.setWindowTitle(LC_CheatsheetGenerator::tr("Export Complete"));
-            msgBox.setIcon(QMessageBox::Information);
-            msgBox.setText(LC_CheatsheetGenerator::tr("Cheatsheet PDF generated successfully."));
-            msgBox.setInformativeText(nativePath);
-
-            const auto* btnOpenFolder = msgBox.addButton(LC_CheatsheetGenerator::tr("Open Folder"), QMessageBox::ActionRole);
-            const auto* btnOpenFile = msgBox.addButton(LC_CheatsheetGenerator::tr("Open PDF"), QMessageBox::ActionRole);
-            msgBox.addButton(QMessageBox::Close);
-
-            msgBox.exec();
-
-            if (msgBox.clickedButton() == btnOpenFolder) {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(fileInfo.absolutePath()));
-            }
-            else if (msgBox.clickedButton() == btnOpenFile) {
-                QDesktopServices::openUrl(QUrl::fromLocalFile(fileInfo.absoluteFilePath()));
-            }
-        }
-        else {
-            QMessageBox::information(parent, LC_CheatsheetGenerator::tr("Print Complete"), LC_CheatsheetGenerator::tr("Cheatsheet was sent to the printer successfully."));
-        }
-    }
-
 }
 
 
@@ -679,37 +592,31 @@ bool LC_CheatsheetGenerator::generate(QWidget* parent, const LC_CheatsheetOption
     if (model == nullptr) {
         return false;
     }
-    QPrinter printer(QPrinter::ScreenResolution);
-    printer.setResolution(96);
 
-    const auto pageSize = (options.paperSize == CheatsheetPaperSize::Letter) ? QPageSize(QPageSize::Letter) : QPageSize(QPageSize::A4);
-    printer.setPageSize(pageSize);
-
-    printer.setPageOrientation(options.isLandscape ? QPageLayout::Orientation::Landscape : QPageLayout::Orientation::Portrait);
-    printer.setPageMargins(QMarginsF(10, 10, 10, 10), QPageLayout::Millimeter);
-
-    if (options.destination == CheatsheetDestination::PdfFile) {
-        if (options.pdfFilePath.isEmpty()) {
-            return false;
-        }
-        printer.setOutputFormat(QPrinter::PdfFormat);
-        printer.setOutputFileName(options.pdfFilePath);
+    const bool toPdf = (options.destination == CheatsheetDestination::PdfFile);
+    if (toPdf && options.pdfFilePath.isEmpty()) {
+        return false;
     }
-    else {
+
+    const LC_PrintablePageOptions pageOptions = buildPrintablePageOptions(options);
+
+    QPrinter printer(QPrinter::ScreenResolution);
+    LC_PrintableHtmlRenderer::configurePrinter(printer, pageOptions, toPdf, options.pdfFilePath);
+
+    if (!toPdf) {
         QPrintDialog printDialog(&printer, parent);
         printDialog.setWindowTitle(tr("Print Cheatsheet"));
         if (printDialog.exec() != QDialog::Accepted) {
             return false;
         }
     }
+
     {
         const LC_WaitCursorGuard cursorGuard;
 
-        const QRectF pageRect = printer.pageLayout().paintRectPixels(96);
+        const QRectF pageRect = LC_PrintableHtmlRenderer::paintRectPixels(printer, pageOptions);
         const qreal contentWidth = pageRect.width();
-        constexpr qreal headerHeight = 44.0;
-        constexpr qreal footerHeight = 26.0;
-        const qreal maxColHeight = pageRect.height() - headerHeight - footerHeight;
+        const qreal maxColHeight = LC_PrintableHtmlRenderer::calculateMaxContentHeight(pageRect, pageOptions);
 
         const int numCols = options.isLandscape ? 3 : 2;
         const qreal colGapWidth = contentWidth * 0.02;
@@ -719,23 +626,30 @@ bool LC_CheatsheetGenerator::generate(QWidget* parent, const LC_CheatsheetOption
         const QList<LC_CategoryData> rawCategories = extractRawCategories(model, options, docResources);
         const QList<LC_CategoryData> preparedCategories = prepareCategoriesForLayout(rawCategories, options);
 
-        QTextDocument probeDoc;
-        for (auto it = docResources.constBegin(); it != docResources.constEnd(); ++it) {
-            probeDoc.addResource(QTextDocument::ImageResource, it.key(), it.value());
-        }
+        LC_PrintableIconDocument probeDoc;
+        probeDoc.setPreloadedResources(docResources);
 
         const QList<LC_PageData> pages = packPages(preparedCategories, numCols, colWidth, maxColHeight, probeDoc);
+        QList<QString> pageHtmls;
+        pageHtmls.reserve(pages.size());
+        for (const LC_PageData& pageData : pages) {
+            pageHtmls.append(assemblePageHtml(pageData, numCols));
+        }
 
         QPainter painter(&printer);
         painter.setRenderHint(QPainter::Antialiasing);
 
-        renderCheatsheetPages(painter, printer, pages, docResources, options, contentWidth, maxColHeight, headerHeight, footerHeight,
-                              pageRect, numCols);
+        LC_PrintableHtmlRenderer::renderPrepackedPages(painter, printer, pageHtmls, docResources, pageOptions);
 
         painter.end();
     }
 
-    showCompletionConfirmation(parent, options);
+    LC_PrintExportHelper::showCompletionConfirmation(
+        parent,
+        toPdf,
+        options.pdfFilePath,
+        tr("Cheatsheet PDF generated successfully."),
+        tr("Cheatsheet was sent to the printer successfully."));
 
     return true;
 }
