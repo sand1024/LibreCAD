@@ -27,6 +27,7 @@
 #include "qg_commandwidget.h"
 
 #include <QFileDialog>
+#include <QKeyEvent>
 
 #include "lc_command_manager.h"
 #include "lc_relative_point_input_widget.h"

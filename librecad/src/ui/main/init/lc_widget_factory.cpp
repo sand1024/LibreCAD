@@ -22,6 +22,7 @@
 
 #include "lc_widget_factory.h"
 
+#include <QScreen>
 #include <QStatusBar>
 #include <QToolBar>
 

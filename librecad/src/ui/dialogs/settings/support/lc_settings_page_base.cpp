@@ -37,7 +37,17 @@
 #include "rs.h"
 
 LC_SettingsPageBase::LC_SettingsPageBase(const QString& displayName, std::unique_ptr<LC_SettingsBackend> backend, QObject* parent)
-    : QObject(parent), m_displayName(displayName), m_backend(std::move(backend)), m_binder(m_backend.get(), this) {}
+    : QObject(parent), m_displayName(displayName), m_backend(std::move(backend)), m_binder(m_backend.get(), this) {
+    connect(this, &LC_SettingsPageBase::navigateToPage, this, [this](const QString& pageId) {
+        if (m_navigationHandler != nullptr) {
+            m_navigationHandler(pageId);
+        }
+    });
+}
+
+void LC_SettingsPageBase::setNavigationHandler(std::function<void(const QString&)> handler) {
+    m_navigationHandler = std::move(handler);
+}
 
 void LC_SettingsPageBase::registerSearchTarget(QWidget* target, const QString& text) {
     if (target) {
@@ -257,7 +267,7 @@ void LC_SettingsPageBase::trackSplitter(QSplitter* splitter, int defaultLeftWidt
     }
 }
 
-void LC_SettingsPageBase::loadDialogData(LC_SettingsGroupDialog& group, bool loadPosition) {
+void LC_SettingsPageBase::loadState(LC_SettingsGroupBase& group, bool loadPosition) {
     if (loadPosition) {
         const QString key = id() + "SplitterWidth";
         const int savedWidth = LC_Setting<int>(&group, key, m_trackedSplitterDefaultWidth).get();
@@ -272,7 +282,7 @@ void LC_SettingsPageBase::loadDialogData(LC_SettingsGroupDialog& group, bool loa
     }
 }
 
-void LC_SettingsPageBase::saveDialogData(LC_SettingsGroupDialog& group, bool savePositions) const {
+void LC_SettingsPageBase::saveState(LC_SettingsGroupBase& group, bool savePositions) const {
     if (savePositions && m_trackedSplitter != nullptr && m_widget != nullptr) {
         const QList<int> sizes = m_trackedSplitter->sizes();
         if (!sizes.isEmpty() && sizes.first() > 0) {

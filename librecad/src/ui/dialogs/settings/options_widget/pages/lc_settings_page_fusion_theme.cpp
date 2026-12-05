@@ -83,7 +83,7 @@ void LC_SettingsPageFusionTheme::setupBindings() {
         [](QCheckBox* w, bool val) { w->setChecked(val); });
 }
 
-void LC_SettingsPageFusionTheme::setChildPages(const QList<LC_SettingsPageInterface*>& children) {
+void LC_SettingsPageFusionTheme::setChildPages(const QList<LC_CategoryPageInterface*>& children) {
     if (children.isEmpty()) {
         return;
     }

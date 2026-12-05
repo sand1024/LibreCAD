@@ -88,7 +88,7 @@ public:
     void selectedSetDestroyed() override {onDocumentDestroyed();}
     LC_PropertySheetWidgetOptions* getOptions() const {return m_propertySheetOptions.get();}
     void updatePropertiesSheetFont() const;
-    LC_ActionDescriptor getActionDescriptor(RS2::ActionType actionType) const;
+    LC_ActionDescriptorItem getActionDescriptor(RS2::ActionType actionType) const;
 public slots :
     void onViewDestroyed();
     void onUcsChanged(LC_UCS* ucs);

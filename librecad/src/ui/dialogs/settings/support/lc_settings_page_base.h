@@ -44,6 +44,7 @@ class QAbstractButton;
 class LC_SettingsLinksWidget;
 class LC_SettingsBannerWidget;
 
+
 class LC_SettingsPageBase : public QObject, public LC_SettingsPageInterface {
     Q_OBJECT public:
 
@@ -160,9 +161,10 @@ class LC_SettingsPageBase : public QObject, public LC_SettingsPageInterface {
     void clearSearchHighlight() override;
     void autoIndexLabels() override;
     void updateLivePreview() override;
+    void setNavigationHandler(std::function<void(const QString&)> handler) override;
 
-    void loadDialogData(LC_SettingsGroupDialog& group, bool loadPosition) override;
-    void saveDialogData(LC_SettingsGroupDialog& group, bool savePositions) const override;
+    void loadState(LC_SettingsGroupBase& group, bool loadPosition) override;
+    void saveState(LC_SettingsGroupBase& group, bool savePositions) const override;
 
     virtual bool allowsDirectAccept() const {
         return false;
@@ -285,6 +287,6 @@ private:
     bool m_restartRequired = false;
     QList<LC_SearchTarget> m_searchTargets;
     bool m_isGated = false;
+    std::function<void(const QString&)> m_navigationHandler;
 };
-
 #endif

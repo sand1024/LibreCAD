@@ -27,7 +27,7 @@
 #include <QAction>
 #include <QElapsedTimer>
 
-struct LC_ActionDescriptor {
+struct LC_ActionDescriptorItem {
     QIcon icon;
     QString title;
     QString description;
@@ -109,8 +109,8 @@ namespace LC_ActionKeys {
         return a->property(PROP_DATA_ONLY_ACTION).toBool();
     }
 
-    inline LC_ActionDescriptor getActionItem(const QAction* a) {
-        LC_ActionDescriptor result;
+    inline LC_ActionDescriptorItem getActionItem(const QAction* a) {
+        LC_ActionDescriptorItem result;
         if (a!= nullptr) {
             result.title = a->text().remove('&').trimmed(); // fixme - sand - caching? Actually, it could be system wide
             result.tooltip = a->toolTip();

@@ -131,11 +131,11 @@ void LC_PropertySheetWidget::updatePropertiesSheetFont() const {
     ui->propertySheet->setFontSize(fontPointsSize);
 }
 
-LC_ActionDescriptor LC_PropertySheetWidget::getActionDescriptor(RS2::ActionType actionType) const {
+LC_ActionDescriptorItem LC_PropertySheetWidget::getActionDescriptor(RS2::ActionType actionType) const {
     if (m_actionGroupManager != nullptr) {
         return m_actionGroupManager->getActionItem(actionType);
     }
-    return LC_ActionDescriptor();
+    return LC_ActionDescriptorItem();
 }
 
 void LC_PropertySheetWidget::loadCollapsedSections() {

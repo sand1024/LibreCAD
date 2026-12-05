@@ -41,7 +41,7 @@ public:
     void loadSettings() override;
     bool saveSettings() override;
 
-    void setChildPages(const QList<LC_SettingsPageInterface*>& children) override;
+    void setChildPages(const QList<LC_CategoryPageInterface*>& children) override;
     void onAboutToShow() override;
 
     bool isPageGated() const override;

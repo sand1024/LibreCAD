@@ -147,7 +147,7 @@ void LC_PropertiesProviderGraphicUCS::createUCSListCommands(LC_PropertyContainer
         }
     };
 
-    LC_ActionDescriptor right = m_widget->getActionDescriptor(RS2::ActionUCSCreate);
+    LC_ActionDescriptorItem right = m_widget->getActionDescriptor(RS2::ActionUCSCreate);
 
     createSingleEntityCommand<RS_Graphic>(cont, "ucsStructure", tr("Add UCS..."), right.tooltip,
         isUCS ? tr("Remove UCS...") : "",  isUCS ? tr("Remove UCS\n\nInvokes removal of current UCS") : "", graphic, clickHandler,

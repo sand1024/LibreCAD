@@ -28,9 +28,12 @@
 #include <functional>
 #include <QObject>
 
+
+#include "lc_settings_app_state.h"
+#include "lc_category_scope_interface.h"
 #include "lc_palette_editor_shared.h"
 #include "lc_preset_repository.h"
-#include "lc_settings_app_state.h"
+
 
 class QWidget;
 
@@ -71,9 +74,9 @@ struct LC_PresetManagerUIStrings {
     QString discardConfirmMessage = QObject::tr("You have unsaved modifications to preset '%1'. Do you want to discard these changes?");
 };
 
-class LC_PresetManagerInterface {
+class LC_PresetManagerInterface: public LC_CategoryScopeInterface {
 public:
-    virtual ~LC_PresetManagerInterface() = default;
+    ~LC_PresetManagerInterface() override = default;
 
     virtual bool loadPreset(const QString& key) = 0;
     virtual bool saveCurrentPreset() = 0;
@@ -102,9 +105,9 @@ public:
     virtual bool supportsApply() const { return false; }
     virtual bool supportsImportExport() const { return true; }
 
-    virtual QWidget* getSharedHeaderWidget() { return nullptr; }
-    virtual QWidget* getSharedPreviewWidget() { return nullptr; }
-    virtual QWidget* getSharedBottomWidget() { return nullptr; }
+    QWidget* getSharedHeaderWidget() override { return nullptr; }
+    QWidget* getSharedPreviewWidget() override { return nullptr; }
+    QWidget* getSharedBottomWidget() override { return nullptr; }
     virtual bool isPresetModified() {return false;}
 
     virtual LC_PresetAcceptPolicy acceptPolicy() const { return LC_PresetAcceptPolicy::None; }
@@ -121,16 +124,20 @@ public:
         return isDefaultPreset(key);
     }
 
+    bool isReadOnly() const override {
+        return isReadOnlyDefault();
+    }
+
     virtual QString defaultPresetDisplayName() const {
         const QString name = presetStrings().defaultPresetName;
         return name.isEmpty() ? QObject::tr("Default") : name;
     }
 
-    virtual bool isGated() const { return isReadOnlyDefault(); }
-    virtual QString gatedMessage() const { return presetStrings().defaultReadOnlyMessage; }
-    virtual QString gatedIcon() const { return ""; }
-    virtual QString gatedActionText() const { return presetStrings().duplicateActionText; }
-    virtual std::function<void()> gatedActionCallback() const { return nullptr; }
+    bool isGated() const override { return isReadOnlyDefault(); }
+    QString gatedMessage() const override { return presetStrings().defaultReadOnlyMessage; }
+    QString gatedIcon() const override { return ""; }
+    QString gatedActionText() const override { return presetStrings().duplicateActionText; }
+    std::function<void()> gatedActionCallback() const override { return nullptr; }
 
     // --- Reusable Centralized Preset Helpers ---
     virtual QString currentPresetDisplayName() const;

@@ -24,6 +24,7 @@
 
 #include <QDockWidget>
 #include <QEvent>
+#include <QMouseEvent>
 #include <QSet>
 #include <QStyle>
 #include <QTabBar>

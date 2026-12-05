@@ -955,6 +955,15 @@ void LC_CategoryBrowserWidget::updateGatingState() {
     const bool isSystemGated = (isScopeGated && !isScopeReadOnly) || isPageGated;
     const bool effectiveReadOnly = m_readOnly || isScopeReadOnly;
 
+    LC_ERR << "[GATING_STATE] page:" << m_activePage->id()
+          << "| scope:" << (scope != nullptr)
+          << "| isScopeGated:" << isScopeGated
+          << "| isScopeReadOnly:" << isScopeReadOnly
+          << "| isPageGated:" << isPageGated
+          << "| isSystemGated:" << isSystemGated
+          << "| m_readOnly:" << m_readOnly
+          << "| effectiveReadOnly:" << effectiveReadOnly;
+
     QString gatedMsg;
     QString actionTxt;
     QString gatedIcon;
@@ -1010,6 +1019,11 @@ void LC_CategoryBrowserWidget::updateGatingState() {
     const bool disableHeaderOnReadOnly = (scope != nullptr) ? scope->disablesHeaderOnReadOnly() : true;
     ui->wContainerHeader->setEnabled(!isSystemGated && !(effectiveReadOnly && disableHeaderOnReadOnly));
     ui->wContainerBottom->setEnabled(!isSystemGated);
+
+
+    LC_ERR << "[GATING_RESULT] wContainerTopBar enabled:" << ui->wContainerTopBar->isEnabled()
+           << "| visible:" << ui->wContainerTopBar->isVisible()
+           << "| sharedTopBar enabled:" << (m_sharedTopBarWidget != nullptr ? m_sharedTopBarWidget->isEnabled() : false);
 }
 
 void LC_CategoryBrowserWidget::updateBreadcrumbs(const QModelIndex& index) const {
