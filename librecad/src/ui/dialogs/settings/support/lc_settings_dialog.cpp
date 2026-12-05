@@ -384,6 +384,8 @@ void LC_SettingsDialog::loadInnerDialogData(LC_SettingsGroupDialog& group, bool 
     ui->browserWidget->loadState(group, loadPosition);
 }
 
+#define DEBUT_GATING_
+
 void LC_SettingsDialog::onPresetSelected(const QString& key) {
     LC_SettingsPageInterface* currentPage = activePage();
     if (currentPage == nullptr) {
@@ -429,11 +431,13 @@ void LC_SettingsDialog::onPresetSelected(const QString& key) {
         }
         doUpdatePageLivePreview(currentPage);
 
+#ifdef DEBUG_GATING
         LC_ERR << "[PRESET_SELECTED] key:" << key
                << "| isReadOnlyDefault:" << manager->isReadOnlyDefault()
                << "| isReadOnly:" << manager->isReadOnly()
                << "| isGated:" << manager->isGated()
                << "| presetBar enabled:" << (m_presetBar != nullptr ? m_presetBar->isEnabled() : false);
+#endif
 
         m_presetBar->setDirty(false);
         updateGatingState();
