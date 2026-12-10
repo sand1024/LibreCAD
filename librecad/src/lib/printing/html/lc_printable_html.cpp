@@ -22,13 +22,28 @@
 
 #include "lc_printable_html.h"
 
+#include <QAbstractTextDocumentLayout>
 #include <QColor>
 #include <QFont>
 #include <QIcon>
+#include <QImage>
 #include <QPageLayout>
 #include <QPainter>
 #include <QPen>
 #include <QPrinter>
+#include <QSize>
+#include <QSvgRenderer>
+
+#include "rs_debug.h"
+
+namespace {
+    /*
+     * Upper bound for a rasterised SVG: large enough for any manual figure at print
+     * resolution, small enough that a viewBox declared in user units cannot allocate
+     * a huge bitmap.
+     */
+    constexpr int MAX_RASTER_PIXEL_SIZE = 1024;
+}
 
 LC_PrintableIconDocument::LC_PrintableIconDocument(QObject* parent)
     : QTextDocument(parent) {
@@ -55,18 +70,26 @@ void LC_PrintableIconDocument::clearIconCache() {
 }
 
 QVariant LC_PrintableIconDocument::loadResource(int type, const QUrl& name) {
-    if (type == QTextDocument::ImageResource) {
-        const auto preloadedIt = m_preloadedResources.constFind(name);
-        if (preloadedIt != m_preloadedResources.constEnd()) {
-            return preloadedIt.value();
-        }
+    if (type != QTextDocument::ImageResource) {
+        return QTextDocument::loadResource(type, name);
+    }
 
-        QString path = name.toString();
-        if (path.startsWith(QStringLiteral("qrc:/"))) {
-            path = QStringLiteral(":/") + path.mid(5);
-        }
+    const auto preloadedIt = m_preloadedResources.constFind(name);
+    if (preloadedIt != m_preloadedResources.constEnd()) {
+        return preloadedIt.value();
+    }
 
-        if (path.startsWith(QStringLiteral(":/"))) {
+    QString path = name.toString();
+    if (path.startsWith(QStringLiteral("qrc:/"))) {
+        path = QStringLiteral(":/") + path.mid(5);
+    }
+
+    if (path.startsWith(QStringLiteral(":/"))) {
+        if (path.endsWith(QStringLiteral(".lci"), Qt::CaseInsensitive)) {
+            /*
+             * .lci is LibreCAD's own icon container: only QIcon knows how to read it,
+             * and it has to be downscaled to the icon size the page was laid out for.
+             */
             const auto cachedIt = m_iconCache.constFind(path);
             if (cachedIt != m_iconCache.constEnd()) {
                 return cachedIt.value();
@@ -79,9 +102,57 @@ QVariant LC_PrintableIconDocument::loadResource(int type, const QUrl& name) {
                 return pixmap;
             }
         }
+        else {
+            const QVariant raster = loadRasterResource(path);
+            if (raster.isValid()) {
+                return raster;
+            }
+        }
     }
 
     return QTextDocument::loadResource(type, name);
+}
+
+QVariant LC_PrintableIconDocument::loadRasterResource(const QString& path) {
+    const auto cachedIt = m_iconCache.constFind(path);
+    if (cachedIt != m_iconCache.constEnd()) {
+        return cachedIt.value();
+    }
+
+    QPixmap pixmap(path);
+    if (pixmap.isNull() && path.endsWith(QStringLiteral(".svg"), Qt::CaseInsensitive)) {
+        /*
+         * The SVG plugin may be absent, so an .svg file is rendered through
+         * QSvgRenderer instead of QPixmap, at the natural size declared by the file
+         * itself. Only an absurd size is capped (a rasterised document is not a
+         * vector device), and a degenerate size (0 x 0 in the SVG) falls back to the
+         * icon box so the document never divides by a zero width.
+         */
+        QSvgRenderer renderer(path);
+        if (renderer.isValid()) {
+            QSize size = renderer.defaultSize();
+            if (size.width() <= 0 || size.height() <= 0) {
+                size = QSize(m_iconPixelSize, m_iconPixelSize);
+            }
+            else if (size.width() > MAX_RASTER_PIXEL_SIZE || size.height() > MAX_RASTER_PIXEL_SIZE) {
+                size.scale(QSize(MAX_RASTER_PIXEL_SIZE, MAX_RASTER_PIXEL_SIZE), Qt::KeepAspectRatio);
+            }
+
+            QImage image(size, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            renderer.render(&painter);
+            painter.end();
+            pixmap = QPixmap::fromImage(image);
+        }
+    }
+
+    if (pixmap.isNull()) {
+        return QVariant();
+    }
+
+    m_iconCache.insert(path, pixmap);
+    return pixmap;
 }
 
 void LC_PrintableHtmlRenderer::configurePrinter(QPrinter& printer,
@@ -257,6 +328,7 @@ bool LC_PrintableHtmlRenderer::renderContinuousDocument(
         drawPageChrome(painter, pageRect, currentPage, totalPages, options, logoPix);
 
         const qreal pageTopY = static_cast<qreal>(currentPage) * maxContentHeight;
+
         painter.save();
         painter.setClipRect(QRectF(0.0, options.m_headerHeight, contentWidth, maxContentHeight));
         painter.translate(0.0, options.m_headerHeight - pageTopY);

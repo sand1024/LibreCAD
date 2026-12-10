@@ -54,6 +54,14 @@ protected:
     QVariant loadResource(int type, const QUrl& name) override;
 
 private:
+    /*
+     * Loads a raster or SVG file from the Qt resource system at its natural size
+     * (SVG scaled into the icon pixel size box). Returns an invalid QVariant when
+     * the file cannot be read, so loadResource() falls back to the default
+     * QTextDocument lookup instead of swallowing the miss.
+     */
+    QVariant loadRasterResource(const QString& path);
+
     int m_iconPixelSize{48};
     QMap<QUrl, QPixmap> m_preloadedResources;
     QHash<QString, QPixmap> m_iconCache;
