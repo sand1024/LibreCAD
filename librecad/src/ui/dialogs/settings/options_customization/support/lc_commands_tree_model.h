@@ -25,7 +25,6 @@
 #define LC_COMMANDS_TREE_MODEL_H
 
 #include <qaction.h>
-#include <QMultiMap>
 
 #include "lc_action_mapping_tree_model_base.h"
 #include "lc_command_types.h"
@@ -62,6 +61,8 @@ public:
                                 const QStringList& effectiveTriggers, bool isModified);
 
     void recalculateCollisions(const CommandsConfig& config,  LC_ActionGroupManager* agm, const LC_ActionTypeMapper* mapper);
+
+
 
     bool checkForCollisions(const CommandsConfig& config,
                              LC_ActionGroupManager* agm,

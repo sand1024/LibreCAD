@@ -216,6 +216,10 @@ QVariant LC_CommandsTreeModel::data(const QModelIndex& index, int role) const {
         return item->icon();
     }
 
+    if (role == Qt::UserRole) {
+        return item->identifier();
+    }
+
     return LC_ActionMappingTreeModelBase::data(index, role);
 }
 

@@ -71,7 +71,11 @@ QVariant LC_ShortcutsTreeModel::data(const QModelIndex& index, const int role) c
     }
 
     if (role == Qt::UserRole) {
-        return item->name();
+        auto action = item->getAction();
+        if (action != nullptr) {
+            auto id = action->objectName();
+            return id;
+        }
     }
 
     return LC_ActionMappingTreeModelBase::data(index, role);
