@@ -439,5 +439,9 @@
         <file alias="move_copy_only.lci">move_copy_only.svg</file>
         <file alias="options_drafting.lci">options_drafting.svg</file>
         <file alias="command_line.lci">command_line.svg</file>
+        <file alias="expand_all_hor.lci">expand_all_hor.svg</file>
+        <file alias="collapse_hor.lci">collapse_hor.svg</file>
+        <file alias="docs_home.lci">docs_home.svg</file>
+        <file alias="widget_help.lci">widget_help.svg</file>
     </qresource>
 </RCC>
