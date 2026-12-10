@@ -89,18 +89,6 @@ void LC_SettingsPageShortcuts::loadSettings() {
     validateCollisions();
 }
 
-LC_SettingsPageInterface::LC_PageDialogAction LC_SettingsPageShortcuts::onDialogShown(const QVariant& actionParam) {
-    LC_SettingsPageBase::onDialogShown(actionParam);
-    if (actionParam.isValid()) {
-        QString val = actionParam.toString();
-        if (val == "cheatsheet") {
-            onExportCheatsheetClicked();
-            return LC_PageDialogAction::CloseAccept;
-        }
-    }
-    return LC_PageDialogAction::KeepOpen;
-}
-
 void LC_SettingsPageShortcuts::setupUi() {
     ui->setupUi(m_widget);
 
@@ -535,4 +523,35 @@ void LC_SettingsPageShortcuts::onTreeContextMenuRequested(const QPoint& pos) {
 void LC_SettingsPageShortcuts::onResetAllClicked() {
     loadSettings(); // Reloads active preset from disk/defaults and rebuilds tree
     onControlChanged();
+}
+
+void LC_SettingsPageShortcuts::tryToSelectAction(QString val) const {
+    auto actionByName = m_actionGroupManager->getActionByName(val); // check action is present
+    if (actionByName != nullptr) {
+        const auto actionId = actionByName->objectName();
+        QModelIndexList matches = m_mappingTreeModel->match(m_mappingTreeModel->index(0, 0), // Start at top-left
+                                                             Qt::UserRole, // Role to check
+                                                             actionId, // Value to match
+                                                             1, // Stop after 1 match
+                                                             Qt::MatchExactly | Qt::MatchRecursive);
+
+        if (!matches.isEmpty()) {
+            ui->tvMappingsTree->scrollTo(matches.first());
+            ui->tvMappingsTree->setCurrentIndex(matches.first());
+        }
+    }
+}
+
+LC_SettingsPageInterface::LC_PageDialogAction LC_SettingsPageShortcuts::onDialogShown(const QVariant& actionParam) {
+    LC_SettingsPageBase::onDialogShown(actionParam);
+    if (actionParam.isValid()) {
+        QString val = actionParam.toString();
+        if (val == "cheatsheet") {
+            onExportCheatsheetClicked();
+            return LC_PageDialogAction::CloseAccept;
+        }
+        // assume this is name of action
+        tryToSelectAction(val);
+    }
+    return LC_PageDialogAction::KeepOpen;
 }

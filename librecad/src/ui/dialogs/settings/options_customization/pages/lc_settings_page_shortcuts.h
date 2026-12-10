@@ -68,6 +68,7 @@ private slots:
     void onResetItemClicked();
     void onClearItemClicked();
     void onResetAllClicked();
+    void tryToSelectAction(QString val) const;
     void onShowConflictsRequested();
     void onClearConflictsFilterRequested();
     void onControlChanged();

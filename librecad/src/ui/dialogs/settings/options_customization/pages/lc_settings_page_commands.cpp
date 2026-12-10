@@ -813,6 +813,30 @@ void LC_SettingsPageCommands::onTreeContextMenuRequested(const QPoint& pos) {
     menu.exec(ui->tvCommandsTree->viewport()->mapToGlobal(pos));
 }
 
+void LC_SettingsPageCommands::tryToSelectAction(QString val) const {
+    auto actionTypeMapper = m_presetManager->getActionTypeMapper();
+    if (actionTypeMapper != nullptr) {
+        auto actionType = actionTypeMapper->actionTypeFromName(val); // check that such action has support for command line
+        if (actionType != RS2::ActionNone) {
+            auto actionByName = m_actionGroupManager->getActionByName(val); // check action is present
+            if (actionByName != nullptr) {
+                const auto actionId = actionByName->objectName();
+                QModelIndexList matches = m_commandsTreeModel->match(m_commandsTreeModel->index(0, 0), // Start at top-left
+                                                                     Qt::UserRole, // Role to check
+                                                                     actionId, // Value to match
+                                                                     1, // Stop after 1 match
+                                                                     Qt::MatchExactly | Qt::MatchRecursive
+                    );
+
+                if (!matches.isEmpty()) {
+                    ui->tvCommandsTree->scrollTo(matches.first());
+                    ui->tvCommandsTree->setCurrentIndex(matches.first());
+                }
+            }
+        }
+    }
+}
+
 LC_SettingsPageInterface::LC_PageDialogAction LC_SettingsPageCommands::onDialogShown(const QVariant& actionParam) {
     LC_SettingsPageBase::onDialogShown(actionParam);
     if (actionParam.isValid()) {
@@ -821,6 +845,8 @@ LC_SettingsPageInterface::LC_PageDialogAction LC_SettingsPageCommands::onDialogS
             onExportCheatsheetClicked();
             return LC_PageDialogAction::CloseAccept;
         }
+        // assume this is name of action
+        tryToSelectAction(val);
     }
     return LC_PageDialogAction::KeepOpen;
 }
