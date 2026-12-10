@@ -32,6 +32,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <QElapsedTimer>
 
 #include "lc_preview_visibility_controller.h"
 #include "lc_setting.h"
@@ -91,18 +92,28 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
     m_findShortcut = new QShortcut(QKeySequence(QKeySequence::Find), this);
     m_findShortcut->setContext(Qt::WidgetWithChildrenShortcut);
 
+    ui->leSearch->setClearButtonEnabled(true);
+
     connect(m_findShortcut, &QShortcut::activated, this, [this]() {
-        ui->leSearch->setFocus(Qt::ShortcutFocusReason);
-        ui->leSearch->selectAll();
-    });
+         ui->leSearch->setFocus(Qt::ShortcutFocusReason);
+         ui->leSearch->selectAll();
+         emit searchShortcutActivated();
+     });
 
     setSearchPlaceholder(tr("Search..."), tr("Search... (%1)"));
 
     connect(ui->leSearch, &QLineEdit::textChanged, this, &LC_CategoryBrowserWidget::onSearchTextChanged);
     connect(ui->leSearch, &QLineEdit::returnPressed, this, &LC_CategoryBrowserWidget::onSearchReturnPressed);
+
     connect(ui->tvCategoriesTree, &QTreeView::activated, this, &LC_CategoryBrowserWidget::onCategorySelected);
+    connect(ui->tvCategoriesTree, &QTreeView::clicked, this, [this](const QModelIndex& index) {
+        if (index.isValid()) {
+            emit categoryClicked(index.data(Qt::UserRole).toString());
+        }
+    });
     connect(ui->tvCategoriesTree->selectionModel(), &QItemSelectionModel::currentChanged,
             this, &LC_CategoryBrowserWidget::onCategorySelected);
+
 
     connect(ui->btnBack, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateBack);
     connect(ui->btnForward, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateForward);
@@ -119,6 +130,7 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
             }
         }
     });
+
 
     connect(ui->tbCollapseAllCategories, &QToolButton::clicked, this, [this](bool) {
         ui->tvCategoriesTree->collapseAll();
@@ -241,7 +253,9 @@ void LC_CategoryBrowserWidget::registerPage(std::unique_ptr<LC_CategoryPageInter
         }
 
         m_pageStackedWidgets[pageId] = widgetToStack;
-        ui->swContent->addWidget(widgetToStack);
+        if (ui->swContent->indexOf(widgetToStack) == -1) {
+            ui->swContent->addWidget(widgetToStack);
+        }
     }
 }
 
@@ -378,18 +392,30 @@ void LC_CategoryBrowserWidget::rebuildSearchIndex() {
     }
 }
 
+void LC_CategoryBrowserWidget::refreshSearchFilter() {
+    if (ui->leSearch != nullptr) {
+        onSearchTextChanged(ui->leSearch->text());
+    }
+}
+
 bool LC_CategoryBrowserWidget::matchesSearchIndex(const QString& pageId, const QString& filterText) const {
-    if (m_searchIndex.contains(pageId)) {
-        for (const QString& kw : m_searchIndex.value(pageId)) {
-            if (kw.contains(filterText, Qt::CaseInsensitive)) {
-                return true;
-            }
-        }
+    const QStringList tokens = LC_CategoryPageInterface::tokenizeSearchQuery(filterText);
+    if (tokens.isEmpty()) {
+        return true;
     }
 
     const auto it = m_pageMapByPageId.find(pageId);
-    if (it != m_pageMapByPageId.end() && it->second != nullptr) {
-        return it->second->matchesFilter(filterText);
+    const LC_CategoryPageInterface* page = (it != m_pageMapByPageId.end()) ? it->second : nullptr;
+    const QString displayName = (page != nullptr) ? page->displayName() : QString();
+
+    if (m_searchIndex.contains(pageId)) {
+        if (LC_CategoryPageInterface::matchesSearchTokens(displayName, m_searchIndex.value(pageId), tokens)) {
+            return true;
+        }
+    }
+
+    if (page != nullptr) {
+        return page->matchesFilter(filterText);
     }
     return false;
 }
@@ -439,6 +465,27 @@ void LC_CategoryBrowserWidget::sortChildrenByWeight(QStandardItem* parentItem) c
     }
 }
 
+QStandardItem* LC_CategoryBrowserWidget::createTreeItem(const LC_CategoryPageInterface* page) const {
+    auto* item = new QStandardItem(page->displayName());
+    item->setData(page->id(), Qt::UserRole);
+
+    const QIcon pageIcon = page->icon();
+    if (!pageIcon.isNull()) {
+        item->setIcon(pageIcon);
+    }
+
+    const QString pageToolTip = page->toolTip();
+    if (!pageToolTip.isEmpty()) {
+        item->setToolTip(pageToolTip);
+    }
+
+    if (page->isMuted()) {
+        item->setForeground(QApplication::palette().brush(QPalette::Disabled, QPalette::Text));
+    }
+
+    return item;
+}
+
 void LC_CategoryBrowserWidget::buildCategoryTree() {
     m_treeModel->clear();
     m_treeItemMapByPageId.clear();
@@ -459,8 +506,7 @@ void LC_CategoryBrowserWidget::buildCategoryTree() {
             const QString pageId = page->id();
 
             if (parentId.isEmpty()) {
-                auto* item = new QStandardItem(page->displayName());
-                item->setData(pageId, Qt::UserRole);
+                QStandardItem* item = createTreeItem(page);
                 m_treeModel->appendRow(item);
                 m_treeItemMapByPageId[pageId] = item;
                 it = pending.erase(it);
@@ -470,8 +516,7 @@ void LC_CategoryBrowserWidget::buildCategoryTree() {
                 const auto parentIt = m_treeItemMapByPageId.find(parentId);
                 if (parentIt != m_treeItemMapByPageId.end()) {
                     auto* parentItem = parentIt->second;
-                    auto* item = new QStandardItem(page->displayName());
-                    item->setData(pageId, Qt::UserRole);
+                    QStandardItem* item = createTreeItem(page);
                     parentItem->appendRow(item);
                     m_treeItemMapByPageId[pageId] = item;
                     it = pending.erase(it);
@@ -483,6 +528,7 @@ void LC_CategoryBrowserWidget::buildCategoryTree() {
             }
         }
     }
+
 
     if (!pending.empty()) {
         for (const auto* orphan : pending) {
@@ -557,6 +603,8 @@ bool LC_CategoryBrowserWidget::selectPage(const QString& pageId) {
     return false;
 }
 
+#define DEBUG_CLEAR_
+
 void LC_CategoryBrowserWidget::onSearchTextChanged(const QString& text) {
     m_filterModel->setFilterText(text);
     const bool hasFilterText = !text.trimmed().isEmpty();
@@ -574,15 +622,20 @@ void LC_CategoryBrowserWidget::onSearchTextChanged(const QString& text) {
     else {
         restoreTreeExpandedState();
         ui->leSearch->setErrorState(false);
-
+#ifdef DEBUG_CLEAR
         LC_ERR << "[SEARCH_CLEAR] Filter cleared. Resetting highlights across all pages.";
+#endif
         for (const auto& page : m_pages) {
             if (page != nullptr) {
+#ifdef DEBUG_CLEAR
                 LC_ERR << "[SEARCH_CLEAR] Clearing page:" << page->id();
+#endif
                 page->clearSearchHighlight();
             }
         }
     }
+
+    emit searchFilterApplied(text);
 }
 
 void LC_CategoryBrowserWidget::onSearchReturnPressed() {
@@ -1270,4 +1323,134 @@ void LC_CategoryBrowserWidget::updatePageLivePreview(LC_CategoryPageInterface* p
             preview->update();
         }
     }
+}
+
+void LC_CategoryBrowserWidget::setTreeVisible(bool visible) {
+    if (ui->wContainerLeft != nullptr) {
+        ui->wContainerLeft->setVisible(visible);
+    }
+}
+
+bool LC_CategoryBrowserWidget::isTreeVisible() const {
+    if (ui->wContainerLeft != nullptr) {
+        return ui->wContainerLeft->isVisible();
+    }
+    return true;
+}
+
+QLineEdit* LC_CategoryBrowserWidget::searchLineEdit() const {
+    return ui->leSearch;
+}
+
+LC_CategoryFilterModel* LC_CategoryBrowserWidget::filterModel() const {
+    return m_filterModel;
+}
+
+QString LC_CategoryBrowserWidget::breadcrumbPath(const QString& pageId, bool includeSelf) const {
+    const LC_CategoryPageInterface* page = pageById(pageId);
+    if (page == nullptr) {
+        return QString();
+    }
+
+    QStringList segments;
+    if (includeSelf) {
+        segments.prepend(page->displayName());
+    }
+
+    QString currentParentId = page->parentId();
+    while (!currentParentId.isEmpty()) {
+        const LC_CategoryPageInterface* parentPage = pageById(currentParentId);
+        if (parentPage == nullptr) {
+            break;
+        }
+        segments.prepend(parentPage->displayName());
+        currentParentId = parentPage->parentId();
+    }
+
+    return segments.join(QStringLiteral(" > "));
+}
+
+void LC_CategoryBrowserWidget::attachSearchLineEditToLayout(QBoxLayout* targetLayout,
+                                                            int insertIndex,
+                                                            int stretch) {
+    if (ui->leSearch == nullptr || targetLayout == nullptr) {
+        return;
+    }
+
+    if (QWidget* currentParent = ui->leSearch->parentWidget(); currentParent != nullptr) {
+        if (QLayout* currentLayout = currentParent->layout(); currentLayout != nullptr) {
+            currentLayout->removeWidget(ui->leSearch);
+        }
+    }
+
+    if (QWidget* targetParent = targetLayout->parentWidget(); targetParent != nullptr) {
+        ui->leSearch->setParent(targetParent);
+    }
+
+    if (insertIndex < 0 || insertIndex > targetLayout->count()) {
+        targetLayout->addWidget(ui->leSearch, stretch);
+    }
+    else {
+        targetLayout->insertWidget(insertIndex, ui->leSearch, stretch);
+    }
+    ui->leSearch->show();
+}
+
+void LC_CategoryBrowserWidget::restoreSearchLineEditLayout() {
+    if (ui->leSearch == nullptr || ui->gridLayout == nullptr || ui->wContainerLeft == nullptr) {
+        return;
+    }
+
+    if (QWidget* currentParent = ui->leSearch->parentWidget(); currentParent != nullptr) {
+        if (QLayout* currentLayout = currentParent->layout(); currentLayout != nullptr) {
+            currentLayout->removeWidget(ui->leSearch);
+        }
+    }
+
+    ui->leSearch->setParent(ui->wContainerLeft);
+    ui->gridLayout->addWidget(ui->leSearch, 0, 0);
+    ui->leSearch->show();
+}
+
+QStringList LC_CategoryBrowserWidget::childPageIds(const QString& parentPageId) const {
+    QStringList result;
+    if (m_treeModel == nullptr) {
+        return result;
+    }
+
+    if (parentPageId.isEmpty()) {
+        const int rowCount = m_treeModel->rowCount();
+        result.reserve(rowCount);
+        for (int r = 0; r < rowCount; ++r) {
+            const QStandardItem* item = m_treeModel->item(r, 0);
+            if (item == nullptr) {
+                continue;
+            }
+            const QString pageId = item->data(Qt::UserRole).toString();
+            if (!pageId.isEmpty() && pageId != QStringLiteral("home")) {
+                result.append(pageId);
+            }
+        }
+        return result;
+    }
+
+    const auto it = m_treeItemMapByPageId.find(parentPageId);
+    if (it == m_treeItemMapByPageId.end() || it->second == nullptr) {
+        return result;
+    }
+
+    const QStandardItem* parentItem = it->second;
+    const int rowCount = parentItem->rowCount();
+    result.reserve(rowCount);
+    for (int r = 0; r < rowCount; ++r) {
+        const QStandardItem* childItem = parentItem->child(r, 0);
+        if (childItem == nullptr) {
+            continue;
+        }
+        const QString childId = childItem->data(Qt::UserRole).toString();
+        if (!childId.isEmpty()) {
+            result.append(childId);
+        }
+    }
+    return result;
 }

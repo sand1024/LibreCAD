@@ -23,13 +23,15 @@
 #ifndef LC_CATEGORY_PAGE_INTERFACE_H
 #define LC_CATEGORY_PAGE_INTERFACE_H
 
+#include <functional>
+#include <QIcon>
 #include <QList>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <QStringView>
 #include <QVariant>
 #include <QWidget>
-#include <functional>
 
 class LC_SettingsGroupBase;
 
@@ -66,6 +68,10 @@ public:
 
     virtual QString displayName() const = 0;
 
+    virtual QIcon icon() const { return QIcon(); }
+    virtual QString toolTip() const { return QString(); }
+    virtual bool isMuted() const { return false; }
+
     int sortWeight() const { return m_sortWeight; }
     void setSortWeight(int weight) { m_sortWeight = weight; }
 
@@ -95,6 +101,114 @@ public:
     virtual void setNavigationHandler([[maybe_unused]] std::function<void(const QString&)> handler) {}
 
     // --- Search & Filtering ---
+    static QStringList tokenizeSearchQuery(const QString& query) {
+        QStringList tokens;
+        QString current;
+        for (const QChar ch : query) {
+            if (ch.isSpace()) {
+                if (!current.isEmpty()) {
+                    tokens.append(current);
+                    current.clear();
+                }
+            }
+            else {
+                current.append(ch);
+            }
+        }
+        if (!current.isEmpty()) {
+            tokens.append(current);
+        }
+        return tokens;
+    }
+
+    static bool matchesSearchToken(const QString& candidate, const QString& token) {
+        if (token.isEmpty()) {
+            return true;
+        }
+        if (candidate.isEmpty()) {
+            return false;
+        }
+        if (token.size() >= 4) {
+            return candidate.contains(token, Qt::CaseInsensitive);
+        }
+
+        const qsizetype candidateLen = candidate.size();
+        const qsizetype tokenLen = token.size();
+        if (candidateLen < tokenLen) {
+            return false;
+        }
+
+        const QStringView candidateView(candidate);
+        const QStringView tokenView(token);
+        for (qsizetype i = 0; i <= candidateLen - tokenLen; ++i) {
+            const QChar curr = candidate.at(i);
+            bool isBoundary = (i == 0);
+            if (!isBoundary) {
+                const QChar prev = candidate.at(i - 1);
+                isBoundary = !prev.isLetterOrNumber() || (prev.isLower() && curr.isUpper());
+            }
+            if (isBoundary && candidateView.sliced(i, tokenLen).compare(tokenView, Qt::CaseInsensitive) == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool matchesSearchTokens(const QString& displayName,
+                                    const QStringList& keywords,
+                                    const QStringList& tokens) {
+        if (tokens.isEmpty()) {
+            return true;
+        }
+        for (const QString& token : tokens) {
+            bool tokenMatched = matchesSearchToken(displayName, token);
+            if (!tokenMatched) {
+                for (const QString& kw : keywords) {
+                    if (matchesSearchToken(kw, token)) {
+                        tokenMatched = true;
+                        break;
+                    }
+                }
+            }
+            if (!tokenMatched) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    virtual bool matchesFilter(const QString& pattern) const {
+        const QStringList tokens = tokenizeSearchQuery(pattern);
+        return matchesSearchTokens(displayName(), searchKeywords(), tokens);
+    }
+
+    virtual int searchScore(const QString& pattern) const {
+        const QString trimmed = pattern.trimmed();
+        if (trimmed.isEmpty()) {
+            return 0;
+        }
+        const QString name = displayName();
+        if (name.compare(trimmed, Qt::CaseInsensitive) == 0) {
+            return 1000;
+        }
+        if (name.startsWith(trimmed, Qt::CaseInsensitive)) {
+            return 700;
+        }
+        const QStringList tokens = tokenizeSearchQuery(trimmed);
+        bool allInName = !tokens.isEmpty();
+        for (const QString& token : tokens) {
+            if (!matchesSearchToken(name, token)) {
+                allInName = false;
+                break;
+            }
+        }
+        if (allInName) {
+            return 400;
+        }
+        return 100;
+    }
+
+
     virtual QList<LC_SearchTarget> searchTargets() const = 0;
     virtual void registerSearchTarget(QWidget* target, const QString& text) = 0;
     virtual void highlightSearchPattern(const QString& pattern) = 0;
@@ -111,20 +225,6 @@ public:
         return keywords;
     }
 
-    virtual bool matchesFilter(const QString& pattern) const {
-        if (pattern.isEmpty()) {
-            return true;
-        }
-        if (displayName().contains(pattern, Qt::CaseInsensitive)) {
-            return true;
-        }
-        for (const QString& kw : searchKeywords()) {
-            if (kw.contains(pattern, Qt::CaseInsensitive)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     // --- State, Validation & Gating ---
     virtual bool isModified() const { return false; }

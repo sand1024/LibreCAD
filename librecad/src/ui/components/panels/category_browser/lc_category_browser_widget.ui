@@ -1,377 +1,379 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
-    <class>LC_CategoryBrowserWidget</class>
-    <widget class="QWidget" name="LC_CategoryBrowserWidget">
-        <property name="geometry">
-            <rect>
-                <x>0</x>
-                <y>0</y>
-                <width>1100</width>
-                <height>500</height>
-            </rect>
-        </property>
-        <layout class="QVBoxLayout" name="mainLayout">
-            <property name="spacing">
-                <number>0</number>
-            </property>
-            <property name="leftMargin">
-                <number>0</number>
-            </property>
-            <property name="topMargin">
-                <number>0</number>
-            </property>
-            <property name="rightMargin">
-                <number>0</number>
-            </property>
-            <property name="bottomMargin">
-                <number>0</number>
-            </property>
-            <item>
-                <widget class="QSplitter" name="splMain">
-                    <property name="orientation">
-                        <enum>Qt::Orientation::Horizontal</enum>
-                    </property>
-                    <property name="childrenCollapsible">
-                        <bool>false</bool>
-                    </property>
-                    <widget class="QWidget" name="wContainerLeft" native="true">
-                        <layout class="QVBoxLayout" name="leftLayout">
-                            <property name="spacing">
-                                <number>6</number>
-                            </property>
-                            <property name="leftMargin">
-                                <number>0</number>
-                            </property>
-                            <property name="topMargin">
-                                <number>0</number>
-                            </property>
-                            <property name="rightMargin">
-                                <number>0</number>
-                            </property>
-                            <property name="bottomMargin">
-                                <number>0</number>
-                            </property>
-                            <item>
-                                <layout class="QGridLayout" name="gridLayout">
-                                    <item row="0" column="1">
-                                        <widget class="QToolButton" name="tbCategoriesExpandAllCategories">
-                                            <property name="toolTip">
-                                                <string>Expand All
+ <class>LC_CategoryBrowserWidget</class>
+ <widget class="QWidget" name="LC_CategoryBrowserWidget">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1100</width>
+    <height>500</height>
+   </rect>
+  </property>
+  <layout class="QVBoxLayout" name="mainLayout">
+   <property name="spacing">
+    <number>0</number>
+   </property>
+   <property name="leftMargin">
+    <number>0</number>
+   </property>
+   <property name="topMargin">
+    <number>0</number>
+   </property>
+   <property name="rightMargin">
+    <number>0</number>
+   </property>
+   <property name="bottomMargin">
+    <number>0</number>
+   </property>
+   <item>
+    <widget class="QSplitter" name="splMain">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+     <property name="childrenCollapsible">
+      <bool>false</bool>
+     </property>
+     <widget class="QWidget" name="wContainerLeft" native="true">
+      <layout class="QVBoxLayout" name="leftLayout">
+       <property name="spacing">
+        <number>6</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <layout class="QGridLayout" name="gridLayout">
+         <item row="0" column="1">
+          <widget class="QToolButton" name="tbCategoriesExpandAllCategories">
+           <property name="toolTip">
+            <string>Expand All
 
-                                                    Expands all items in the categories tree</string>
-                                            </property>
-                                            <property name="text">
-                                                <string/>
-                                            </property>
-                                            <property name="icon">
-                                                <iconset resource="../../../../../res/icons/icons.qrc">
-                                                    <normaloff>:/icons/expand_all.lci</normaloff>:/icons/expand_all.lci</iconset>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item row="0" column="0">
-                                        <widget class="LC_SearchLineEdit" name="leSearch">
-                                            <property name="toolTip">
-                                                <string>Search categories and content</string>
-                                            </property>
-                                            <property name="placeholderText">
-                                                <string>Search...</string>
-                                            </property>
-                                            <property name="clearButtonEnabled">
-                                                <bool>false</bool>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item row="0" column="2">
-                                        <widget class="QToolButton" name="tbCollapseAllCategories">
-                                            <property name="toolTip">
-                                                <string>Collapse All
+Expands all items in the categories tree</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="icon">
+            <iconset resource="../../../../../res/icons/icons.qrc">
+             <normaloff>:/icons/expand_all.lci</normaloff>:/icons/expand_all.lci</iconset>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="0">
+          <widget class="LC_SearchLineEdit" name="leSearch">
+           <property name="toolTip">
+            <string>Search
 
-                                                    Collapses all items in the categories tree</string>
-                                            </property>
-                                            <property name="text">
-                                                <string/>
-                                            </property>
-                                            <property name="icon">
-                                                <iconset resource="../../../../../res/icons/icons.qrc">
-                                                    <normaloff>:/icons/collapse_secondary.lci</normaloff>:/icons/collapse_secondary.lci</iconset>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                </layout>
-                            </item>
-                            <item>
-                                <widget class="LC_PlaceholderTreeView" name="tvCategoriesTree">
-                                    <property name="sizePolicy">
-                                        <sizepolicy hsizetype="Ignored" vsizetype="Expanding">
-                                            <horstretch>0</horstretch>
-                                            <verstretch>0</verstretch>
-                                        </sizepolicy>
-                                    </property>
-                                    <property name="minimumSize">
-                                        <size>
-                                            <width>150</width>
-                                            <height>0</height>
-                                        </size>
-                                    </property>
-                                    <property name="toolTip">
-                                        <string>Categories</string>
-                                    </property>
-                                    <property name="editTriggers">
-                                        <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
-                                    </property>
-                                    <property name="headerHidden">
-                                        <bool>true</bool>
-                                    </property>
-                                    <property name="placeholderText" stdset="0">
-                                        <string>Nothing to show</string>
-                                    </property>
-                                </widget>
-                            </item>
-                        </layout>
-                    </widget>
-                    <widget class="QWidget" name="wContainerRight" native="true">
-                        <layout class="QVBoxLayout" name="rightLayout">
-                            <property name="spacing">
-                                <number>6</number>
-                            </property>
-                            <property name="leftMargin">
-                                <number>6</number>
-                            </property>
-                            <property name="topMargin">
-                                <number>0</number>
-                            </property>
-                            <property name="rightMargin">
-                                <number>0</number>
-                            </property>
-                            <property name="bottomMargin">
-                                <number>0</number>
-                            </property>
-                            <item>
-                                <layout class="QHBoxLayout" name="headerLayout">
-                                    <property name="spacing">
-                                        <number>6</number>
-                                    </property>
-                                    <property name="leftMargin">
-                                        <number>0</number>
-                                    </property>
-                                    <property name="topMargin">
-                                        <number>0</number>
-                                    </property>
-                                    <property name="rightMargin">
-                                        <number>0</number>
-                                    </property>
-                                    <property name="bottomMargin">
-                                        <number>0</number>
-                                    </property>
-                                    <item>
-                                        <widget class="QLabel" name="lblBreadcrumbs">
-                                            <property name="toolTip">
-                                                <string>Current category path</string>
-                                            </property>
-                                            <property name="styleSheet">
-                                                <string notr="true">font-weight: bold; color: #555555;</string>
-                                            </property>
-                                            <property name="text">
-                                                <string/>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item>
-                                        <widget class="QToolButton" name="btnBack">
-                                            <property name="enabled">
-                                                <bool>false</bool>
-                                            </property>
-                                            <property name="toolTip">
-                                                <string>Back Button
+Search categories and content</string>
+           </property>
+           <property name="placeholderText">
+            <string>Search...</string>
+           </property>
+           <property name="clearButtonEnabled">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="2">
+          <widget class="QToolButton" name="tbCollapseAllCategories">
+           <property name="toolTip">
+            <string>Collapse All
 
-                                                    Navigates backward in the list of previously visited pages</string>
-                                            </property>
-                                            <property name="text">
-                                                <string>🡐</string>
-                                            </property>
-                                            <property name="autoRaise">
-                                                <bool>true</bool>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                    <item>
-                                        <widget class="QToolButton" name="btnForward">
-                                            <property name="enabled">
-                                                <bool>false</bool>
-                                            </property>
-                                            <property name="toolTip">
-                                                <string>Forward Button
-
-                                                    Navigates forward in the list of previously visited pages</string>
-                                            </property>
-                                            <property name="text">
-                                                <string>🡒</string>
-                                            </property>
-                                            <property name="autoRaise">
-                                                <bool>true</bool>
-                                            </property>
-                                        </widget>
-                                    </item>
-                                </layout>
-                            </item>
-                            <item>
-                                <widget class="QWidget" name="wContainerTopBar" native="true">
-                                    <property name="visible">
-                                        <bool>false</bool>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="topBarLayout">
-                                        <property name="spacing">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="leftMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="topMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="rightMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="bottomMargin">
-                                            <number>0</number>
-                                        </property>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QWidget" name="wContainerHeader" native="true">
-                                    <property name="visible">
-                                        <bool>false</bool>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="headerContainerLayout">
-                                        <property name="spacing">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="leftMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="topMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="rightMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="bottomMargin">
-                                            <number>0</number>
-                                        </property>
-                                    </layout>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QSplitter" name="splPreview">
-                                    <property name="sizePolicy">
-                                        <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
-                                            <horstretch>0</horstretch>
-                                            <verstretch>2</verstretch>
-                                        </sizepolicy>
-                                    </property>
-                                    <property name="orientation">
-                                        <enum>Qt::Orientation::Horizontal</enum>
-                                    </property>
-                                    <widget class="QStackedWidget" name="swContent">
-                                        <property name="sizePolicy">
-                                            <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-                                                <horstretch>0</horstretch>
-                                                <verstretch>2</verstretch>
-                                            </sizepolicy>
-                                        </property>
-                                        <property name="minimumSize">
-                                            <size>
-                                                <width>200</width>
-                                                <height>0</height>
-                                            </size>
-                                        </property>
-                                    </widget>
-                                    <widget class="QGroupBox" name="wContainerPreview">
-                                        <property name="visible">
-                                            <bool>false</bool>
-                                        </property>
-                                        <property name="title">
-                                            <string>Preview</string>
-                                        </property>
-                                        <layout class="QVBoxLayout" name="previewLayout">
-                                            <property name="spacing">
-                                                <number>0</number>
-                                            </property>
-                                            <property name="leftMargin">
-                                                <number>0</number>
-                                            </property>
-                                            <property name="topMargin">
-                                                <number>0</number>
-                                            </property>
-                                            <property name="rightMargin">
-                                                <number>0</number>
-                                            </property>
-                                            <property name="bottomMargin">
-                                                <number>0</number>
-                                            </property>
-                                        </layout>
-                                    </widget>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="LC_SettingsBannerWidget" name="bannerWidget" native="true">
-                                    <property name="visible">
-                                        <bool>false</bool>
-                                    </property>
-                                </widget>
-                            </item>
-                            <item>
-                                <widget class="QWidget" name="wContainerBottom" native="true">
-                                    <property name="visible">
-                                        <bool>false</bool>
-                                    </property>
-                                    <layout class="QVBoxLayout" name="bottomLayout">
-                                        <property name="spacing">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="leftMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="topMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="rightMargin">
-                                            <number>0</number>
-                                        </property>
-                                        <property name="bottomMargin">
-                                            <number>0</number>
-                                        </property>
-                                    </layout>
-                                </widget>
-                            </item>
-                        </layout>
-                    </widget>
-                </widget>
-            </item>
+Collapses all items in the categories tree</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="icon">
+            <iconset resource="../../../../../res/icons/icons.qrc">
+             <normaloff>:/icons/collapse_secondary.lci</normaloff>:/icons/collapse_secondary.lci</iconset>
+           </property>
+          </widget>
+         </item>
         </layout>
+       </item>
+       <item>
+        <widget class="LC_PlaceholderTreeView" name="tvCategoriesTree">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Ignored" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>150</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Categories</string>
+         </property>
+         <property name="editTriggers">
+          <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+         </property>
+         <property name="headerHidden">
+          <bool>true</bool>
+         </property>
+         <property name="placeholderText" stdset="0">
+          <string>Nothing to show</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+     <widget class="QWidget" name="wContainerRight" native="true">
+      <layout class="QVBoxLayout" name="rightLayout">
+       <property name="spacing">
+        <number>6</number>
+       </property>
+       <property name="leftMargin">
+        <number>6</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <layout class="QHBoxLayout" name="headerLayout">
+         <property name="spacing">
+          <number>6</number>
+         </property>
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="lblBreadcrumbs">
+           <property name="toolTip">
+            <string>Current category path</string>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font-weight: bold; color: #555555;</string>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="btnBack">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+           <property name="toolTip">
+            <string>Back Button
+
+Navigates backward in the list of previously visited pages</string>
+           </property>
+           <property name="text">
+            <string>🡐</string>
+           </property>
+           <property name="autoRaise">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="btnForward">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+           <property name="toolTip">
+            <string>Forward Button
+
+Navigates forward in the list of previously visited pages</string>
+           </property>
+           <property name="text">
+            <string>🡒</string>
+           </property>
+           <property name="autoRaise">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QWidget" name="wContainerTopBar" native="true">
+         <property name="visible">
+          <bool>false</bool>
+         </property>
+         <layout class="QVBoxLayout" name="topBarLayout">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QWidget" name="wContainerHeader" native="true">
+         <property name="visible">
+          <bool>false</bool>
+         </property>
+         <layout class="QVBoxLayout" name="headerContainerLayout">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+         </layout>
+        </widget>
+       </item>
+       <item>
+        <widget class="QSplitter" name="splPreview">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Preferred">
+           <horstretch>0</horstretch>
+           <verstretch>2</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="orientation">
+          <enum>Qt::Orientation::Horizontal</enum>
+         </property>
+         <widget class="QStackedWidget" name="swContent">
+          <property name="sizePolicy">
+           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+            <horstretch>0</horstretch>
+            <verstretch>2</verstretch>
+           </sizepolicy>
+          </property>
+          <property name="minimumSize">
+           <size>
+            <width>200</width>
+            <height>0</height>
+           </size>
+          </property>
+         </widget>
+         <widget class="QGroupBox" name="wContainerPreview">
+          <property name="visible">
+           <bool>false</bool>
+          </property>
+          <property name="title">
+           <string>Preview</string>
+          </property>
+          <layout class="QVBoxLayout" name="previewLayout">
+           <property name="spacing">
+            <number>0</number>
+           </property>
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+       <item>
+        <widget class="LC_SettingsBannerWidget" name="bannerWidget" native="true">
+         <property name="visible">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QWidget" name="wContainerBottom" native="true">
+         <property name="visible">
+          <bool>false</bool>
+         </property>
+         <layout class="QVBoxLayout" name="bottomLayout">
+          <property name="spacing">
+           <number>0</number>
+          </property>
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+         </layout>
+        </widget>
+       </item>
+      </layout>
+     </widget>
     </widget>
-    <customwidgets>
-        <customwidget>
-            <class>LC_SearchLineEdit</class>
-            <extends>QLineEdit</extends>
-            <header>lc_search_line_edit.h</header>
-        </customwidget>
-        <customwidget>
-            <class>LC_PlaceholderTreeView</class>
-            <extends>QTreeView</extends>
-            <header>lc_placeholder_tree_view.h</header>
-        </customwidget>
-        <customwidget>
-            <class>LC_SettingsBannerWidget</class>
-            <extends>QWidget</extends>
-            <header>lc_settings_banner_widget.h</header>
-            <container>1</container>
-        </customwidget>
-    </customwidgets>
-    <resources>
-        <include location="../../../../../res/icons/icons.qrc"/>
-    </resources>
-    <connections/>
+   </item>
+  </layout>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>LC_SearchLineEdit</class>
+   <extends>QLineEdit</extends>
+   <header>lc_search_line_edit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>LC_PlaceholderTreeView</class>
+   <extends>QTreeView</extends>
+   <header>lc_placeholder_tree_view.h</header>
+  </customwidget>
+  <customwidget>
+   <class>LC_SettingsBannerWidget</class>
+   <extends>QWidget</extends>
+   <header>lc_settings_banner_widget.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources>
+  <include location="../../../../../res/icons/icons.qrc"/>
+ </resources>
+ <connections/>
 </ui>

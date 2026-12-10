@@ -51,14 +51,17 @@ bool LC_CategoryFilterModel::filterAcceptsRow(int sourceRow, const QModelIndex& 
         return true;
     }
 
-    const QString name = idx.data(Qt::DisplayRole).toString();
-    if (name.contains(m_filterText, Qt::CaseInsensitive)) {
-        return true;
-    }
-
     const QString pageId = idx.data(Qt::UserRole).toString();
-    if (m_matchCallback != nullptr && m_matchCallback(pageId, m_filterText)) {
-        return true;
+    if (m_matchCallback != nullptr) {
+        if (m_matchCallback(pageId, m_filterText)) {
+            return true;
+        }
+    }
+    else {
+        const QString name = idx.data(Qt::DisplayRole).toString();
+        if (name.contains(m_filterText, Qt::CaseInsensitive)) {
+            return true;
+        }
     }
 
     const int childCount = sourceModel()->rowCount(idx);

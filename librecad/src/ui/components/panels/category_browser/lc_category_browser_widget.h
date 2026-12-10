@@ -43,7 +43,9 @@
 #include "lc_category_page_interface.h"
 #include "lc_category_scope_interface.h"
 
+class QLineEdit;
 class LC_SettingsGroupBase;
+class QBoxLayout;
 
 namespace Ui {
     class LC_CategoryBrowserWidget;
@@ -67,11 +69,13 @@ public:
     void registerScopeManager(const QString& groupPathId, std::unique_ptr<LC_CategoryScopeInterface> scope);
     void finalizeInitialization();
     void rebuildSearchIndex();
+    void refreshSearchFilter();
 
     // --- Navigation & Lookup ---
     bool selectPage(const QString& pageId);
     void requestInitialPage(const QString& pageId, const QVariant& param = QVariant());
     QList<QPair<QString, QString>> gatherChildLinks(const QString& parentPageId) const;
+    QStringList childPageIds(const QString& parentPageId) const;
 
     LC_CategoryPageInterface* activePage() const { return m_activePage; }
     LC_CategoryPageInterface* pageById(const QString& pageId) const;
@@ -93,6 +97,10 @@ public:
     void setSupportsCollapseExpandCategories(bool supports);
     bool supportsCollapseExpandCategories() const { return m_supportsCollapseExpandCategories; }
 
+    void setTreeVisible(bool visible);
+    bool isTreeVisible() const;
+    QLineEdit* searchLineEdit() const;
+
     void setExpandAllCategories(bool expandAll) { m_expandAllCategories = expandAll; }
     bool expandAllCategories() const { return m_expandAllCategories; }
 
@@ -101,6 +109,12 @@ public:
 
     void setFindShortcutContext(Qt::ShortcutContext context);
     void setSearchPlaceholder(const QString& placeholder, const QString& toolTipBase = QString());
+
+    LC_CategoryFilterModel* filterModel() const;
+    bool matchesSearchIndex(const QString& pageId, const QString& filterText) const;
+    QString breadcrumbPath(const QString& pageId, bool includeSelf = false) const;
+    void attachSearchLineEditToLayout(QBoxLayout* targetLayout, int insertIndex = -1, int stretch = 0);
+    void restoreSearchLineEditLayout();
 
     // --- Validation, Preview & State ---
     std::vector<LC_CategoryPageInterface*> collectModifiedPages() const;
@@ -118,8 +132,11 @@ public:
 
 signals:
     void categoryChanged(const QString& pageId);
+    void categoryClicked(const QString& pageId);
     void pageInitialized(LC_CategoryPageInterface* page);
     void scopeChanged(LC_CategoryScopeInterface* scope);
+    void searchFilterApplied(const QString& text);
+    void searchShortcutActivated();
 
 protected:
     void hideEvent(QHideEvent* event) override;
@@ -136,6 +153,7 @@ private slots:
 private:
     QModelIndex findFirstVisibleIndex(const QModelIndex& parent = QModelIndex()) const;
     void buildCategoryTree();
+    QStandardItem* createTreeItem(const LC_CategoryPageInterface* page) const;
     void sortItemsByWeight(std::vector<QStandardItem*>& items) const;
     void sortChildrenByWeight(QStandardItem* parentItem) const;
 
@@ -153,7 +171,6 @@ private:
     void navigateToHistoryIndex(int index);
     void restoreTreeExpandedState() const;
     void updateSearchToolTip(const QString& toolTipBase);
-    bool matchesSearchIndex(const QString& pageId, const QString& filterText) const;
 
     std::unique_ptr<Ui::LC_CategoryBrowserWidget> ui;
 
