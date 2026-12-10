@@ -60,6 +60,7 @@ public:
     QStringList complete(const QString& prefix) const;
     QString getCommandForAction(RS2::ActionType action) const;
     QStringList getCommandsForAction(RS2::ActionType action) const;
+    QString getKeycodeForAction(RS2::ActionType action) const;
 
     QString msgAvailableCommands() const;
 
@@ -92,6 +93,7 @@ private:
     QHash<QString, RS2::ActionType> m_exactCommands;
     QHash<QString, CaseInsensitiveEntry> m_caseInsensitiveCommands;
     QHash<RS2::ActionType, QString> m_actionToCommand;
+    QHash<RS2::ActionType, QString> m_actionToKeycode;
     QHash<QString, QString> m_keywordToCanonical;
     QHash<QString, QString> m_canonicalToLocalizedKeyword;
     QHash<RS2::ActionType, QStringList> m_actionCommandsCache;

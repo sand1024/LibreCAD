@@ -49,6 +49,8 @@ private:
     const LC_ActionGroupManager* m_agm{nullptr};
     QMap<QString, RS2::ActionType> m_nameToType;
     QMap<RS2::ActionType, QString> m_typeToName;
+
+    friend class LC_ActionGroupManager;
 };
 
 #endif

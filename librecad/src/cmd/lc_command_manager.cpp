@@ -185,6 +185,10 @@ QStringList LC_CommandManager::getCommandsForAction(RS2::ActionType action) cons
     return m_actionCommandsCache.value(action);
 }
 
+QString LC_CommandManager::getKeycodeForAction(RS2::ActionType action) const {
+    return m_actionToKeycode.value(action);
+}
+
 void LC_CommandManager::rebuildActionCommandsCache() {
     m_actionCommandsCache.clear();
 
@@ -292,6 +296,7 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
     m_exactCommands.clear();
     m_caseInsensitiveCommands.clear();
     m_actionToCommand.clear();
+    m_actionToKeycode.clear();
     m_keywordToCanonical.clear();
     m_canonicalToLocalizedKeyword.clear();
     m_actionCommandsCache.clear();
@@ -340,7 +345,9 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
             // Suppressed entirely: do not register any keycode
         }
         else if (!cmdDef.customKeycode.trimmed().isEmpty()) {
-            registerCommandTrigger(cmdDef.customKeycode.trimmed(), action);
+            const QString customKey = cmdDef.customKeycode.trimmed();
+            registerCommandTrigger(customKey, action);
+            m_actionToKeycode.insert(action, customKey);
         }
         else if (!item.keycode.isEmpty()) {
             const QString transKey = resolveCommandText(item.keycode);
@@ -349,6 +356,9 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
             registerCommandTrigger(transKey, action);
             if (!rawKey.isEmpty() && rawKey != transKey) {
                 registerCommandTrigger(rawKey, action);
+            }
+            if (!m_actionToKeycode.contains(action)) {
+                m_actionToKeycode.insert(action, transKey);
             }
         }
 
