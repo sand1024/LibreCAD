@@ -26,12 +26,12 @@
 #include "lc_action_group_manager.h"
 
 LC_ActionGroup::LC_ActionGroup(LC_ActionGroupManager* parent, const QString& name, const QString& title,
-                               const QString& description, const char* iconName, const QString& token)
+                               const QString& description, const QString& iconPath, const QString& token)
     : QActionGroup(parent)
     , m_name(name)
     , m_title(title)
     , m_description(description)
-    , m_iconPath(iconName) {
+    , m_iconPath(iconPath) {
     if (!token.isEmpty()) {
         m_token = token;
     }
@@ -43,8 +43,8 @@ LC_ActionGroup::LC_ActionGroup(LC_ActionGroupManager* parent, const QString& nam
         m_token = QString("Menu:") + cap;
     }
 
-    if (iconName != nullptr && iconName[0] != '\0') {
-        m_icon = QIcon(iconName);
+    if (!iconPath.isEmpty()) {
+        m_icon = QIcon(iconPath);
     }
 }
 

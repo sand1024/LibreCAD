@@ -28,6 +28,7 @@
 #include <QObject>
 
 #include "lc_action.h"
+#include "lc_action_type_mapper.h"
 #include "rs.h"
 
 class LC_ShortcutsManager;
@@ -62,12 +63,15 @@ public:
     bool isActionTypeSetsTheIcon(RS2::ActionType actionType);
     void completeInit();
     QAction* getActionByType(RS2::ActionType actionType) const;
-    LC_ActionDescriptor getActionItem(RS2::ActionType actionType) const;
-    LC_ActionDescriptor getActionItem(QString actionName) const;
+    LC_ActionDescriptorItem getActionItem(RS2::ActionType actionType) const;
+    LC_ActionDescriptorItem getActionItem(QString actionName) const;
     static void associateQActionWithActionType(QAction* action, RS2::ActionType actionType);
     void persist();
     LC_ActionGroup* getGroupByName(const QString &name) const;
     void addActionGroup(const QString &name, LC_ActionGroup *actionGroup, bool isToolsGroup);
+    QString getActionNameForType(RS2::ActionType type) const {return m_actionTypeMapper.actionNameFromType(type);}
+    const LC_ActionTypeMapper& getActionTypeMapper() const {return m_actionTypeMapper;}
+    void initializationComplete() {m_actionTypeMapper.rebuildMap();}
 public slots:
     void toggleExclusiveSnapMode(bool state); // fixme - sand - refactor later!!! Should be out of generic AGM?
     void toggleTools(bool state) const;
@@ -78,6 +82,7 @@ private:
     QMap<int, QAction*> m_actionsByTypes;
     std::unique_ptr<LC_ShortcutsManager> m_shortcutsManager;
     QList<bool> m_snapState;
+    LC_ActionTypeMapper m_actionTypeMapper;
 };
 
 #endif

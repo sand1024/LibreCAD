@@ -31,7 +31,7 @@ class LC_ActionGroupManager;
 class LC_ActionGroup : public QActionGroup {
     Q_OBJECT
 public:
-    LC_ActionGroup(LC_ActionGroupManager* parent, const QString& name, const QString& title, const QString& description, const char* iconName, const QString& token);
+    LC_ActionGroup(LC_ActionGroupManager* parent, const QString& name, const QString& title, const QString& description, const QString& iconPath, const QString& token);
     ~LC_ActionGroup() override;
     const QString& getName() const;
     void setName(const QString& name);

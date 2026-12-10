@@ -35,6 +35,7 @@ namespace Sorting
 
 LC_ActionGroupManager::LC_ActionGroupManager(QC_ApplicationWindow* parent)
     : QObject(parent){
+    m_actionTypeMapper.setActionGroupManager(this);
 }
 
 
@@ -172,12 +173,12 @@ QAction* LC_ActionGroupManager::getActionByType(const RS2::ActionType actionType
     return m_actionsByTypes.value(actionType);
 }
 
-LC_ActionDescriptor LC_ActionGroupManager::getActionItem(RS2::ActionType actionType) const {
+LC_ActionDescriptorItem LC_ActionGroupManager::getActionItem(RS2::ActionType actionType) const {
     const auto action = getActionByType(actionType);
     return LC_ActionKeys::getActionItem(action);
 }
 
-LC_ActionDescriptor LC_ActionGroupManager::getActionItem(QString actionName) const {
+LC_ActionDescriptorItem LC_ActionGroupManager::getActionItem(QString actionName) const {
     const auto action = getActionByName(actionName);
     return LC_ActionKeys::getActionItem(action);
 }
