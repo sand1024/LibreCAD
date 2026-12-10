@@ -194,14 +194,14 @@ QStringList LC_ActionDrawSplinePoints::getAvailableCommands() {
             break;
         case SetNextPoint:
             if (!m_actionData->data.splinePoints.empty()) {
-                cmd += "undo";
+                cmd += command("undo");
             }
             if (!m_actionData->undoBuffer.empty()) {
-                cmd += "redo";
+                cmd += command("redo");
             }
             if (m_actionData->spline->getData().splinePoints.size() > 2) {
-                cmd += "close";
-                cmd += "kill";
+                cmd += command("close");
+                cmd += command("kill");
             }
             break;
         default:
