@@ -734,7 +734,7 @@ void LC_QuickInfoWidget::setGraphicView(RS_GraphicView* view){
     RS_Document *doc = nullptr;
     LC_GraphicViewport* viewport = nullptr;
     // remove tracking of relative point from old view
-    if (m_graphicView != nullptr){
+    if (m_graphicView != nullptr && !m_graphicView->isClosing()){
         disconnect(m_graphicView, &RS_GraphicView::relativeZeroChanged, this, &LC_QuickInfoWidget::onRelativeZeroChanged);
     }
 
