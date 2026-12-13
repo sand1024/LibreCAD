@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+    <class>LC_DlgHelpBrowserWidetOptions</class>
+    <widget class="QDialog" name="LC_DlgHelpBrowserWidetOptions">
+        <property name="geometry">
+            <rect>
+                <x>0</x>
+                <y>0</y>
+                <width>400</width>
+                <height>330</height>
+            </rect>
+        </property>
+        <property name="windowTitle">
+            <string>Documentation Browser Options</string>
+        </property>
+        <property name="toolTip">
+            <string>Configure documentation display and layout options</string>
+        </property>
+        <layout class="QVBoxLayout" name="mainLayout">
+            <item>
+                <widget class="QGroupBox" name="gbDisplay">
+                    <property name="toolTip">
+                        <string>Sections and interactive elements shown in tool documentation</string>
+                    </property>
+                    <property name="title">
+                        <string>Display</string>
+                    </property>
+                    <layout class="QFormLayout" name="displayLayout">
+                        <item row="0" column="0">
+                            <widget class="QLabel" name="lblStatusCollapseMode">
+                                <property name="toolTip">
+                                    <string>Initial expansion state for tool status items</string>
+                                </property>
+                                <property name="text">
+                                    <string>Initial statuses state:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="0" column="1">
+                            <widget class="QComboBox" name="cbStatusCollapseMode">
+                                <property name="toolTip">
+                                    <string>Choose whether tool status items start collapsed, first expanded, or all expanded</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="0" colspan="2">
+                            <widget class="QCheckBox" name="cbIncludeToc">
+                                <property name="toolTip">
+                                    <string>Display a table of contents box at the top of each tool page</string>
+                                </property>
+                                <property name="text">
+                                    <string>Show table of contents in tool help</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="0" colspan="2">
+                            <widget class="QCheckBox" name="cbShowRelatedActions">
+                                <property name="toolTip">
+                                    <string>Display the Related Tools section in tool documentation</string>
+                                </property>
+                                <property name="text">
+                                    <string>Show related tools</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="3" column="0" colspan="2">
+                            <widget class="QCheckBox" name="cbIncludeInvocation">
+                                <property name="toolTip">
+                                    <string>Display shortcut and command-line triggers for each tool</string>
+                                </property>
+                                <property name="text">
+                                    <string>Show shortcut and command-line info</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="4" column="0" colspan="2">
+                            <widget class="QCheckBox" name="cbShowRunToolLink">
+                                <property name="toolTip">
+                                    <string>Display a Run Tool link in the tool documentation header</string>
+                                </property>
+                                <property name="text">
+                                    <string>Show 'Run Tool' link</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="5" column="0" colspan="2">
+                            <widget class="QCheckBox" name="cbSearchFullContent">
+                                <property name="toolTip">
+                                    <string>Search across full workflow steps, statuses, options, and tips instead of only names, commands, and overview</string>
+                                </property>
+                                <property name="text">
+                                    <string>Search full documentation content</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>false</bool>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
+                <widget class="QGroupBox" name="gbLayout">
+                    <property name="toolTip">
+                        <string>Font size and responsive layout settings</string>
+                    </property>
+                    <property name="title">
+                        <string>Layout &amp;&amp; Typography</string>
+                    </property>
+                    <layout class="QFormLayout" name="layoutSettingsForm">
+                        <item row="0" column="0">
+                            <widget class="QLabel" name="lblFontSize">
+                                <property name="toolTip">
+                                    <string>Base font size used for documentation content</string>
+                                </property>
+                                <property name="text">
+                                    <string>Font size:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="0" column="1">
+                            <widget class="QSpinBox" name="sbFontSize">
+                                <property name="toolTip">
+                                    <string>Base body font size in points</string>
+                                </property>
+                                <property name="suffix">
+                                    <string> pt</string>
+                                </property>
+                                <property name="minimum">
+                                    <number>7</number>
+                                </property>
+                                <property name="maximum">
+                                    <number>20</number>
+                                </property>
+                                <property name="value">
+                                    <number>10</number>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="0">
+                            <widget class="QCheckBox" name="cbCustomPrimaryFont">
+                                <property name="toolTip">
+                                    <string>Override the default sans-serif font used for headings and body text</string>
+                                </property>
+                                <property name="text">
+                                    <string>Primary font:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="1">
+                            <widget class="QFontComboBox" name="fcbPrimaryFont">
+                                <property name="enabled">
+                                    <bool>false</bool>
+                                </property>
+                                <property name="toolTip">
+                                    <string>Select the primary font family for documentation text</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="0">
+                            <widget class="QCheckBox" name="cbCustomMonospaceFont">
+                                <property name="toolTip">
+                                    <string>Override the default monospace font used for commands, shortcuts, and code blocks</string>
+                                </property>
+                                <property name="text">
+                                    <string>Monospace font:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="1">
+                            <widget class="QFontComboBox" name="fcbMonospaceFont">
+                                <property name="enabled">
+                                    <bool>false</bool>
+                                </property>
+                                <property name="toolTip">
+                                    <string>Select the monospace font family for commands, keys, and code</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="3" column="0">
+                            <widget class="QLabel" name="lblCompactThreshold">
+                                <property name="toolTip">
+                                    <string>Viewport width below which tables switch to a stacked layout</string>
+                                </property>
+                                <property name="text">
+                                    <string>Compact layout threshold:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="3" column="1">
+                            <widget class="QSpinBox" name="sbCompactThreshold">
+                                <property name="toolTip">
+                                    <string>Minimum viewer width in pixels before switching to stacked narrow-dock layout</string>
+                                </property>
+                                <property name="suffix">
+                                    <string> px</string>
+                                </property>
+                                <property name="minimum">
+                                    <number>240</number>
+                                </property>
+                                <property name="maximum">
+                                    <number>1000</number>
+                                </property>
+                                <property name="singleStep">
+                                    <number>20</number>
+                                </property>
+                                <property name="value">
+                                    <number>480</number>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>                </widget>
+            </item>
+            <item>
+                <widget class="QDialogButtonBox" name="buttonBox">
+                    <property name="toolTip">
+                        <string>Apply or cancel documentation options</string>
+                    </property>
+                    <property name="standardButtons">
+                        <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
+                    </property>
+                </widget>
+            </item>
+        </layout>
+    </widget>
+    <resources/>
+    <connections/>
+</ui>

@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+    <class>LC_DlgHelpExportOptions</class>
+    <widget class="QDialog" name="LC_DlgHelpExportOptions">
+        <property name="geometry">
+            <rect>
+                <x>0</x>
+                <y>0</y>
+                <width>368</width>
+                <height>671</height>
+            </rect>
+        </property>
+        <property name="windowTitle">
+            <string>Export Reference Manual</string>
+        </property>
+        <property name="toolTip">
+            <string>Configure Reference Manual export and print options</string>
+        </property>
+        <layout class="QVBoxLayout" name="mainLayout">
+            <item>
+                <widget class="QGroupBox" name="gbDestination">
+                    <property name="toolTip">
+                        <string>Output destination settings</string>
+                    </property>
+                    <property name="title">
+                        <string>Destination</string>
+                    </property>
+                    <layout class="QGridLayout" name="destLayout">
+                        <item row="0" column="0">
+                            <widget class="QRadioButton" name="rbPdf">
+                                <property name="toolTip">
+                                    <string>Export the manual to a PDF file</string>
+                                </property>
+                                <property name="text">
+                                    <string>PDF File</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="0" column="1" colspan="2">
+                            <widget class="QRadioButton" name="rbPrinter">
+                                <property name="toolTip">
+                                    <string>Send the manual directly to a printer</string>
+                                </property>
+                                <property name="text">
+                                    <string>Printer</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="0">
+                            <widget class="QRadioButton" name="rbSingleHtml">
+                                <property name="toolTip">
+                                    <string>Export the manual as a single self-contained HTML file</string>
+                                </property>
+                                <property name="text">
+                                    <string>Single HTML File</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="1" column="1" colspan="2">
+                            <widget class="QRadioButton" name="rbMultiHtml">
+                                <property name="toolTip">
+                                    <string>Export the manual as linked HTML pages with index.html and an assets folder</string>
+                                </property>
+                                <property name="text">
+                                    <string>Multi-page HTML Folder</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="0">
+                            <widget class="QLabel" name="lblDestPath">
+                                <property name="toolTip">
+                                    <string>Destination file or folder path</string>
+                                </property>
+                                <property name="text">
+                                    <string>Output path:</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="1">
+                            <widget class="QLineEdit" name="lePdfPath">
+                                <property name="toolTip">
+                                    <string>Destination file or folder path</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item row="2" column="2">
+                            <widget class="QToolButton" name="tbBrowsePdf">
+                                <property name="toolTip">
+                                    <string>Choose output file or folder</string>
+                                </property>
+                                <property name="text">
+                                    <string>...</string>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
+                <widget class="QGroupBox" name="gbScope">
+                    <property name="toolTip">
+                        <string>Select which portion of the documentation to export or print</string>
+                    </property>
+                    <property name="title">
+                        <string>Scope</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="scopeLayout">
+                        <item>
+                            <widget class="QRadioButton" name="rbScopeCurrentPage">
+                                <property name="toolTip">
+                                    <string>Export only the currently displayed documentation page</string>
+                                </property>
+                                <property name="text">
+                                    <string>Current page</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QRadioButton" name="rbScopeParentGroup">
+                                <property name="toolTip">
+                                    <string>Export the parent category and all of its topics</string>
+                                </property>
+                                <property name="text">
+                                    <string>Parent group</string>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QRadioButton" name="rbScopeWholeManual">
+                                <property name="toolTip">
+                                    <string>Export the entire Reference Manual</string>
+                                </property>
+                                <property name="text">
+                                    <string>Whole documentation</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
+                <layout class="QHBoxLayout" name="pageSetupLayout">
+                    <item>
+                        <widget class="QGroupBox" name="gbPaperSize">
+                            <property name="toolTip">
+                                <string>Paper size</string>
+                            </property>
+                            <property name="title">
+                                <string>Paper Size</string>
+                            </property>
+                            <layout class="QVBoxLayout" name="paperLayout">
+                                <item>
+                                    <widget class="QRadioButton" name="rbA4">
+                                        <property name="toolTip">
+                                            <string>Use A4 paper format</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>A4</string>
+                                        </property>
+                                        <property name="checked">
+                                            <bool>true</bool>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item>
+                                    <widget class="QRadioButton" name="rbLetter">
+                                        <property name="toolTip">
+                                            <string>Use US Letter paper format</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Letter</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                            </layout>
+                        </widget>
+                    </item>
+                    <item>
+                        <widget class="QGroupBox" name="gbOrientation">
+                            <property name="toolTip">
+                                <string>Page orientation</string>
+                            </property>
+                            <property name="title">
+                                <string>Orientation</string>
+                            </property>
+                            <layout class="QVBoxLayout" name="orientationLayout">
+                                <item>
+                                    <widget class="QRadioButton" name="rbPortrait">
+                                        <property name="toolTip">
+                                            <string>Vertical page orientation</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Portrait</string>
+                                        </property>
+                                        <property name="checked">
+                                            <bool>true</bool>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item>
+                                    <widget class="QRadioButton" name="rbLandscape">
+                                        <property name="toolTip">
+                                            <string>Horizontal page orientation</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Landscape</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                            </layout>
+                        </widget>
+                    </item>
+                </layout>
+            </item>
+            <item>
+                <widget class="QGroupBox" name="gbManualOptions">
+                    <property name="toolTip">
+                        <string>Sections and pagination options for the generated manual</string>
+                    </property>
+                    <property name="title">
+                        <string>Manual Content</string>
+                    </property>
+                    <layout class="QVBoxLayout" name="manualOptionsLayout">
+                        <item>
+                            <widget class="QCheckBox" name="cbIncludeToc">
+                                <property name="toolTip">
+                                    <string>Include a master table of contents with page numbers</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Table of Contents</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbIncludeActionToc">
+                                <property name="toolTip">
+                                    <string>Include a local table of contents inside each documented topic</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Table of Contents for Each Topic</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbIncludeLegend">
+                                <property name="toolTip">
+                                    <string>Include a style legend on the cover page</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Placeholder Style Legend</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbIncludeInvocation">
+                                <property name="toolTip">
+                                    <string>Include shortcut and command-line invocation boxes</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Shortcut and Command Information</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbShowRelatedActions">
+                                <property name="toolTip">
+                                    <string>Include the Related Tools section for each documented tool</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Related Tools</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbOneTopicPerPage">
+                                <property name="toolTip">
+                                    <string>Insert a page break before each documented topic</string>
+                                </property>
+                                <property name="text">
+                                    <string>Start Each Topic on a New Page</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>false</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <widget class="QCheckBox" name="cbIncludeNavigationLinks">
+                                <property name="toolTip">
+                                    <string>Include clickable navigation links in PDF and HTML exports (omitted when printing)</string>
+                                </property>
+                                <property name="text">
+                                    <string>Include Navigation Links</string>
+                                </property>
+                                <property name="checked">
+                                    <bool>true</bool>
+                                </property>
+                            </widget>
+                        </item>
+                        <item>
+                            <layout class="QHBoxLayout" name="fontSizeLayout">
+                                <item>
+                                    <widget class="QLabel" name="lblFontSize">
+                                        <property name="toolTip">
+                                            <string>Base font size in points for exported PDF and printed pages</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Base font size:</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item>
+                                    <widget class="QSpinBox" name="sbFontSize">
+                                        <property name="toolTip">
+                                            <string>Base font size in points (6–16 pt)</string>
+                                        </property>
+                                        <property name="suffix">
+                                            <string>pt</string>
+                                        </property>
+                                        <property name="minimum">
+                                            <number>6</number>
+                                        </property>
+                                        <property name="maximum">
+                                            <number>16</number>
+                                        </property>
+                                        <property name="value">
+                                            <number>8</number>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item>
+                                    <spacer name="fontSizeSpacer">
+                                        <property name="orientation">
+                                            <enum>Qt::Orientation::Horizontal</enum>
+                                        </property>
+                                        <property name="sizeHint" stdset="0">
+                                            <size>
+                                                <width>0</width>
+                                                <height>0</height>
+                                            </size>
+                                        </property>
+                                    </spacer>
+                                </item>
+                            </layout>
+                        </item>
+                        <item>
+                            <layout class="QFormLayout" name="customFontsLayout">
+                                <item row="0" column="0">
+                                    <widget class="QCheckBox" name="cbOverridePrimaryFont">
+                                        <property name="toolTip">
+                                            <string>Override the browser/default primary font for exported and printed pages</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Override primary font:</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item row="0" column="1">
+                                    <widget class="QFontComboBox" name="fcbPrimaryFont">
+                                        <property name="enabled">
+                                            <bool>false</bool>
+                                        </property>
+                                        <property name="toolTip">
+                                            <string>Select a custom primary font family for export and printing</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item row="1" column="0">
+                                    <widget class="QCheckBox" name="cbOverrideMonospaceFont">
+                                        <property name="toolTip">
+                                            <string>Override the browser/default monospace font for exported and printed pages</string>
+                                        </property>
+                                        <property name="text">
+                                            <string>Override monospace font:</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                                <item row="1" column="1">
+                                    <widget class="QFontComboBox" name="fcbMonospaceFont">
+                                        <property name="enabled">
+                                            <bool>false</bool>
+                                        </property>
+                                        <property name="toolTip">
+                                            <string>Select a custom monospace font family for export and printing</string>
+                                        </property>
+                                    </widget>
+                                </item>
+                            </layout>
+                        </item>
+                        <item>
+                            <spacer name="verticalSpacer">
+                                <property name="orientation">
+                                    <enum>Qt::Orientation::Vertical</enum>
+                                </property>
+                                <property name="sizeHint" stdset="0">
+                                    <size>
+                                        <width>0</width>
+                                        <height>0</height>
+                                    </size>
+                                </property>
+                            </spacer>
+                        </item>
+                    </layout>
+                </widget>
+            </item>
+            <item>
+                <widget class="QDialogButtonBox" name="buttonBox">
+                    <property name="toolTip">
+                        <string>Confirm or cancel manual export</string>
+                    </property>
+                    <property name="standardButtons">
+                        <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
+                    </property>
+                </widget>
+            </item>
+        </layout>
+    </widget>
+    <resources/>
+    <connections/>
+</ui>
