@@ -36,6 +36,13 @@ public:
                                            const QString& filePath,
                                            const QString& pdfSuccessText,
                                            const QString& printSuccessText);
+
+    static void showExportCompletionConfirmation(QWidget* parent,
+                                                 const QString& successText,
+                                                 const QString& displayPath,
+                                                 const QString& folderPath,
+                                                 const QString& filePath,
+                                                 const QString& openFileLabel);
 };
 
 #endif

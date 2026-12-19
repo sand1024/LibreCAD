@@ -29,6 +29,7 @@
 #include <QPushButton>
 #include <QUrl>
 
+
 void LC_PrintExportHelper::showCompletionConfirmation(QWidget* parent,
                                                       bool isPdf,
                                                       const QString& filePath,
@@ -36,27 +37,46 @@ void LC_PrintExportHelper::showCompletionConfirmation(QWidget* parent,
                                                       const QString& printSuccessText) {
     if (isPdf) {
         const QFileInfo fileInfo(filePath);
-        const QString nativePath = QDir::toNativeSeparators(fileInfo.absoluteFilePath());
-        QMessageBox msgBox(parent);
-        msgBox.setWindowTitle(tr("Export Complete"));
-        msgBox.setIcon(QMessageBox::Information);
-        msgBox.setText(pdfSuccessText);
-        msgBox.setInformativeText(nativePath);
-
-        const auto* btnOpenFolder = msgBox.addButton(tr("Open Folder"), QMessageBox::ActionRole);
-        const auto* btnOpenFile = msgBox.addButton(tr("Open PDF"), QMessageBox::ActionRole);
-        msgBox.addButton(QMessageBox::Close);
-
-        msgBox.exec();
-
-        if (msgBox.clickedButton() == btnOpenFolder) {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(fileInfo.absolutePath()));
-        }
-        else if (msgBox.clickedButton() == btnOpenFile) {
-            QDesktopServices::openUrl(QUrl::fromLocalFile(fileInfo.absoluteFilePath()));
-        }
+        const QString absFile = fileInfo.absoluteFilePath();
+        showExportCompletionConfirmation(parent,
+                                         pdfSuccessText,
+                                         absFile,
+                                         fileInfo.absolutePath(),
+                                         absFile,
+                                         tr("Open PDF"));
     }
     else {
         QMessageBox::information(parent, tr("Print Complete"), printSuccessText);
+    }
+}
+
+void LC_PrintExportHelper::showExportCompletionConfirmation(QWidget* parent,
+                                                            const QString& successText,
+                                                            const QString& displayPath,
+                                                            const QString& folderPath,
+                                                            const QString& filePath,
+                                                            const QString& openFileLabel) {
+    const QString nativePath = QDir::toNativeSeparators(displayPath);
+    QMessageBox msgBox(parent);
+    msgBox.setWindowTitle(tr("Export Complete"));
+    msgBox.setIcon(QMessageBox::Information);
+    msgBox.setText(successText);
+    msgBox.setInformativeText(nativePath);
+
+    const auto* btnOpenFolder = !folderPath.isEmpty()
+                                    ? msgBox.addButton(tr("Open Folder"), QMessageBox::ActionRole)
+                                    : nullptr;
+    const auto* btnOpenFile = (!filePath.isEmpty() && !openFileLabel.isEmpty())
+                                  ? msgBox.addButton(openFileLabel, QMessageBox::ActionRole)
+                                  : nullptr;
+    msgBox.addButton(QMessageBox::Close);
+
+    msgBox.exec();
+
+    if (btnOpenFolder != nullptr && msgBox.clickedButton() == btnOpenFolder) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(folderPath));
+    }
+    else if (btnOpenFile != nullptr && msgBox.clickedButton() == btnOpenFile) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(filePath));
     }
 }
