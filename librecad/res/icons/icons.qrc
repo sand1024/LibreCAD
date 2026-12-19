@@ -443,5 +443,6 @@
         <file alias="collapse_hor.lci">collapse_hor.svg</file>
         <file alias="docs_home.lci">docs_home.svg</file>
         <file alias="widget_help.lci">widget_help.svg</file>
+        <file alias="ui_whats_this.lci">ui_whats_this.svg</file>
     </qresource>
 </RCC>
