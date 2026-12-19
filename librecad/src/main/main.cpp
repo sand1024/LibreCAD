@@ -59,6 +59,7 @@
 #include "lc_crash_handler.h"
 #include "main.h"
 
+#include "lc_accelerator_manager.h"
 #include "lc_uiutils.h"
 #include "lc_palette_color_utils.h"
 #include "lc_settings_drafting.h"
@@ -605,6 +606,11 @@ int main(int argc, char** argv) {
             o_FirstLoad = false;
         }
     }
+
+    // LC_AcceleratorManager::setMatchingPolicy(LC_AcceleratorManager::MatchingPolicy::Optimal);
+    LC_AcceleratorManager::setMatchingPolicy(LC_AcceleratorManager::MatchingPolicy::Heuristic); // kde style
+    // Automatically assigns accelerators on QEvent::Show and updates on QEvent::LanguageChange
+    LC_AcceleratorManager::setAutoManage(true);
 
     return execApplication(app);
 #    endif
