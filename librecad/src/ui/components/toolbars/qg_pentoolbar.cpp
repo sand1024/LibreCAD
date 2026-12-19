@@ -22,6 +22,7 @@
 
 #include "qg_pentoolbar.h"
 
+#include "lc_help_inspector.h"
 #include "qg_colorbox.h"
 #include "qg_linetypebox.h"
 #include "qg_widthbox.h"
@@ -52,6 +53,11 @@ QG_PenToolBar::QG_PenToolBar(const QString& title, QWidget* parent)
     addWidget(m_colorBox.get());
     addWidget(m_widthBox.get());
     addWidget(m_lineTypeBox.get());
+
+    LC_HelpInspector::setWidgetHelpTopic(this, "pen-toolbar");
+    LC_HelpInspector::setWidgetHelpTopic(m_colorBox.get(), "pen-color");
+    LC_HelpInspector::setWidgetHelpTopic(m_widthBox.get(), "pen-line-width");
+    LC_HelpInspector::setWidgetHelpTopic(m_lineTypeBox.get(), "pen-line-type");
 }
 
 /**

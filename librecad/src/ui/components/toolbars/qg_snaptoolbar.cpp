@@ -29,6 +29,7 @@
 #include <QMenu>
 
 #include "lc_action_group_manager.h"
+#include "lc_help_inspector.h"
 #include "lc_settings_snap.h"
 #include "lc_snapoptionswidgetsholder.h"
 #include "lc_visual_snap_data.h"
