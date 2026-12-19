@@ -42,6 +42,7 @@ void LC_SettingsPagePaths::setupBindings() {
 
     bindString({
         { ui->lePathTranslations, o_Translations},
+        { ui->leHelp, o_Help},
         { ui->lePathHatch, o_Patterns },
         { ui->lePathFonts, o_Fonts },
         { ui->leTemplate, o_Template },
@@ -53,6 +54,7 @@ void LC_SettingsPagePaths::setupBindings() {
 
     bindDirectoryChooser(ui->fonts_button, ui->lePathFonts, tr("Select Fonts Folder"));
     bindDirectoryChooser(ui->translation_button, ui->lePathTranslations, tr("Select Translations Folder"));
+    bindDirectoryChooser(ui->tbHelpDir, ui->leHelp, tr("Select Help Files Folder"));
     bindDirectoryChooser(ui->hatchpatterns_button, ui->lePathHatch, tr("Select Hatch Patterns Folder"));
     bindDirectoryChooser(ui->tbOtherSettings, ui->leOtherSettingsDirectory, tr("Select Other Settings Folder"));
     bindDirectoryChooser(ui->btPathLibrary, ui->lePathLibrary, tr("Select Parts Library Folder"));

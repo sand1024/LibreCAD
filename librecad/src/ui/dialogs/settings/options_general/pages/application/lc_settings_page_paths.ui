@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>946</width>
-    <height>276</height>
+    <height>282</height>
    </rect>
   </property>
   <layout class="QGridLayout" name="gridLayout_main">
@@ -28,9 +28,20 @@
      <property name="title">
       <string>Paths</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_paths" columnstretch="0,1,0,0">
+     <layout class="QGridLayout" name="gridLayout_paths" columnstretch="0,0,0,0">
+      <item row="6" column="2">
+       <widget class="QToolButton" name="btTemplate">
+        <property name="toolTip">
+         <string>Click to select directory</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../../../../../../res/icons/icons.qrc">
+          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        </property>
+       </widget>
+      </item>
       <item row="6" column="1">
-       <widget class="QLineEdit" name="variablefile_field">
+       <widget class="QLineEdit" name="leTemplate">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
           <horstretch>0</horstretch>
@@ -38,42 +49,28 @@
          </sizepolicy>
         </property>
         <property name="toolTip">
-         <string>Variables File
-
-Path to file with variables</string>
+         <string>Drawings Templates Directory</string>
         </property>
        </widget>
       </item>
-      <item row="7" column="0">
+      <item row="5" column="2">
+       <widget class="QToolButton" name="btPathLibrary">
+        <property name="toolTip">
+         <string>Click to select directory</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../../../../../../res/icons/icons.qrc">
+          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="8" column="0">
        <widget class="QLabel" name="label_8">
         <property name="text">
          <string>Other settings root directory:</string>
         </property>
         <property name="buddy">
          <cstring>leOtherSettingsDirectory</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="0">
-       <widget class="QLabel" name="textLabel4">
-        <property name="text">
-         <string>Fonts directory:</string>
-        </property>
-        <property name="wordWrap">
-         <bool>false</bool>
-        </property>
-        <property name="buddy">
-         <cstring>lePathFonts</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="6" column="0">
-       <widget class="QLabel" name="label_4">
-        <property name="text">
-         <string>Variables file name:</string>
-        </property>
-        <property name="buddy">
-         <cstring>variablefile_field</cstring>
         </property>
        </widget>
       </item>
@@ -90,32 +87,8 @@ Path to file with variables</string>
         </property>
        </spacer>
       </item>
-      <item row="2" column="0">
-       <widget class="QLabel" name="textLabel3">
-        <property name="text">
-         <string>Hatch patterns directory:</string>
-        </property>
-        <property name="wordWrap">
-         <bool>false</bool>
-        </property>
-        <property name="buddy">
-         <cstring>lePathHatch</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="2">
-       <widget class="QToolButton" name="hatchpatterns_button">
-        <property name="toolTip">
-         <string>Click to select directory</string>
-        </property>
-        <property name="icon">
-         <iconset resource="../../../../../../../res/icons/icons.qrc">
-          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
-        </property>
-       </widget>
-      </item>
-      <item row="5" column="1">
-       <widget class="QLineEdit" name="leTemplate">
+      <item row="4" column="1">
+       <widget class="QLineEdit" name="lePathFonts">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
           <horstretch>0</horstretch>
@@ -123,12 +96,48 @@ Path to file with variables</string>
          </sizepolicy>
         </property>
         <property name="toolTip">
-         <string>Drawings Templates Directory</string>
+         <string>Fonts Folder
+
+Path to folder with fonts</string>
         </property>
        </widget>
       </item>
-      <item row="5" column="2">
-       <widget class="QToolButton" name="btTemplate">
+      <item row="6" column="0">
+       <widget class="QLabel" name="textLabel7">
+        <property name="text">
+         <string>Template files directory:</string>
+        </property>
+        <property name="wordWrap">
+         <bool>false</bool>
+        </property>
+        <property name="buddy">
+         <cstring>leTemplate</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="label_3">
+        <property name="text">
+         <string>Help directory:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="9" column="2">
+       <widget class="QToolButton" name="tbStylesOverride">
+        <property name="toolTip">
+         <string>Click to select directory</string>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="icon">
+         <iconset resource="../../../../../../../res/icons/icons.qrc">
+          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2">
+       <widget class="QToolButton" name="hatchpatterns_button">
         <property name="toolTip">
          <string>Click to select directory</string>
         </property>
@@ -154,57 +163,6 @@ Path to folder with translation files</string>
        </widget>
       </item>
       <item row="3" column="1">
-       <widget class="QLineEdit" name="lePathFonts">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="toolTip">
-         <string>Fonts Folder
-
-Path to folder with fonts</string>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="2">
-       <widget class="QToolButton" name="btPathLibrary">
-        <property name="toolTip">
-         <string>Click to select directory</string>
-        </property>
-        <property name="icon">
-         <iconset resource="../../../../../../../res/icons/icons.qrc">
-          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
-        </property>
-       </widget>
-      </item>
-      <item row="0" column="0" colspan="4">
-       <widget class="QLabel" name="label">
-        <property name="text">
-         <string>Specify filesystem locations for assets, used by the program.</string>
-        </property>
-        <property name="wordWrap">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item row="7" column="1">
-       <widget class="QLineEdit" name="leOtherSettingsDirectory">
-        <property name="sizePolicy">
-         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-          <horstretch>0</horstretch>
-          <verstretch>0</verstretch>
-         </sizepolicy>
-        </property>
-        <property name="toolTip">
-         <string>Settings Folder
-
-Directory where program stores various own settings files (shortcuts, workspaces, pens etc.)</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
        <widget class="QLineEdit" name="lePathHatch">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -230,20 +188,7 @@ Path to folder with hatch patterns.</string>
         </property>
        </widget>
       </item>
-      <item row="1" column="0">
-       <widget class="QLabel" name="textLabel2">
-        <property name="text">
-         <string>Translations directory:</string>
-        </property>
-        <property name="wordWrap">
-         <bool>false</bool>
-        </property>
-        <property name="buddy">
-         <cstring>lePathTranslations</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="1">
+      <item row="5" column="1">
        <widget class="QLineEdit" name="lePathLibrary">
         <property name="sizePolicy">
          <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -259,7 +204,104 @@ The subfolder names will be displayed in the Library widget.</string>
         </property>
        </widget>
       </item>
+      <item row="7" column="2">
+       <widget class="QToolButton" name="variablefile_button">
+        <property name="toolTip">
+         <string>Click to select file</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../../../../../../res/icons/icons.qrc">
+          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="7" column="1">
+       <widget class="QLineEdit" name="variablefile_field">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
+        <property name="toolTip">
+         <string>Variables File
+
+Path to file with variables</string>
+        </property>
+       </widget>
+      </item>
+      <item row="7" column="0">
+       <widget class="QLabel" name="label_4">
+        <property name="text">
+         <string>Variables file name:</string>
+        </property>
+        <property name="buddy">
+         <cstring>variablefile_field</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="textLabel3">
+        <property name="text">
+         <string>Hatch patterns directory:</string>
+        </property>
+        <property name="wordWrap">
+         <bool>false</bool>
+        </property>
+        <property name="buddy">
+         <cstring>lePathHatch</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="9" column="1">
+       <widget class="QLineEdit" name="leIconsOverrideDirectory">
+        <property name="toolTip">
+         <string>Icons Override Folder
+
+Directory where external icons are stored that are used to override application built-in icons. 
+When resolving the icon to show, the application first checks for the file name in
+override directory and if one is missing, uses built-in one. </string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="textLabel2">
+        <property name="text">
+         <string>Translations directory:</string>
+        </property>
+        <property name="wordWrap">
+         <bool>false</bool>
+        </property>
+        <property name="buddy">
+         <cstring>lePathTranslations</cstring>
+        </property>
+       </widget>
+      </item>
       <item row="4" column="0">
+       <widget class="QLabel" name="textLabel4">
+        <property name="text">
+         <string>Fonts directory:</string>
+        </property>
+        <property name="wordWrap">
+         <bool>false</bool>
+        </property>
+        <property name="buddy">
+         <cstring>lePathFonts</cstring>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="2">
+       <widget class="QToolButton" name="fonts_button">
+        <property name="toolTip">
+         <string>Click to select directory</string>
+        </property>
+        <property name="icon">
+         <iconset resource="../../../../../../../res/icons/icons.qrc">
+          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        </property>
+       </widget>
+      </item>
+      <item row="5" column="0">
        <widget class="QLabel" name="textLabel6">
         <property name="text">
          <string>Part libraries root directory:</string>
@@ -272,18 +314,17 @@ The subfolder names will be displayed in the Library widget.</string>
         </property>
        </widget>
       </item>
-      <item row="3" column="2">
-       <widget class="QToolButton" name="fonts_button">
-        <property name="toolTip">
-         <string>Click to select directory</string>
+      <item row="0" column="0" colspan="4">
+       <widget class="QLabel" name="label">
+        <property name="text">
+         <string>Specify filesystem locations for assets, used by the program.</string>
         </property>
-        <property name="icon">
-         <iconset resource="../../../../../../../res/icons/icons.qrc">
-          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+        <property name="wordWrap">
+         <bool>true</bool>
         </property>
        </widget>
       </item>
-      <item row="7" column="2">
+      <item row="8" column="2">
        <widget class="QToolButton" name="tbOtherSettings">
         <property name="toolTip">
          <string>Click to select directory</string>
@@ -294,53 +335,39 @@ The subfolder names will be displayed in the Library widget.</string>
         </property>
        </widget>
       </item>
-      <item row="6" column="2">
-       <widget class="QToolButton" name="variablefile_button">
+      <item row="8" column="1">
+       <widget class="QLineEdit" name="leOtherSettingsDirectory">
+        <property name="sizePolicy">
+         <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+          <horstretch>0</horstretch>
+          <verstretch>0</verstretch>
+         </sizepolicy>
+        </property>
         <property name="toolTip">
-         <string>Click to select file</string>
-        </property>
-        <property name="icon">
-         <iconset resource="../../../../../../../res/icons/icons.qrc">
-          <normaloff>:/icons/open.lci</normaloff>:/icons/open.lci</iconset>
+         <string>Settings Folder
+
+Directory where program stores various own settings files (shortcuts, workspaces, pens etc.)</string>
         </property>
        </widget>
       </item>
-      <item row="5" column="0">
-       <widget class="QLabel" name="textLabel7">
-        <property name="text">
-         <string>Template files directory:</string>
-        </property>
-        <property name="wordWrap">
-         <bool>false</bool>
-        </property>
-        <property name="buddy">
-         <cstring>leTemplate</cstring>
-        </property>
-       </widget>
-      </item>
-      <item row="8" column="0">
+      <item row="9" column="0">
        <widget class="QLabel" name="label_2">
         <property name="text">
          <string>Icons override directory:</string>
         </property>
        </widget>
       </item>
-      <item row="8" column="1">
-       <widget class="QLineEdit" name="leIconsOverrideDirectory">
+      <item row="2" column="1">
+       <widget class="QLineEdit" name="leHelp">
         <property name="toolTip">
-         <string>Icons Override Folder
+         <string>Help files Folder
 
-Directory where external icons are stored that are used to override application built-in icons. 
-When resolving the icon to show, the application first checks for the file name in
-override directory and if one is missing, uses built-in one. </string>
+Path to folder with help files</string>
         </property>
        </widget>
       </item>
-      <item row="8" column="2">
-       <widget class="QToolButton" name="tbStylesOverride">
-        <property name="toolTip">
-         <string>Click to select directory</string>
-        </property>
+      <item row="2" column="2">
+       <widget class="QToolButton" name="tbHelpDir">
         <property name="text">
          <string/>
         </property>
