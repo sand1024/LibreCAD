@@ -130,10 +130,10 @@ void LC_RelativePointInputWidget::setWidgetColors(const RS_Color& bgColor, const
 
     auto edits = findChildren<QLineEdit*>();
     for (const QLineEdit* e : std::as_const(edits)) {
-        QPalette palette = e->palette();
+        auto palette = e->palette();
         palette.setColor(QPalette::Base, bgColor);
-        palette.setColor(QPalette::QPalette::WindowText, bgColor);
-        palette.setColor(QPalette::QPalette::Shadow, bgColor);
+        palette.setColor(QPalette::WindowText, bgColor);
+        palette.setColor(QPalette::Shadow, bgColor);
     }
 
     setAutoFillBackground(true);
