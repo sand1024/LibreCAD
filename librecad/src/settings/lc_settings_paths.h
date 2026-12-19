@@ -31,6 +31,7 @@
 namespace CFG_Paths {
     inline const LC_SettingsGroupBase Group("Paths");
     inline const LC_Setting<QString> o_Translations(&Group, "Translations", "");
+    inline const LC_Setting<QString> o_Help(&Group, "Help", "");
     inline const LC_Setting<QString> o_Patterns(&Group, "Patterns", "");
     inline const LC_Setting<QString> o_Fonts(&Group, "Fonts", "");
     inline const LC_Setting<QString> o_Library(&Group, "Library", "");
