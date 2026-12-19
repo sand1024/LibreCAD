@@ -32,6 +32,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <qresource.h>
 #include <QStandardPaths>
 #include <QTranslator>
 
@@ -420,9 +421,15 @@ QStringList RS_System::translationLocaleFallbacks(const QString& lang) {
  * Loads translations for the application GUI and command line.
  */
 void RS_System::loadTranslation(const QString& lang, const QString& langCmd) {
+    const QString resolvedGuiLang = resolveGuiLocale(lang);
+    if (m_guiLang != resolvedGuiLang) {
+        m_guiLang = resolvedGuiLang;
+        m_helpResourcesLoaded = false;
+        m_registeredHelpPackKeys.clear();
+    }
+
     // search in various directories for translations
     QStringList lst = getDirectoryList( "qm");
-
     const QString translationsDir = CFG_Paths::o_Translations;
 
     lst += translationsDir.split(";", Qt::SkipEmptyParts);
@@ -684,6 +691,9 @@ QStringList RS_System::getDirectoryList(const QString& subDir) const{
         }
         else if (subDirectory.startsWith("qm")) {
             directoryName = o_Translations;
+        }
+        else if (subDirectory.startsWith("help")) {
+            directoryName = o_Help;
         }
     }
     if (!directoryName.isEmpty()) {
@@ -1118,4 +1128,183 @@ QString RS_System::getCurrentDir() {
 
 QString RS_System::getAppDir() {
     return m_appDir;
+}
+
+QString RS_System::resolveGuiLocale(const QString& lang) {
+    QString normalized = lang.trimmed();
+    normalized.replace(QLatin1Char('-'), QLatin1Char('_'));
+    if (normalized.isEmpty() || normalized.compare(QStringLiteral("system"), Qt::CaseInsensitive) == 0) {
+        const QString systemName = QLocale::system().name();
+        if (!systemName.isEmpty() && systemName.compare(QStringLiteral("C"), Qt::CaseInsensitive) != 0) {
+            return systemName;
+        }
+        return QStringLiteral("en");
+    }
+    return normalized;
+}
+
+QStringList RS_System::helpLocaleFallbacks(const QString& lang) {
+    QString normalized = lang.trimmed().toLower();
+    normalized.replace(QLatin1Char('-'), QLatin1Char('_'));
+
+    QStringList result;
+    const auto appendUnique = [&result](const QString& candidate) {
+        if (!candidate.isEmpty() && !result.contains(candidate)) {
+            result.append(candidate);
+        }
+    };
+
+    if (!normalized.isEmpty() && normalized != QStringLiteral("c")) {
+        appendUnique(normalized);
+
+        const qsizetype atIndex = normalized.indexOf(QLatin1Char('@'));
+        const QString withoutVariant = (atIndex >= 0) ? normalized.left(atIndex) : normalized;
+        if (atIndex >= 0) {
+            appendUnique(withoutVariant);
+        }
+
+        const qsizetype underscoreIndex = withoutVariant.indexOf(QLatin1Char('_'));
+        if (underscoreIndex > 0) {
+            appendUnique(withoutVariant.left(underscoreIndex));
+        }
+    }
+
+    appendUnique(QStringLiteral("en"));
+    return result;
+}
+
+QStringList RS_System::configuredHelpDirectories() {
+    const QString configured = CFG_Paths::o_Help;
+    if (configured.isEmpty()) {
+        return {};
+    }
+
+    QStringList result;
+    const QStringList parts = configured.split(QLatin1Char(';'), Qt::SkipEmptyParts);
+    for (const QString& part : parts) {
+        const QString cleaned = QDir::cleanPath(part.trimmed());
+        if (!cleaned.isEmpty() && QFileInfo(cleaned).isDir() && !result.contains(cleaned)) {
+            result.append(cleaned);
+        }
+    }
+    return result;
+}
+
+QString RS_System::findLocaleSubdir(const QString& baseDir, const QString& loc) {
+    if (baseDir.isEmpty() || loc.isEmpty()) {
+        return QString();
+    }
+
+    QStringList candidates{loc};
+    const qsizetype underscoreIndex = loc.indexOf(QLatin1Char('_'));
+    if (underscoreIndex > 0) {
+        const QString language = loc.left(underscoreIndex).toLower();
+        const QString remainder = loc.mid(underscoreIndex + 1);
+        const qsizetype atIndex = remainder.indexOf(QLatin1Char('@'));
+        const QString territory = (atIndex >= 0) ? remainder.left(atIndex) : remainder;
+        const QString suffix = (atIndex >= 0) ? remainder.mid(atIndex) : QString();
+        const QString qtCaseLoc = language + QLatin1Char('_') + territory.toUpper() + suffix;
+        if (!candidates.contains(qtCaseLoc)) {
+            candidates.append(qtCaseLoc);
+        }
+    }
+
+    for (const QString& candidate : candidates) {
+        const QString path = QDir::cleanPath(baseDir + QLatin1Char('/') + candidate);
+        if (QFileInfo(path).isDir()) {
+            return path;
+        }
+    }
+    return QString();
+}
+
+void RS_System::ensureHelpResourcesLoaded() {
+    if (m_helpResourcesLoaded) {
+        return;
+    }
+    m_helpResourcesLoaded = true;
+
+    QStringList searchDirs = configuredHelpDirectories();
+    const QStringList systemHelpDirs = getDirectoryList(QStringLiteral("help"));
+    for (const QString& dir : systemHelpDirs) {
+        const QString cleaned = QDir::cleanPath(dir);
+        if (!searchDirs.contains(cleaned)) {
+            searchDirs.append(cleaned);
+        }
+    }
+
+    const QStringList locales = helpLocaleFallbacks(m_guiLang);
+    for (const QString& loc : locales) {
+        for (const QString& dir : searchDirs) {
+            const QString locDir = findLocaleSubdir(dir, loc);
+            if (locDir.isEmpty()) {
+                continue;
+            }
+
+            const QDir rccDir(locDir);
+            const QStringList rccFiles = rccDir.entryList({QStringLiteral("*.rcc")}, QDir::Files, QDir::Name);
+            for (const QString& fileName : rccFiles) {
+                const QString packKey = loc + QLatin1Char('/') + fileName;
+                if (m_registeredHelpPackKeys.contains(packKey)) {
+                    continue;
+                }
+
+                const QString rccPath = rccDir.filePath(fileName);
+                if (m_registeredHelpRccPaths.contains(rccPath)) {
+                    m_registeredHelpPackKeys.insert(packKey);
+                    continue;
+                }
+
+                if (QResource::registerResource(rccPath)) {
+                    m_registeredHelpRccPaths.insert(rccPath);
+                    m_registeredHelpPackKeys.insert(packKey);
+                }
+                else {
+                    LC_ERR << "RS_System::ensureHelpResourcesLoaded(): Failed to register help resource" << rccPath;
+                }
+            }
+        }
+    }
+}
+
+QStringList RS_System::helpResourcePrefixes(const QString& bookSubPath) {
+    ensureHelpResourcesLoaded();
+
+    QString normalizedSubPath = QDir::fromNativeSeparators(bookSubPath).trimmed();
+    while (normalizedSubPath.startsWith(QLatin1Char('/'))) {
+        normalizedSubPath.remove(0, 1);
+    }
+    while (normalizedSubPath.endsWith(QLatin1Char('/'))) {
+        normalizedSubPath.chop(1);
+    }
+
+    QStringList prefixes;
+    const QStringList configuredDirs = configuredHelpDirectories();
+    const QStringList locales = helpLocaleFallbacks(m_guiLang);
+
+    for (const QString& loc : locales) {
+        for (const QString& cfgDir : configuredDirs) {
+            const QString locDir = findLocaleSubdir(cfgDir, loc);
+            if (locDir.isEmpty()) {
+                continue;
+            }
+
+            const QString overrideDir = normalizedSubPath.isEmpty()
+                ? locDir
+                : QDir::cleanPath(locDir + QLatin1Char('/') + normalizedSubPath);
+            if (QFileInfo(overrideDir).isDir() && !prefixes.contains(overrideDir)) {
+                prefixes.append(overrideDir);
+            }
+        }
+
+        QString qrcPrefix = QStringLiteral(":/help/") + loc;
+        if (!normalizedSubPath.isEmpty()) {
+            qrcPrefix += QLatin1Char('/') + normalizedSubPath;
+        }
+        if (!prefixes.contains(qrcPrefix)) {
+            prefixes.append(qrcPrefix);
+        }
+    }
+
+    return prefixes;
 }

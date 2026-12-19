@@ -30,6 +30,7 @@
 
 #define RS_SYSTEM RS_System::instance()
 #include <QList>
+#include <QSet>
 #include <QSharedPointer>
 #include <QStringList>
 
@@ -161,6 +162,9 @@ public:
     void loadTranslation(const QString& lang, const QString& langCmd);
     // Return fallback locales before the selected regional locale.
     static QStringList translationLocaleFallbacks(const QString& lang);
+    static QStringList helpLocaleFallbacks(const QString& lang);
+    void ensureHelpResourcesLoaded();
+    QStringList helpResourcePrefixes(const QString& bookSubPath);
     QString translateCommand(const char* source, const char* disambiguation = nullptr,
                              const char* context = "QObject") const;
 
@@ -172,6 +176,9 @@ public:
 private:
     RS_System() = default;
     void addLocale(RS_Locale* locale);
+    static QString resolveGuiLocale(const QString& lang);
+    static QStringList configuredHelpDirectories();
+    static QString findLocaleSubdir(const QString& baseDir, const QString& loc);
 
 protected:
     QString m_appName;
@@ -185,6 +192,10 @@ protected:
     QList<QSharedPointer<RS_Locale>> m_allKnownLocales;
     QList<QTranslator*> m_translationTranslators;
     QList<QTranslator*> m_commandTranslators;
+    QString m_guiLang;
+    bool m_helpResourcesLoaded{false};
+    QSet<QString> m_registeredHelpPackKeys;
+    QSet<QString> m_registeredHelpRccPaths;
 };
 
 #endif
