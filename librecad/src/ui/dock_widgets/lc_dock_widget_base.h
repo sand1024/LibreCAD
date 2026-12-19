@@ -54,6 +54,7 @@ public:
     bool isTabActive() const;
     bool activateDockTab();
     void floatWithOffset();
+    bool ensureVisible();
 
     void setFocusTargetWidget(QWidget* target);
     QWidget* focusTargetWidget() const;

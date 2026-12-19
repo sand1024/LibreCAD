@@ -217,7 +217,7 @@ void LC_DockWidgetBase::floatWithOffset() {
     });
 }
 
-void LC_DockWidgetBase::toggleDockVisibility() {
+bool LC_DockWidgetBase::ensureVisible() {
     auto* mw = qobject_cast<QMainWindow*>(parentWidget());
     const bool isTabbed = (mw != nullptr) && !mw->tabifiedDockWidgets(this).isEmpty();
 
@@ -238,7 +238,7 @@ void LC_DockWidgetBase::toggleDockVisibility() {
         if (toggleViewAction() != nullptr) {
             toggleViewAction()->setChecked(true);
         }
-        return;
+        return true;
     }
 
     // 2. If visible but in an inactive tab: activate its tab (keep it open and checked)
@@ -251,8 +251,14 @@ void LC_DockWidgetBase::toggleDockVisibility() {
         if (toggleViewAction() != nullptr) {
             toggleViewAction()->setChecked(true);
         }
-        return;
+        return true;
     }
+    return false;
+}
+
+void LC_DockWidgetBase::toggleDockVisibility() {
+    if (ensureVisible())
+        return;
 
     // 3. If visible and currently active tab (or standalone): close it cleanly
     close();
