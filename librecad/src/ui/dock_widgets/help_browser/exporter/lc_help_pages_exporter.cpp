@@ -32,6 +32,7 @@
 #include "lc_help_pdf_generator.h"
 #include "lc_help_pages_provider.h"
 #include "lc_help_browser_widget_options.h"
+#include "lc_print_export_helper.h"
 #include "lc_progress_dialog.h"
 #include "lc_wait_cursor_guard.h"
 #include "main.h"
@@ -202,7 +203,8 @@ QList<LC_HelpPdfChunk> LC_HelpPagesExporter::buildMultiProviderPdfChunks(const L
                                                                          const QString& dateText, const QHash<QString, int>& anchorPages,
                                                                          bool isMeasurePass, int maxImageWidthPx,
                                                                          LC_HelpRenderMode renderMode,
-                                                                         const ProgressCallback& progressCallback) const {
+                                                                         const ProgressCallback& progressCallback,
+                                                                         QList<LC_HelpPdfTocEntry>* outTocEntries) const {
     QList<LC_HelpPdfChunk> chunks;
     const LC_HelpPagesProvider* transientProvider = findTransientProvider();
 
@@ -218,7 +220,7 @@ QList<LC_HelpPdfChunk> LC_HelpPagesExporter::buildMultiProviderPdfChunks(const L
 
     const QString baseTitle = pdfOptions.m_title.isEmpty() ? tr("LibreCAD Reference Manual") : pdfOptions.m_title;
 
-    QString coverTitle = baseTitle;
+    const QString coverTitle = buildScopedTitle(pdfOptions);
     QString coverMetaCount;
     QList<LC_HelpPdfTocEntry> tocEntries;
     QStringList scopeRootIds;
@@ -248,27 +250,17 @@ QList<LC_HelpPdfChunk> LC_HelpPagesExporter::buildMultiProviderPdfChunks(const L
                     ++topicCount;
                 }
             }
-            const QString groupTitle = pdfOptions.m_parentGroupLabel.isEmpty() ? pdfOptions.m_targetGroupId : pdfOptions.m_parentGroupLabel;
-            coverTitle = QStringLiteral("%1 \u2014 %2").arg(baseTitle, groupTitle);
             coverMetaCount = tr("%1 topics").arg(topicCount);
         }
     }
     else if (pdfOptions.m_scope == LC_HtmlExportScope::CurrentPage) {
-        if (transientProvider != nullptr) {
-            const QString pageTitle = transientProvider->transientPdfPageLabel();
-            if (!pageTitle.isEmpty()) {
-                coverTitle = QStringLiteral("%1 \u2014 %2").arg(baseTitle, pageTitle);
-            }
-        }
-        else if (!pdfOptions.m_targetPageId.isEmpty()) {
+        if (transientProvider == nullptr && !pdfOptions.m_targetPageId.isEmpty()) {
             const LC_HelpPagesProvider* provider = providerForPdfPage(pdfOptions.m_targetPageId);
             const LC_CategoryPageInterface* page = pageById(pdfOptions.m_targetPageId);
             if (provider != nullptr && page != nullptr) {
-                const QString pageTitle = page->displayName();
-                coverTitle = QStringLiteral("%1 \u2014 %2").arg(baseTitle, pageTitle);
                 tocEntries.append({
                     provider->pdfAnchorForPage(pdfOptions.m_targetPageId),
-                    pageTitle,
+                    page->displayName(),
                     0,
                     provider->isPdfGroupPage(pdfOptions.m_targetPageId)
                 });
@@ -276,21 +268,26 @@ QList<LC_HelpPdfChunk> LC_HelpPagesExporter::buildMultiProviderPdfChunks(const L
         }
     }
 
+    if (outTocEntries != nullptr) {
+        *outTocEntries = tocEntries;
+    }
+
     bool hasEmittedContent = false;
     const bool includeCover = (pdfOptions.m_scope != LC_HtmlExportScope::CurrentPage) || pdfOptions.m_includePlaceholderLegend || pdfOptions
        .m_includeToc;
 
     if (includeCover) {
-        const QString coverHtml = LC_HelpHtmlRenderer::renderPdfCoverHtml(coverTitle, {versionText, dateText, coverMetaCount},
-                                                                          pdfOptions.m_includePlaceholderLegend);
+        QString coverHtml = LC_HelpHtmlRenderer::renderPdfCoverHtml(coverTitle, {versionText, dateText, coverMetaCount},
+                                                                    pdfOptions.m_includePlaceholderLegend);
+        if (renderMode == LC_HelpRenderMode::HtmlExport) {
+            coverHtml.prepend(LC_HelpHtmlRenderer::renderPageAnchor(QStringLiteral("pdf-cover")));
+        }
         chunks.append({tr("Cover"), coverHtml, false});
         hasEmittedContent = true;
     }
 
-    if (pdfOptions.m_includeToc && !tocEntries.isEmpty()) {
-        const QString tocHtml = (renderMode == LC_HelpRenderMode::HtmlExport)
-                                    ? LC_HelpHtmlRenderer::renderHtmlMasterToc(tocEntries)
-                                    : LC_HelpHtmlRenderer::renderPdfMasterToc(tocEntries, anchorPages, isMeasurePass);
+    if (renderMode != LC_HelpRenderMode::HtmlExport && pdfOptions.m_includeToc && !tocEntries.isEmpty()) {
+        const QString tocHtml = LC_HelpHtmlRenderer::renderPdfMasterToc(tocEntries, anchorPages, isMeasurePass);
         if (!tocHtml.isEmpty()) {
             chunks.append({tr("Table of Contents"), tocHtml, hasEmittedContent});
             hasEmittedContent = true;
@@ -425,8 +422,9 @@ bool LC_HelpPagesExporter::exportSingleHtmlManual(const LC_HelpExportOptions& op
             return updateProgress(progress.get(), pct, tr("Building %1 / %2: %3...").arg(current).arg(total).arg(label));
         };
 
+        QList<LC_HelpPdfTocEntry> tocEntries;
         const QList<LC_HelpPdfChunk> chunks = buildMultiProviderPdfChunks(options, versionText, dateText, QHash<QString, int>{}, false, 920,
-                                                                          LC_HelpRenderMode::HtmlExport, chunkProgress);
+                                                                          LC_HelpRenderMode::HtmlExport, chunkProgress, &tocEntries);
 
         if (progress->wasCanceled() || chunks.isEmpty()) {
             return false;
@@ -450,10 +448,32 @@ bool LC_HelpPagesExporter::exportSingleHtmlManual(const LC_HelpExportOptions& op
         if (!updateProgress(progress.get(), 95, tr("Writing HTML file..."))) {
             return false;
         }
-        const QString title = options.m_title.isEmpty() ? tr("LibreCAD Reference Manual") : options.m_title;
+
+        QString sidebarHtml;
+        QString scriptHtml;
+        const bool includeSidebar = options.m_includeToc && (options.m_scope != LC_HtmlExportScope::CurrentPage) && !tocEntries.isEmpty();
+        if (includeSidebar) {
+            QList<LC_HelpSidebarEntry> sidebarEntries;
+            sidebarEntries.reserve(tocEntries.size() + 1);
+            sidebarEntries.append({QStringLiteral("#pdf-cover"), tr("Cover"), 0, false});
+            for (const LC_HelpPdfTocEntry& entry : tocEntries) {
+                sidebarEntries.append({
+                    QStringLiteral("#") + entry.m_anchor,
+                    entry.m_label,
+                    entry.m_depth,
+                    entry.m_isGroup
+                });
+            }
+            sidebarHtml = LC_HelpHtmlRenderer::renderHtmlSidebarToc(
+                tr("Table of Contents"), sidebarEntries, QStringLiteral("#pdf-cover"));
+            scriptHtml = LC_HelpHtmlRenderer::renderHtmlSidebarScript(true);
+        }
+
+        const QString title = resolveSingleHtmlTitle(options);
         const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(options.m_bodyFontPt, extraCss, options.m_primaryFontFamily,
                                                                            options.m_monospaceFontFamily);
-        fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(title, css, QStringLiteral("action-doc"), inlinedBody);
+        fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(title, css, QStringLiteral("action-doc"), inlinedBody, sidebarHtml,
+                                                                scriptHtml);
     }
 
     QStringList createdFiles;
@@ -462,8 +482,18 @@ bool LC_HelpPagesExporter::exportSingleHtmlManual(const LC_HelpExportOptions& op
     }
 
     progress->setValue(100);
-    QMessageBox::information(m_context.m_parentWidget, tr("HTML Export Complete"),
-                             tr("Reference Manual HTML exported successfully to:\n%1").arg(options.m_htmlFilePath));
+    progress.reset();
+
+    const QFileInfo fileInfo(options.m_htmlFilePath);
+    const QString absFile = fileInfo.absoluteFilePath();
+    LC_PrintExportHelper::showExportCompletionConfirmation(
+        m_context.m_parentWidget,
+        tr("Reference Manual HTML exported successfully."),
+        absFile,
+        fileInfo.absolutePath(),
+        absFile,
+        tr("Open in Browser"));
+    return true;
     return true;
 }
 
@@ -528,16 +558,39 @@ bool LC_HelpPagesExporter::exportMultiPageHtmlManual(const LC_HelpExportOptions&
         pageIdToFilename.insert(id, buildExportPageFilename(id, entryPageId, usedFilenames));
     }
 
-    const bool includeTocPage = options.m_includeToc && (options.m_scope != LC_HtmlExportScope::CurrentPage);
-    QString tocFilename;
-    if (includeTocPage) {
-        tocFilename = QStringLiteral("toc.html");
-        int suffix = 2;
-        while (usedFilenames.contains(tocFilename)) {
-            tocFilename = QStringLiteral("toc-%1.html").arg(suffix++);
+    const bool includeSidebar = options.m_includeToc && (options.m_scope != LC_HtmlExportScope::CurrentPage);
+    QList<LC_HelpSidebarEntry> baseSidebarEntries;
+    if (includeSidebar) {
+        QList<LC_HelpPdfTocEntry> tocEntries;
+        if (options.m_scope == LC_HtmlExportScope::WholeManual) {
+            for (const QString& rootId : sortedPdfRootPageIds()) {
+                collectPdfTreeTocEntries(rootId, 0, tocEntries);
+            }
         }
-        usedFilenames.insert(tocFilename);
-        pageIdToFilename.insert(QStringLiteral("pdf-toc"), tocFilename);
+        else if (options.m_scope == LC_HtmlExportScope::ParentGroup) {
+            collectPdfTreeTocEntries(options.m_targetGroupId, 0, tocEntries);
+        }
+
+        QHash<QString, QString> anchorToFilename;
+        for (auto it = pageIdToFilename.cbegin(); it != pageIdToFilename.cend(); ++it) {
+            const LC_HelpPagesProvider* prov = providerForPdfPage(it.key());
+            if (prov != nullptr) {
+                anchorToFilename.insert(prov->pdfAnchorForPage(it.key()), it.value());
+            }
+        }
+
+        baseSidebarEntries.reserve(tocEntries.size() + 1);
+        if (options.m_scope == LC_HtmlExportScope::WholeManual) {
+            baseSidebarEntries.append({pageIdToFilename.value(QStringLiteral("home")), tr("Home"), 0, false});
+        }
+        for (const LC_HelpPdfTocEntry& entry : tocEntries) {
+            baseSidebarEntries.append({
+                anchorToFilename.value(entry.m_anchor),
+                entry.m_label,
+                entry.m_depth,
+                entry.m_isGroup
+            });
+        }
     }
 
     LC_HelpBrowserWidgetOptions exportDocsOptions = m_context.m_docsOptions;
@@ -559,19 +612,27 @@ bool LC_HelpPagesExporter::exportMultiPageHtmlManual(const LC_HelpExportOptions&
     const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(options.m_bodyFontPt, QString(), options.m_primaryFontFamily,
                                                                        options.m_monospaceFontFamily);
 
-    const int totalSteps = static_cast<int>(pageIds.size()) + 1;
+    const int totalSteps = qMax(1, static_cast<int>(pageIds.size()));
     auto progress = createProgressDialog(QStringLiteral("DocsHtmlExportProgress"), tr("Exporting HTML manual..."), totalSteps);
     QApplication::processEvents();
 
     bool completed = false;
     {
         const LC_WaitCursorGuard cursorGuard;
+        const QString scriptHtml = (includeSidebar && !baseSidebarEntries.isEmpty())
+                                       ? LC_HelpHtmlRenderer::renderHtmlSidebarScript(false)
+                                       : QString();
 
         auto writeHtmlPage = [&](const QString& fileName, const QString& pageTitle, const QString& rawBody) -> bool {
             const QString linkedBody = LC_HelpHtmlRenderer::rewriteLinksForMultiPageHtml(rawBody, pageIdToFilename, fileName);
             const QString finalBody = LC_HelpHtmlRenderer::rewriteHtmlResourcesToAssetsDir(
                 linkedBody, assetsDirPath, QStringLiteral("assets/"), resourceToAssetRelPath);
-            const QString fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(pageTitle, css, QStringLiteral("action-doc"), finalBody);
+            const QString sidebarHtml = (includeSidebar && !baseSidebarEntries.isEmpty())
+                                            ? LC_HelpHtmlRenderer::renderHtmlSidebarToc(
+                                                tr("Table of Contents"), baseSidebarEntries, fileName)
+                                            : QString();
+            const QString fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(
+                pageTitle, css, QStringLiteral("action-doc"), finalBody, sidebarHtml, scriptHtml);
 
             return writeHtmlFile(outDir.filePath(fileName), fullHtml, createdFiles);
         };
@@ -593,10 +654,6 @@ bool LC_HelpPagesExporter::exportMultiPageHtmlManual(const LC_HelpExportOptions&
                 pageTitle = options.m_title.isEmpty() ? tr("LibreCAD Reference Manual") : options.m_title;
                 if (m_context.m_homeBodyBuilder != nullptr) {
                     body = m_context.m_homeBodyBuilder(htmlOpts, options.m_includePlaceholderLegend);
-                }
-                if (includeTocPage) {
-                    body += QStringLiteral("<p class=\"doc-summary\"><a href=\"page:pdf-toc\"><strong>%1</strong></a></p>").arg(
-                        tr("View Complete Table of Contents").toHtmlEscaped());
                 }
                 body += QStringLiteral("<p class=\"pdf-back-links\">%1 &bull; %2</p>").arg(
                     versionText.toHtmlEscaped(), dateText.toHtmlEscaped());
@@ -653,56 +710,6 @@ bool LC_HelpPagesExporter::exportMultiPageHtmlManual(const LC_HelpExportOptions&
             }
         }
 
-        if (!failedOrCanceled && includeTocPage) {
-            if (!updateProgress(progress.get(), static_cast<int>(pageIds.size()), tr("Writing table of contents..."))) {
-                failedOrCanceled = true;
-            }
-            else {
-                QList<LC_HelpPdfTocEntry> tocEntries;
-                if (options.m_scope == LC_HtmlExportScope::WholeManual) {
-                    for (const QString& rootId : sortedPdfRootPageIds()) {
-                        collectPdfTreeTocEntries(rootId, 0, tocEntries);
-                    }
-                }
-                else if (options.m_scope == LC_HtmlExportScope::ParentGroup) {
-                    collectPdfTreeTocEntries(options.m_targetGroupId, 0, tocEntries);
-                }
-
-                QString tocBody = LC_HelpHtmlRenderer::renderBacklinkHtml(
-                    QStringLiteral("page:") + entryPageId,
-                    (entryPageId == QStringLiteral("home")) ? tr("Home") : options.m_parentGroupLabel);
-                tocBody += QStringLiteral(
-                    "<table class=\"pdf-chapter-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-                    "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">"
-                    "<h1 class=\"chapter-title\">%1</h1></td></tr></table>").arg(tr("Table of Contents").toHtmlEscaped());
-                tocBody += QStringLiteral("<table class=\"toc-table\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tbody>");
-                for (const LC_HelpPdfTocEntry& entry : tocEntries) {
-                    const int indentPx = entry.m_depth * 14;
-                    const QString labelHtml = entry.m_isGroup
-                                                  ? QStringLiteral("<strong>%1</strong>").arg(entry.m_label.toHtmlEscaped())
-                                                  : entry.m_label.toHtmlEscaped();
-                    QString targetHref;
-                    for (auto it = pageIdToFilename.cbegin(); it != pageIdToFilename.cend(); ++it) {
-                        const LC_HelpPagesProvider* prov = providerForPdfPage(it.key());
-                        if (prov != nullptr && prov->pdfAnchorForPage(it.key()) == entry.m_anchor) {
-                            targetHref = QStringLiteral("page:") + it.key();
-                            break;
-                        }
-                    }
-                    const QString linkHtml = targetHref.isEmpty()
-                                                 ? labelHtml
-                                                 : QStringLiteral("<a href=\"%1\">%2</a>").arg(targetHref.toHtmlEscaped(), labelHtml);
-                    tocBody += QStringLiteral("<tr><td align=\"left\" valign=\"top\" style=\"padding-left: %1px;\">%2</td></tr>").
-                               arg(indentPx).arg(linkHtml);
-                }
-                tocBody += QStringLiteral("</tbody></table>");
-
-                if (!writeHtmlPage(tocFilename, tr("Table of Contents"), tocBody)) {
-                    failedOrCanceled = true;
-                }
-            }
-        }
-
         completed = !failedOrCanceled;
     }
 
@@ -712,7 +719,67 @@ bool LC_HelpPagesExporter::exportMultiPageHtmlManual(const LC_HelpExportOptions&
     }
 
     progress->setValue(totalSteps);
-    QMessageBox::information(m_context.m_parentWidget, tr("HTML Export Complete"),
-                             tr("Multi-page HTML manual exported successfully to:\n%1").arg(options.m_htmlDirPath));
+    progress.reset();
+
+    const QString absDir = outDir.absolutePath();
+    const QString entryFileName = pageIdToFilename.value(entryPageId);
+    const QString entryFilePath = !entryFileName.isEmpty() ? outDir.filePath(entryFileName) : QString();
+    const QString openFilePath = (!entryFilePath.isEmpty() && QFile::exists(entryFilePath))
+                                     ? QFileInfo(entryFilePath).absoluteFilePath()
+                                     : QString();
+
+    LC_PrintExportHelper::showExportCompletionConfirmation(
+        m_context.m_parentWidget,
+        tr("Multi-page HTML manual exported successfully."),
+        absDir,
+        absDir,
+        openFilePath,
+        tr("Open in Browser"));
     return true;
+}
+
+QString LC_HelpPagesExporter::buildScopedTitle(const LC_HelpExportOptions& options) const {
+    const QString baseTitle = options.m_title.isEmpty() ? tr("LibreCAD Reference Manual") : options.m_title;
+    const LC_HelpPagesProvider* transientProvider = findTransientProvider();
+
+    if (options.m_scope == LC_HtmlExportScope::ParentGroup) {
+        if (!options.m_targetGroupId.isEmpty()) {
+            const QString groupTitle = options.m_parentGroupLabel.isEmpty()
+                                           ? options.m_targetGroupId
+                                           : options.m_parentGroupLabel;
+            return QStringLiteral("%1 \u2014 %2").arg(baseTitle, groupTitle);
+        }
+    }
+    else if (options.m_scope == LC_HtmlExportScope::CurrentPage) {
+        if (transientProvider != nullptr) {
+            const QString pageTitle = transientProvider->transientPdfPageLabel();
+            if (!pageTitle.isEmpty()) {
+                return QStringLiteral("%1 \u2014 %2").arg(baseTitle, pageTitle);
+            }
+        }
+        else if (!options.m_targetPageId.isEmpty()) {
+            const LC_HelpPagesProvider* provider = providerForPdfPage(options.m_targetPageId);
+            const LC_CategoryPageInterface* page = pageById(options.m_targetPageId);
+            if (provider != nullptr && page != nullptr) {
+                return QStringLiteral("%1 \u2014 %2").arg(baseTitle, page->displayName());
+            }
+        }
+    }
+
+    return baseTitle;
+}
+
+QString LC_HelpPagesExporter::resolveSingleHtmlTitle(const LC_HelpExportOptions& options) const {
+    const QString defaultFile = tr("LibreCAD - Reference Manual.html");
+    const QString defaultStem = QFileInfo(defaultFile).completeBaseName();
+    const QString fileStem = QFileInfo(options.m_htmlFilePath).completeBaseName();
+
+    const bool isAutoNamed = fileStem.isEmpty()
+                             || fileStem.compare(defaultStem, Qt::CaseInsensitive) == 0
+                             || fileStem.startsWith(defaultStem + QStringLiteral(" - "), Qt::CaseInsensitive);
+    if (!isAutoNamed) {
+        return fileStem;
+    }
+
+    return buildScopedTitle(options);
 }

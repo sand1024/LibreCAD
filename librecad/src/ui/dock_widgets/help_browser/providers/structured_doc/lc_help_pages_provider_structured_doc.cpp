@@ -75,8 +75,9 @@ void LC_HelpPagesProviderStructuredDoc::populate(LC_HelpBrowserWidget* docsBrows
             page->setIcon(QIcon(group->iconPath()));
         }
         page->setToolTip(group->description());
-        page->setPrimarySearchKeywords({group->title(), gId});
+        page->setPrimarySearchKeywords(buildGroupPrimaryKeywords(*group));
         page->setSearchKeywords(buildGroupSearchKeywords(*group, m_searchFullContent));
+
         page->setActivationCallback([this, gId](LC_HelpPage* docsPage) {
             renderGroupPage(gId, docsPage);
         });
@@ -182,6 +183,7 @@ void LC_HelpPagesProviderStructuredDoc::onOptionsChanged(const LC_HelpBrowserWid
         if (docsPage == nullptr) {
             continue;
         }
+        docsPage->setPrimarySearchKeywords(buildGroupPrimaryKeywords(*group));
         docsPage->setSearchKeywords(buildGroupSearchKeywords(*group, m_searchFullContent));
         applyTitleOnlyHighlightFilter(docsPage, m_searchFullContent);
     }
@@ -200,26 +202,24 @@ void LC_HelpPagesProviderStructuredDoc::onOptionsChanged(const LC_HelpBrowserWid
     }
 }
 
-QStringList LC_HelpPagesProviderStructuredDoc::buildPrimaryKeywords(const LC_StructuredDocDescriptor& descriptor) const {
-    QStringList keywords;
-    addIfNotEmpty(keywords, descriptor.title(), true);
-    addIfNotEmpty(keywords, descriptor.id(), true);
-    for (const QString& kw : descriptor.primaryKeywords()) {
-        addIfNotEmpty(keywords, kw, true);
+
+void LC_HelpPagesProviderStructuredDoc::appendCommonPrimaryKeywords(const QString& title, const QString& id,
+                                                                    const QStringList& primaryKeywords,
+                                                                    QStringList& outKeywords) const {
+    addIfNotEmpty(outKeywords, title, true);
+    addIfNotEmpty(outKeywords, id, true);
+    for (const QString& kw : primaryKeywords) {
+        addIfNotEmpty(outKeywords, kw, true);
     }
-    return keywords;
 }
 
-QStringList LC_HelpPagesProviderStructuredDoc::buildSearchKeywords(const LC_StructuredDocDescriptor& descriptor,
-                                                           bool fullContent) const {
-    QStringList keywords = buildPrimaryKeywords(descriptor);
-    addIfNotEmpty(keywords, descriptor.summary(), true);
-    addIfNotEmpty(keywords, descriptor.subtitle(), true);
-
-    for (const LC_StructuredDocSection& section : descriptor.sections()) {
+void LC_HelpPagesProviderStructuredDoc::appendSectionSearchKeywords(const QList<LC_StructuredDocSection>& sections,
+                                                                    bool fullContent,
+                                                                    QStringList& outKeywords) const {
+    for (const LC_StructuredDocSection& section : sections) {
         if (fullContent || section.searchableInPrimaryMode()) {
-            addIfNotEmpty(keywords, section.title(), true);
-            addIfNotEmpty(keywords, section.intro(), true);
+            addIfNotEmpty(outKeywords, section.title(), true);
+            addIfNotEmpty(outKeywords, section.intro(), true);
         }
 
         for (const LC_StructuredDocBlock& block : section.blocks()) {
@@ -230,26 +230,47 @@ QStringList LC_HelpPagesProviderStructuredDoc::buildSearchKeywords(const LC_Stru
                         const bool colPrimary = (c < static_cast<int>(cols.size()))
                                                 && cols.at(c).m_searchableInPrimaryMode;
                         if (fullContent || colPrimary) {
-                            addIfNotEmpty(keywords, row.at(c).toPlainText(), true);
+                            addIfNotEmpty(outKeywords, row.at(c).toPlainText(), true);
                         }
                     }
                 }
             }
             else if (fullContent || section.searchableInPrimaryMode()) {
-                addIfNotEmpty(keywords, LC_StructuredDocsFormatter::blockToPlainText(block), true);
+                addIfNotEmpty(outKeywords, LC_StructuredDocsFormatter::blockToPlainText(block), true);
             }
         }
     }
+}
 
+QStringList LC_HelpPagesProviderStructuredDoc::buildPrimaryKeywords(const LC_StructuredDocDescriptor& descriptor) const {
+    QStringList keywords;
+    appendCommonPrimaryKeywords(descriptor.title(), descriptor.id(), descriptor.primaryKeywords(), keywords);
+    return keywords;
+}
+
+QStringList LC_HelpPagesProviderStructuredDoc::buildSearchKeywords(const LC_StructuredDocDescriptor& descriptor,
+                                                                   bool fullContent) const {
+    QStringList keywords = buildPrimaryKeywords(descriptor);
+    addIfNotEmpty(keywords, descriptor.summary(), true);
+    addIfNotEmpty(keywords, descriptor.subtitle(), true);
+    appendSectionSearchKeywords(descriptor.sections(), fullContent, keywords);
+    return keywords;
+}
+
+QStringList LC_HelpPagesProviderStructuredDoc::buildGroupPrimaryKeywords(const LC_StructuredDocGroup& group) const {
+    QStringList keywords;
+    appendCommonPrimaryKeywords(group.title(), group.id(), group.primaryKeywords(), keywords);
     return keywords;
 }
 
 QStringList LC_HelpPagesProviderStructuredDoc::buildGroupSearchKeywords(const LC_StructuredDocGroup& group,
-                                                                bool fullContent) const {
-    QStringList keywords = {group.title(), group.id()};
+                                                                        bool fullContent) const {
+    QStringList keywords = buildGroupPrimaryKeywords(group);
+    addIfNotEmpty(keywords, group.subtitle(), true);
     if (fullContent) {
         addIfNotEmpty(keywords, group.description(), true);
     }
+    appendSectionSearchKeywords(group.sections(), fullContent, keywords);
     return keywords;
 }
 
@@ -386,7 +407,8 @@ void LC_HelpPagesProviderStructuredDoc::renderGroupPage(const QString& groupId, 
         upHref,
         upTitle,
         docsBrowser->navLinksForPage(currentGroupPageId, upHref, upTitle),
-        externalChildren);
+        externalChildren,
+        docsBrowser->docsOptions());
 
     docsBrowser->setHtmlContent(html);
 }
@@ -482,6 +504,9 @@ bool LC_HelpPagesProviderStructuredDoc::appendPdfSinglePageChunk(const QString& 
         if (group == nullptr) {
             return false;
         }
+        LC_HelpBrowserWidgetOptions pdfGroupOptions = docsOptions;
+        pdfGroupOptions.m_includeToc = pdfOptions.m_includeActionToc;
+
         QString html = LC_HelpHtmlRenderer::renderPdfAnchorBlock(anchorId, breakBefore);
         html += LC_StructuredDocsFormatter::renderGroupBodyFragment(
             *group,
@@ -492,7 +517,9 @@ bool LC_HelpPagesProviderStructuredDoc::appendPdfSinglePageChunk(const QString& 
             QString(),
             LC_HelpNavLinks{},
             backLinksHtml,
-            collectExternalChildren(pageId));
+            collectExternalChildren(pageId),
+            pdfGroupOptions);
+
         outChunks.append(LC_HelpPdfChunk{group->title(), html, breakBefore});
         return true;
     }
@@ -622,7 +649,8 @@ QString LC_HelpPagesProviderStructuredDoc::renderHtmlExportPageBody(const QStrin
             resolvedTitle,
             navLinks,
             QString(),
-            collectExternalChildren(pageId));
+            collectExternalChildren(pageId),
+            docsOptions);
     }
 
     if (pageId.startsWith(QStringLiteral("topic:"))) {
@@ -642,3 +670,189 @@ QString LC_HelpPagesProviderStructuredDoc::renderHtmlExportPageBody(const QStrin
 
     return QString();
 }
+
+
+namespace {
+    /*
+     * The only text of a structured document that can carry a link is a compound string: the
+     * markdown parser turns every link syntax into a placeholder before the content reaches the
+     * registry, while titles, intros, summaries and the child lists are plain strings. The context
+     * names the section and the block kind, which is what the author needs to find the source line.
+     */
+    QString blockKindLabel(LC_StructuredDocBlock::Kind kind) {
+        switch (kind) {
+            case LC_StructuredDocBlock::Kind::Paragraphs:
+                return QStringLiteral("paragraphs");
+            case LC_StructuredDocBlock::Kind::Bullets:
+                return QStringLiteral("bullets");
+            case LC_StructuredDocBlock::Kind::Steps:
+                return QStringLiteral("steps");
+            case LC_StructuredDocBlock::Kind::KeyValue:
+                return QStringLiteral("key values");
+            case LC_StructuredDocBlock::Kind::Table:
+                return QStringLiteral("table");
+            case LC_StructuredDocBlock::Kind::Figure:
+                return QStringLiteral("figure");
+            case LC_StructuredDocBlock::Kind::MediaText:
+                return QStringLiteral("media text");
+            case LC_StructuredDocBlock::Kind::CodeBlock:
+                return QStringLiteral("code block");
+            case LC_StructuredDocBlock::Kind::Notice:
+                return QStringLiteral("notice");
+            case LC_StructuredDocBlock::Kind::IconLinks:
+                return QStringLiteral("icon links");
+        }
+        return QStringLiteral("block");
+    }
+
+    /*
+     * Mirrors renderBlock() field for field: only the text a block kind actually draws is walked,
+     * so a caption left behind on a kind that does not show one cannot be reported as a dead link.
+     */
+    void collectBlockLinkReferences(const LC_StructuredDocBlock& block,
+                                    const QString& context,
+                                    QList<LC_HelpLinkReference>& outReferences) {
+        const auto collectList = [&context, &outReferences](const QList<LC_CompoundString>& items) {
+            for (const LC_CompoundString& item : items) {
+                lcCollectHelpLinkReferences(item, context, outReferences);
+            }
+        };
+        const auto collectSteps = [&context, &outReferences](const QList<LC_NamedDescription>& steps) {
+            for (const LC_NamedDescription& step : steps) {
+                lcCollectHelpLinkReferences(step.description, context, outReferences);
+            }
+        };
+
+        switch (block.kind()) {
+            case LC_StructuredDocBlock::Kind::Paragraphs:
+                collectList(block.paragraphs());
+                break;
+            case LC_StructuredDocBlock::Kind::Bullets:
+                collectList(block.bullets());
+                break;
+            case LC_StructuredDocBlock::Kind::Steps:
+                collectSteps(block.steps());
+                break;
+            case LC_StructuredDocBlock::Kind::KeyValue:
+                for (const LC_StructuredDocBlock::KeyValueItem& item : block.keyValues()) {
+                    lcCollectHelpLinkReferences(item.m_value, context, outReferences);
+                }
+                break;
+            case LC_StructuredDocBlock::Kind::Table:
+                for (const QList<LC_CompoundString>& row : block.tableRows()) {
+                    collectList(row);
+                }
+                break;
+            case LC_StructuredDocBlock::Kind::Figure:
+                lcCollectHelpLinkReferences(block.caption(), context, outReferences);
+                break;
+            case LC_StructuredDocBlock::Kind::MediaText:
+                collectList(block.paragraphs());
+                collectList(block.bullets());
+                collectSteps(block.steps());
+                lcCollectHelpLinkReferences(block.caption(), context, outReferences);
+                break;
+            case LC_StructuredDocBlock::Kind::CodeBlock:
+                lcCollectHelpLinkReferences(block.caption(), context, outReferences);
+                break;
+            case LC_StructuredDocBlock::Kind::Notice:
+                lcCollectHelpLinkReferences(block.noticeText(), context, outReferences);
+                break;
+            case LC_StructuredDocBlock::Kind::IconLinks:
+                /*
+                 * An icon link keeps its href as written rather than as a placeholder, and the
+                 * renderer resolves that href per output format; repeating that resolution here
+                 * would be a second implementation of the same rules, not a check.
+                 */
+                break;
+        }
+    }
+
+    void collectSectionLinkReferences(const QList<LC_StructuredDocSection>& sections,
+                                      QList<LC_HelpLinkReference>& outReferences) {
+        for (const LC_StructuredDocSection& section : sections) {
+            for (const LC_StructuredDocBlock& block : section.blocks()) {
+                const QString context = QStringLiteral("section '%1' / %2")
+                                            .arg(section.id(), blockKindLabel(block.kind()));
+                collectBlockLinkReferences(block, context, outReferences);
+            }
+        }
+    }
+}
+
+bool LC_HelpPagesProviderStructuredDoc::collectPageAnchorIds(const QString& pageId,
+                                                             QSet<QString>& outAnchorIds) const {
+    /*
+     * A structured page carries its anchors twice over: the page anchor the formatter names after
+     * the page id, and one anchor per section that shows a heading. Both come from the formatter's
+     * own anchor builders, so the check below cannot drift away from what the page renders.
+     */
+    if (pageId.startsWith(QStringLiteral("topic:"))) {
+        const LC_StructuredDocDescriptor* descriptor =
+            m_registry.findDescriptor(pageId.mid(QStringLiteral("topic:").size()));
+        if (descriptor == nullptr) {
+            return false;
+        }
+        for (const QString& anchor : LC_StructuredDocsFormatter::topicAnchorIds(*descriptor)) {
+            outAnchorIds.insert(anchor);
+        }
+        return true;
+    }
+
+    if (pageId.startsWith(QStringLiteral("guide-group:"))) {
+        const QString groupId = pageId.mid(QStringLiteral("guide-group:").size());
+        const LC_StructuredDocGroup* group = m_registry.findGroup(groupId);
+        if (group == nullptr) {
+            return false;
+        }
+        /*
+         * Which category headings a group page shows depends on how many of its three child lists
+         * are filled, so the lists are assembled the way renderGroupPage() assembles them; by now
+         * the category tree exists, which is what the external children are read from.
+         */
+        const QStringList anchors = LC_StructuredDocsFormatter::groupAnchorIds(
+            *group,
+            m_registry.childGroups(pageId),
+            m_registry.childDescriptors(pageId),
+            collectExternalChildren(pageId));
+        for (const QString& anchor : anchors) {
+            outAnchorIds.insert(anchor);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+
+bool LC_HelpPagesProviderStructuredDoc::collectPageLinkReferences(
+    const QString& pageId, QList<LC_HelpLinkReference>& outReferences) const {
+    /*
+     * Only the sections hold text: the title, the subtitle and the description of a topic or a
+     * group are plain strings written by the content file's front matter, and the child lists are
+     * built from ids that finalizePages() has already registered as pages.
+     */
+    if (pageId.startsWith(QStringLiteral("topic:"))) {
+        const LC_StructuredDocDescriptor* descriptor =
+            m_registry.findDescriptor(pageId.mid(QStringLiteral("topic:").size()));
+        if (descriptor == nullptr) {
+            return false;
+        }
+        collectSectionLinkReferences(descriptor->sections(), outReferences);
+        return true;
+    }
+
+    if (pageId.startsWith(QStringLiteral("guide-group:"))) {
+        const LC_StructuredDocGroup* group =
+            m_registry.findGroup(pageId.mid(QStringLiteral("guide-group:").size()));
+        if (group == nullptr) {
+            return false;
+        }
+        collectSectionLinkReferences(group->sections(), outReferences);
+        return true;
+    }
+
+    return false;
+}
+
+

@@ -34,6 +34,7 @@
 #include "lc_category_browser_widget.h"
 #include "lc_category_page_interface.h"
 #include "lc_action_descriptor.h"
+#include "lc_action_descriptor_help_loader.h"
 #include "lc_action_descriptor_registry_base.h"
 #include "lc_action_group_descriptor.h"
 #include "lc_action_invocation_resolver.h"
@@ -44,6 +45,7 @@
 #include "lc_settings_manager_customization.h"
 #include "rs_debug.h"
 #include "rs_graphicview.h"
+#include "rs_system.h"
 
 LC_HelpPagesProviderActions::~LC_HelpPagesProviderActions() = default;
 
@@ -95,6 +97,11 @@ void LC_HelpPagesProviderActions::populate(LC_HelpBrowserWidget* browser) {
 
     m_registry.populate();
 
+    m_attemptedHelpLoadIds.clear();
+
+    RS_SYSTEM->ensureHelpResourcesLoaded();
+    const LC_ActionDescriptorHelpLoader helpLoader(RS_SYSTEM->helpResourcePrefixes(QStringLiteral("reference/actions")));
+
     QSet<QString> visitedActionIds;
     int nextRootWeight = 100;
     for (const LC_ActionGroupDescriptor* rootGroup : m_registry.rootGroups()) {
@@ -103,13 +110,16 @@ void LC_HelpPagesProviderActions::populate(LC_HelpBrowserWidget* browser) {
          * so the category tree never sees the eight containers at the root, not even for the
          * duration of populate(). Weights stay 100, 200, ... so the book keeps their order.
          */
-        addGroupSubtree(rootGroup, m_rootParentPageId, nextRootWeight, visitedActionIds);
+        addGroupSubtree(rootGroup, m_rootParentPageId, nextRootWeight, visitedActionIds, helpLoader);
     }
 
     for (const QString& key : m_registry.keys()) {
+        const LC_ActionDescriptor* desc = m_registry.find(key);
+        if (desc != nullptr && !LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
+            continue;
+        }
         if (!visitedActionIds.contains(key)) {
-            const LC_ActionDescriptor* desc = m_registry.find(key);
-            const QString groupName = (desc != nullptr) ? desc->group() : QString();
+            const QString groupName = (desc != nullptr) ? desc->getGroup() : QString();
             LC_ERR << "LC_ActionDocsProvider::populate(): Action descriptor not placed under any group:" << key << "group:" << groupName;
         }
     }
@@ -152,7 +162,7 @@ QList<LC_HelpHomePageSection> LC_HelpPagesProviderActions::homeSections() const 
             }
         }
 
-        const int count = static_cast<int>(m_registry.actionsOfGroupTree(rootGroup->id()).size());
+        const int count = LC_HelpHtmlFormatterActions::visibleActionsInGroupTreeCount(m_registry, rootGroup->id());
         LC_HelpHomePageItem item;
         item.m_pageId = pageId;
         item.m_href = item.m_pageId;
@@ -178,18 +188,45 @@ void LC_HelpPagesProviderActions::onOptionsChanged(const LC_HelpBrowserWidgetOpt
     }
 }
 
+void LC_HelpPagesProviderActions::ensureActionHelpLoaded(const QString& actionId,
+                                                          const LC_ActionDescriptorHelpLoader& helpLoader) {
+    if (actionId.isEmpty() || m_attemptedHelpLoadIds.contains(actionId)) {
+        return;
+    }
+
+    LC_ActionDescriptor* desc = m_registry.find(actionId);
+    if (desc == nullptr) {
+        return;
+    }
+    if (desc->capabilities().testFlag(ActionNotVisibleInHelp)) {
+        return;
+    }
+    if (desc->isHelpInitialized()) {
+        return;
+    }
+
+    m_attemptedHelpLoadIds.insert(actionId);
+    helpLoader.fillHelp(*desc);
+}
+
 void LC_HelpPagesProviderActions::addGroupSubtree(const LC_ActionGroupDescriptor* group, const QString& parentPageId, int& siblingWeight,
-                                                  QSet<QString>& visitedActionIds) {
+                                                  QSet<QString>& visitedActionIds, const LC_ActionDescriptorHelpLoader& helpLoader) {
     if (group == nullptr) {
         return;
     }
 
-    const bool isEmpty = m_registry.isGroupEmpty(group->id());
+    const bool isEmpty = !LC_HelpHtmlFormatterActions::hasVisibleActionsInGroupTree(m_registry, group->id());
     if (!SHOW_EMPTY_GROUPS && isEmpty) {
         return;
     }
 
     const QString pageId = groupPageId(group->id());
+
+    const QIcon resolvedIcon(group->icon());
+    LC_ERR << "[GROUP_ICON]" << group->id()
+           << "| iconPath:" << group->icon()
+           << "| iconIsNull:" << resolvedIcon.isNull();
+
     auto page = std::make_unique<LC_HelpPage>(pageId, parentPageId, group->title(), browser()->textBrowser());
     page->setSortWeight(siblingWeight);
     siblingWeight += 100;
@@ -215,7 +252,7 @@ void LC_HelpPagesProviderActions::addGroupSubtree(const LC_ActionGroupDescriptor
 
     // Subgroups appear before direct actions in mixed groups, preserving declaration order.
     for (const LC_ActionGroupDescriptor* childGroup : m_registry.childGroups(group->id())) {
-        addGroupSubtree(childGroup, pageId, childWeight, visitedActionIds);
+        addGroupSubtree(childGroup, pageId, childWeight, visitedActionIds, helpLoader);
     }
 
     const QList<const LC_ActionDescriptor*> directActions = LC_HelpHtmlFormatterActions::sortedActionsInGroup(m_registry, group->id());
@@ -223,6 +260,7 @@ void LC_HelpPagesProviderActions::addGroupSubtree(const LC_ActionGroupDescriptor
     for (const LC_ActionDescriptor* desc : directActions) {
         if (desc != nullptr) {
             visitedActionIds.insert(desc->id());
+            ensureActionHelpLoaded(desc->id(), helpLoader);
             addActionPage(*desc, pageId, childWeight);
             childWeight += 100;
         }
@@ -395,9 +433,16 @@ void LC_HelpPagesProviderActions::renderActionHtml(const QString& actionId, bool
     }
 
     const LC_ActionDescriptor* desc = m_registry.find(actionId);
-    if (desc == nullptr) {
+    if (desc == nullptr || !LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
         return;
     }
+
+    if (!desc->isHelpInitialized() && !m_attemptedHelpLoadIds.contains(actionId)) {
+        RS_SYSTEM->ensureHelpResourcesLoaded();
+        const LC_ActionDescriptorHelpLoader helpLoader(RS_SYSTEM->helpResourcePrefixes(QStringLiteral("reference/actions")));
+        ensureActionHelpLoaded(actionId, helpLoader);
+    }
+
 
     m_activeUndocumentedType = RS2::ActionNone;
     const bool switchedAction = (m_activeActionId != actionId);
@@ -409,7 +454,7 @@ void LC_HelpPagesProviderActions::renderActionHtml(const QString& actionId, bool
 
     QString upHref = QStringLiteral("home");
     QString upTitle = tr("Home");
-    if (const LC_ActionGroupDescriptor* parentGroup = m_registry.findGroup(desc->group()); parentGroup != nullptr) {
+    if (const LC_ActionGroupDescriptor* parentGroup = m_registry.findGroup(desc->getGroup()); parentGroup != nullptr) {
         upHref = groupPageId(parentGroup->id());
         upTitle = parentGroup->title();
     }
@@ -489,6 +534,9 @@ bool LC_HelpPagesProviderActions::showActionByType(RS2::ActionType actionType) {
 
     const LC_ActionDescriptor* desc = m_registry.findByType(actionType);
     if (desc != nullptr) {
+        if (!LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
+            return false;
+        }
         if (browser()->showAction(desc->id())) {
             return true;
         }
@@ -761,7 +809,8 @@ int LC_HelpPagesProviderActions::pdfSortOrder() const {
 bool LC_HelpPagesProviderActions::ownsPdfPage(const QString& pageId) const {
     if (pageId.startsWith(QStringLiteral("action:"))) {
         const QString actionId = pageId.mid(QStringLiteral("action:").size());
-        return m_registry.find(actionId) != nullptr;
+        const LC_ActionDescriptor* desc = m_registry.find(actionId);
+        return desc != nullptr && LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc);
     }
     if (pageId.startsWith(QStringLiteral("group:"))) {
         const QString groupId = pageId.mid(QStringLiteral("group:").size());
@@ -783,7 +832,7 @@ bool LC_HelpPagesProviderActions::appendPdfSinglePageChunk(const QString& pageId
     if (pageId.startsWith(QStringLiteral("action:"))) {
         const QString actionId = pageId.mid(QStringLiteral("action:").size());
         const LC_ActionDescriptor* desc = m_registry.find(actionId);
-        if (desc == nullptr) {
+        if (desc == nullptr || !LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
             return false;
         }
         outChunks.append(LC_HelpHtmlFormatterActions::buildActionPdfChunk(m_registry, *desc, resolveInvocation(*desc), pdfOptions,
@@ -827,7 +876,7 @@ bool LC_HelpPagesProviderActions::appendPdfTreeNodeChunk(const QString& pageId, 
     if (pageId.startsWith(QStringLiteral("action:"))) {
         const QString actionId = pageId.mid(QStringLiteral("action:").size());
         const LC_ActionDescriptor* desc = m_registry.find(actionId);
-        if (desc == nullptr) {
+        if (desc == nullptr || !LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
             return false;
         }
         const bool breakBefore = (depth == 0 || pdfOptions.m_oneTopicPerPage) && hasEmittedContent;
@@ -874,7 +923,7 @@ QString LC_HelpPagesProviderActions::renderHtmlExportPageBody(const QString& pag
     if (pageId.startsWith(QStringLiteral("action:"))) {
         const QString actionId = pageId.mid(QStringLiteral("action:").size());
         const LC_ActionDescriptor* desc = m_registry.find(actionId);
-        if (desc == nullptr) {
+        if (desc == nullptr || !LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*desc)) {
             return QString();
         }
         const QSet<int> noCollapsedStatuses;

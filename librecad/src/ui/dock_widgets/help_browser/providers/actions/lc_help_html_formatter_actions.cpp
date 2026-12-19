@@ -225,7 +225,7 @@ namespace {
                 continue;
             }
             const LC_ActionDescriptor* relDesc = registry.find(relId);
-            if (relDesc != nullptr) {
+            if (relDesc != nullptr && LC_HelpHtmlFormatterActions::isActionVisibleInHelp(*relDesc)) {
                 relatedDescriptors.append(relDesc);
             }
         }
@@ -525,12 +525,39 @@ QString LC_HelpHtmlFormatterActions::formatOptionsSection(const LC_ActionDescrip
     return html;
 }
 
+bool LC_HelpHtmlFormatterActions::isActionVisibleInHelp(const LC_ActionDescriptor& descriptor) {
+    return !descriptor.capabilities().testFlag(ActionNotVisibleInHelp);
+}
+
+int LC_HelpHtmlFormatterActions::visibleActionsInGroupTreeCount(const LC_ActionDescriptorRegistryBase& registry,
+                                                                const QString& groupId) {
+    int count = 0;
+    for (const QString& actionId : registry.actionsOfGroupTree(groupId)) {
+        const LC_ActionDescriptor* desc = registry.find(actionId);
+        if (desc != nullptr && isActionVisibleInHelp(*desc)) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+bool LC_HelpHtmlFormatterActions::hasVisibleActionsInGroupTree(const LC_ActionDescriptorRegistryBase& registry,
+                                                               const QString& groupId) {
+    for (const QString& actionId : registry.actionsOfGroupTree(groupId)) {
+        const LC_ActionDescriptor* desc = registry.find(actionId);
+        if (desc != nullptr && isActionVisibleInHelp(*desc)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool LC_HelpHtmlFormatterActions::isGroupVisible(const LC_ActionDescriptorRegistryBase& registry, const LC_ActionGroupDescriptor* group,
                                                  bool showEmptyGroups) {
     if (group == nullptr) {
         return false;
     }
-    return showEmptyGroups || !registry.isGroupEmpty(group->id());
+    return showEmptyGroups || hasVisibleActionsInGroupTree(registry, group->id());
 }
 
 QList<const LC_ActionGroupDescriptor*> LC_HelpHtmlFormatterActions::visibleChildGroups(
@@ -549,7 +576,7 @@ QList<const LC_ActionDescriptor*> LC_HelpHtmlFormatterActions::sortedActionsInGr
     QList<const LC_ActionDescriptor*> actions;
     for (const QString& actionId : registry.actionsOfGroup(groupId)) {
         const LC_ActionDescriptor* desc = registry.find(actionId);
-        if (desc != nullptr) {
+        if (desc != nullptr && isActionVisibleInHelp(*desc)) {
             actions.append(desc);
         }
     }
@@ -655,7 +682,7 @@ QString LC_HelpHtmlFormatterActions::renderGroupBodyFragment(const LC_ActionDesc
         }
     }
 
-    const int treeCount = static_cast<int>(registry.actionsOfGroupTree(group.id()).size());
+    const int treeCount = visibleActionsInGroupTreeCount(registry, group.id());
     auto subtitleHtml = QStringLiteral("<div class=\"doc-action-id\">%1</div>").arg(
         tr("%1 documented tools").arg(treeCount).toHtmlEscaped());
 
@@ -666,7 +693,7 @@ QString LC_HelpHtmlFormatterActions::renderGroupBodyFragment(const LC_ActionDesc
         body += QStringLiteral("<p class=\"doc-summary\">%1</p>").arg(group.description().toHtmlEscaped());
     }
 
-    if (registry.isGroupEmpty(group.id())) {
+    if (treeCount == 0) {
         body += LC_HelpHtmlRenderer::renderNotice(tr("No actions are documented in this category yet."));
     }
 
@@ -839,7 +866,7 @@ QString LC_HelpHtmlFormatterActions::renderActionBodyFragment(const LC_ActionDes
 
     QString backlinkHtml;
     if (inApp || htmlOptions.m_includePdfNavLinks) {
-        const LC_ActionGroupDescriptor* parentGroup = registry.findGroup(descriptor.group());
+        const LC_ActionGroupDescriptor* parentGroup = registry.findGroup(descriptor.getGroup());
         if (parentGroup != nullptr) {
             const QString backHref = hierarchicalLinks
                                          ? QStringLiteral("group:%1").arg(parentGroup->id())

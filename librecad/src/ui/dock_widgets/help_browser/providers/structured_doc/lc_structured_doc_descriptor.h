@@ -66,6 +66,7 @@ public:
         bool m_compactWidth{false};
         int m_widthPercent{0};
         bool m_searchableInPrimaryMode{false};
+        bool m_allowWrap{false};
     };
 
     struct IconLinkItem {
@@ -115,9 +116,25 @@ public:
     const QStringList& tableRowIcons() const { return m_tableRowIcons; }
     void setTableRowIcons(const QStringList& icons) { m_tableRowIcons = icons; }
 
+
+    const QList<QStringList>& tableCellIcons() const { return m_tableCellIcons; }
+    void setTableCellIcons(const QList<QStringList>& cellIcons) { m_tableCellIcons = cellIcons; }
+
     void addTableRow(const QList<LC_CompoundString>& row, const QString& iconPath = QString()) {
         m_tableRows.append(row);
         m_tableRowIcons.append(iconPath);
+        QStringList cellIcons;
+        if (!row.isEmpty()) {
+            cellIcons.resize(row.size());
+            cellIcons[0] = iconPath;
+        }
+        m_tableCellIcons.append(std::move(cellIcons));
+    }
+
+    void addTableRow(const QList<LC_CompoundString>& row, const QStringList& cellIcons) {
+        m_tableRows.append(row);
+        m_tableCellIcons.append(cellIcons);
+        m_tableRowIcons.append(cellIcons.isEmpty() ? QString() : cellIcons.first());
     }
 
     const QString& imagePath() const { return m_imagePath; }
@@ -160,6 +177,7 @@ private:
     QList<TableColumn> m_tableColumns;
     QList<QList<LC_CompoundString>> m_tableRows;
     QStringList m_tableRowIcons;
+    QList<QStringList> m_tableCellIcons;
     QString m_imagePath;
     QString m_imageAlt;
     LC_CompoundString m_caption;
@@ -239,14 +257,26 @@ public:
     int sortWeight() const { return m_sortWeight; }
     void setSortWeight(int weight) { m_sortWeight = weight; }
 
+    const QString& subtitle() const { return m_subtitle; }
+    void setSubtitle(const QString& subtitle) { m_subtitle = subtitle; }
+
+    const QStringList& primaryKeywords() const { return m_primaryKeywords; }
+    void setPrimaryKeywords(const QStringList& keywords) { m_primaryKeywords = keywords; }
+
+    const QList<LC_StructuredDocSection>& sections() const { return m_sections; }
+    void setSections(const QList<LC_StructuredDocSection>& sections) { m_sections = sections; }
+    void addSection(const LC_StructuredDocSection& section) { m_sections.append(section); }
 private:
     QString m_id;
     QString m_parentPageId;
     QString m_title;
+    QString m_subtitle;
     QString m_description;
     QString m_iconPath;
     QString m_homeMetaText;
+    QStringList m_primaryKeywords;
     int m_sortWeight{100};
+    QList<LC_StructuredDocSection> m_sections;
 };
 
 class LC_StructuredDocDescriptor {
@@ -282,13 +312,19 @@ public:
     void setSections(const QList<LC_StructuredDocSection>& sections) { m_sections = sections; }
     void addSection(const LC_StructuredDocSection& section) { m_sections.append(section); }
 
+
+    const QString& description() const { return m_description; }
+    void setDescription(const QString& description) { m_description = description; }
+
 private:
     QString m_id;
     QString m_parentPageId;
     QString m_title;
     QString m_subtitle;
+    QString m_description;
     QString m_summary;
     QString m_iconPath;
+    QString m_homeMetaText;
     int m_sortWeight{100};
     QStringList m_primaryKeywords;
     QList<LC_StructuredDocSection> m_sections;

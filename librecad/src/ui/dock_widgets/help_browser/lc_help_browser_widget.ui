@@ -148,6 +148,13 @@ Automatically show help when a tool is invoked</string>
        </widget>
       </item>
       <item>
+       <widget class="QToolButton" name="tbUIInspector">
+        <property name="text">
+         <string/>
+        </property>
+       </widget>
+      </item>
+      <item>
        <spacer name="topBarSpacer">
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>
@@ -166,9 +173,10 @@ Automatically show help when a tool is invoked</string>
          <bool>false</bool>
         </property>
         <property name="toolTip">
-            <string>Export / Print
+         <string>Export / Print
 
-Export documentation to PDF or HTML, or print</string>        </property>
+Export documentation to PDF or HTML, or print</string>
+        </property>
         <property name="text">
          <string>Export / Print...</string>
         </property>

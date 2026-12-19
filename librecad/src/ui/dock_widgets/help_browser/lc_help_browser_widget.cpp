@@ -28,6 +28,7 @@
 #include <QEvent>
 #include <QFontMetrics>
 #include <QFrame>
+#include <QHash>
 #include <QSet>
 #include <QHideEvent>
 #include <QIcon>
@@ -52,6 +53,7 @@
 #include "lc_category_browser_widget.h"
 #include "lc_category_filter_model.h"
 #include "lc_dlg_help_browser_widget_options.h"
+#include "lc_help_inspector.h"
 #include "lc_help_page.h"
 #include "lc_help_pages_provider.h"
 #include "lc_printable_html.h"
@@ -168,7 +170,7 @@ namespace {
     };
 }
 
-LC_HelpBrowserWidget::LC_HelpBrowserWidget(QWidget* parent, const char* name, Qt::WindowFlags f)
+LC_HelpBrowserWidget::LC_HelpBrowserWidget(QWidget* parent, const char* name, QAction* uiInspectorAction, Qt::WindowFlags f)
     : LC_GraphicViewAwareWidget(parent, name, f)
     , ui(std::make_unique<Ui::LC_HelpBrowserWidget>()) {
     ui->setupUi(this);
@@ -275,6 +277,8 @@ LC_HelpBrowserWidget::LC_HelpBrowserWidget(QWidget* parent, const char* name, Qt
                     updateSearchResultsOverlay(true);
                 }
             });
+
+    ui->tbUIInspector->setDefaultAction(uiInspectorAction);
 }
 
 LC_HelpBrowserWidget::~LC_HelpBrowserWidget() {
@@ -316,10 +320,11 @@ void LC_HelpBrowserWidget::finalizePages() {
         if (page == nullptr) {
             return;
         }
+
         const QString parentId = page->parentId();
         if (!parentId.isEmpty() && ui->categoryBrowser->pageById(parentId) == nullptr) {
-            LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Missing parentId"
-                   << parentId << "for page" << page->id() << "- resetting to root.";
+            LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Missing parentId "
+                   << parentId << " for page " << page->id() << " - resetting to root.";
             page->setParentId(QString());
         }
     });
@@ -330,10 +335,170 @@ void LC_HelpBrowserWidget::finalizePages() {
 
     updateCompactLayoutState(false);
     ui->categoryBrowser->finalizeInitialization();
+    /*
+     * After the tree is built, not before: a provider may describe a page in terms of its
+     * neighbours in the tree (the guide group that lists its adopted child pages does), and
+     * those lists are only complete once the tree exists.
+     */
+    validatePageLinks();
     if (m_exportPdfHandler == nullptr) {
         setExportPdfEnabled(!m_providers.empty());
     }
     showHome();
+}
+
+void LC_HelpBrowserWidget::validatePageLinks() const {
+    if (ui->categoryBrowser == nullptr) {
+        return;
+    }
+
+    /*
+     * Report-only: every link whose target page or anchor does not exist is logged, and nothing
+     * is rewritten, dropped or fixed up. Both halves of the check come from the providers rather
+     * than from the rendered pages, because a page is rendered only once it is activated while a
+     * link has to be judged before anything is clicked. A provider that cannot answer leaves the
+     * link alone: this reports what it can prove, never a link it merely fails to resolve.
+     */
+    QHash<QString, QSet<QString>> anchorCache;
+    QSet<QString> pagesWithUnknownAnchors;
+
+    const auto lookupAnchorIds = [this, &anchorCache, &pagesWithUnknownAnchors](const QString& pageId,
+                                                                              QSet<QString>& outAnchorIds) -> bool {
+        if (const auto it = anchorCache.constFind(pageId); it != anchorCache.constEnd()) {
+            outAnchorIds = it.value();
+            return true;
+        }
+        if (pagesWithUnknownAnchors.contains(pageId)) {
+            return false;
+        }
+
+        QSet<QString> anchorIds;
+        bool known = false;
+        if (pageId == QStringLiteral("home")) {
+            /*
+             * The home page is assembled by this widget, not by a provider, so its anchors are the
+             * ones buildHomeBodyFragment() names after the sections it is handed. Asking here, and
+             * only when a link actually points into the home page, keeps the check off the common
+             * path where nothing does.
+             */
+            for (const LC_HelpHomePageSection& section : collectUniqueHomeSections()) {
+                anchorIds.insert(QStringLiteral("home-sec-%1").arg(section.m_sectionId));
+            }
+            known = true;
+        }
+        else {
+            for (const auto& provider : m_providers) {
+                if (provider != nullptr && provider->collectPageAnchorIds(pageId, anchorIds)) {
+                    known = true;
+                    break;
+                }
+            }
+        }
+
+        if (!known) {
+            pagesWithUnknownAnchors.insert(pageId);
+            return false;
+        }
+        anchorCache.insert(pageId, anchorIds);
+        outAnchorIds = anchorIds;
+        return true;
+    };
+
+    /*
+     * Keyed by (source page, target page, anchor): the same broken link repeated inside one page
+     * is one line, while the same target linked from a second page is reported again - the two
+     * need different fixes and the source page is what tells them apart.
+     */
+    QSet<QString> reported;
+    ui->categoryBrowser->forEachPage([this, &lookupAnchorIds, &reported](LC_CategoryPageInterface* page) {
+        if (page == nullptr) {
+            return;
+        }
+        const QString sourcePageId = page->id();
+
+        QList<LC_HelpLinkReference> references;
+        for (const auto& provider : m_providers) {
+            if (provider != nullptr && provider->collectPageLinkReferences(sourcePageId, references)) {
+                break;
+            }
+        }
+
+        for (const LC_HelpLinkReference& reference : references) {
+            if (reference.m_kind == LC_StringLinkKind::None) {
+                continue;
+            }
+
+            /*
+             * The href is spelled the way the renderer spells it, because that is what the reader
+             * sees on the page and what makes the log line greppable back to the source markdown.
+             * The target page id is the id the tree holds, so pageById() answers for it directly.
+             */
+            QString targetPageId;
+            QString href;
+            switch (reference.m_kind) {
+                case LC_StringLinkKind::Action:
+                    targetPageId = QStringLiteral("action:") + reference.m_targetId;
+                    href = QStringLiteral("action-help:") + reference.m_targetId;
+                    break;
+                case LC_StringLinkKind::Group:
+                    targetPageId = QStringLiteral("group:") + reference.m_targetId;
+                    href = QStringLiteral("group:") + reference.m_targetId;
+                    break;
+                case LC_StringLinkKind::Page:
+                    targetPageId = reference.m_targetId;
+                    href = QStringLiteral("page:") + reference.m_targetId;
+                    break;
+                case LC_StringLinkKind::Anchor:
+                    // A bare #anchor stays in the page that carries it.
+                    targetPageId = sourcePageId;
+                    href = QStringLiteral("#") + reference.m_targetAnchor;
+                    break;
+                case LC_StringLinkKind::None:
+                    continue;
+            }
+
+            const QString anchorToCheck = reference.m_targetAnchor;
+            if (!anchorToCheck.isEmpty() && reference.m_kind != LC_StringLinkKind::Anchor) {
+                href += QLatin1Char('#') + anchorToCheck;
+            }
+
+            const QString reportKey = sourcePageId + QLatin1Char('\n') + targetPageId
+                                      + QLatin1Char('\n') + anchorToCheck;
+            if (reported.contains(reportKey)) {
+                continue;
+            }
+
+            const QString source = reference.m_context.isEmpty()
+                                       ? sourcePageId
+                                       : sourcePageId + QStringLiteral(" - ") + reference.m_context;
+
+            if (ui->categoryBrowser->pageById(targetPageId) == nullptr) {
+                reported.insert(reportKey);
+                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): page " << source
+                       << " - missing page " << targetPageId << " for link " << href;
+                continue;
+            }
+
+            if (anchorToCheck.isEmpty()) {
+                continue;
+            }
+
+            /*
+             * A page whose anchors no provider knows is left alone rather than reported: a
+             * provider answers for the pages it builds, and for the rest there is nothing to
+             * compare the anchor against.
+             */
+            QSet<QString> targetAnchorIds;
+            if (!lookupAnchorIds(targetPageId, targetAnchorIds)) {
+                continue;
+            }
+            if (!targetAnchorIds.contains(anchorToCheck)) {
+                reported.insert(reportKey);
+                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): page " << source
+                       << " - missing anchor " << anchorToCheck << " in " << targetPageId << " for link " << href;
+            }
+        }
+    });
 }
 
 bool LC_HelpBrowserWidget::selectTopic(const QString& pageId, const QString& anchor) {
@@ -1657,7 +1822,7 @@ void LC_HelpBrowserWidget::applyHomeHighlightFilter(LC_HelpPage* homePage) const
         return;
     }
 
-    homePage->setHighlightMatchFilter([](const QTextCursor& match) {
+    homePage->setHighlightMatchFilter([this](const QTextCursor& match) {
         const QTextBlock block = match.block();
         if (!block.isValid()) {
             return false;
@@ -1667,7 +1832,8 @@ void LC_HelpBrowserWidget::applyHomeHighlightFilter(LC_HelpPage* homePage) const
         if (probe.charFormat().isAnchor()) {
             return false;
         }
-        return block.blockFormat().headingLevel() == 1;
+        const int minTitlePt = LC_HelpHtmlRenderer::titleFontPt(htmlOptions());
+        return probe.charFormat().fontPointSize() >= static_cast<qreal>(minTitlePt);
     });
 }
 
@@ -1841,4 +2007,54 @@ QString LC_HelpBrowserWidget::buildHomeHtml(const QList<LC_HelpHomePageSection>&
         body,
         pal,
         htmlOpts);
+}
+
+bool LC_HelpBrowserWidget::doHasTopic(const QString& pageId) const {
+    if (pageId.isEmpty() || ui->categoryBrowser == nullptr) {
+        return false;
+    }
+    if (!m_finalized) {
+        const_cast<LC_HelpBrowserWidget*>(this)->ensureInitialized();
+    }
+    return ui->categoryBrowser->pageById(pageId) != nullptr;
+}
+
+bool LC_HelpBrowserWidget::hasTopic(const QString& pageId) const {
+    if (pageId.isEmpty()) {
+        return false;
+    }
+    return doHasTopic(pageId);
+}
+
+bool LC_HelpBrowserWidget::hasPage(const QString& pageId) const {
+    if (pageId.isEmpty()) {
+        return false;
+    }
+    return doHasTopic(QStringLiteral("page:") + pageId);
+}
+
+
+bool LC_HelpBrowserWidget::hasAction(const QString& actionId) const {
+    if (actionId.isEmpty()) {
+        return false;
+    }
+    return doHasTopic(QStringLiteral("action:") + actionId);
+}
+
+void LC_HelpBrowserWidget::showWhatsThis(const QString& title, const QString& whatsThisText) {
+    // fixme - complete
+}
+
+QString LC_HelpBrowserWidget::buildWhatsThisHtml(const QString& title, const QString& whatsThisText) const {
+    // fixme - complete
+  return "FIXME: Whats this?";
+}
+
+
+void LC_HelpBrowserWidget::setUIInspectorActive(bool on) {
+    m_helpInspector->setActive(on);
+}
+
+void LC_HelpBrowserWidget::setHelpInspector(LC_HelpInspector* helpInspector) {
+    m_helpInspector.reset(helpInspector);
 }

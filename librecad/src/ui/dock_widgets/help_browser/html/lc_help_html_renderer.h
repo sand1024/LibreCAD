@@ -47,6 +47,12 @@ enum class LC_HelpRenderMode {
     HtmlExport
 };
 
+enum class LC_HelpTableColumnWidthPolicy {
+    ExplicitOnly,          // Only apply explicit {+compact} / {<N>%} from Markdown
+    AutoCompactLeading,    // Auto-set compact width on columns 0 .. N-2 when no column specifies width
+    AutoExpandLastColumn   // Auto-set width="100%" on the last column (N-1) when no column specifies width
+};
+
 struct LC_HelpHtmlOptions {
     LC_HelpRenderMode m_mode{LC_HelpRenderMode::InApp};
     bool m_compactLayout{false};
@@ -63,6 +69,12 @@ struct LC_HelpHtmlOptions {
      * screenshot cannot push the text out of the page.
      */
     int m_maxImageWidthPx{0};
+    /*
+     * Policy for structured-doc tables whose columns omit explicit {+compact} / {<N>%}
+     * attributes. Currently configured via LC_HelpHtmlOptions; may be exposed in
+     * widget/UI options or per-table Markdown markup in the future.
+     */
+    LC_HelpTableColumnWidthPolicy m_tableColumnWidthPolicy{LC_HelpTableColumnWidthPolicy::AutoCompactLeading};
 
     bool usesHierarchicalLinks() const {
         return (m_mode == LC_HelpRenderMode::InApp) || m_multiPageHtml;
@@ -104,6 +116,13 @@ struct LC_HelpNavLinks {
 
 struct LC_HelpPdfTocEntry {
     QString m_anchor;
+    QString m_label;
+    int m_depth{0};
+    bool m_isGroup{false};
+};
+
+struct LC_HelpSidebarEntry {
+    QString m_href;
     QString m_label;
     int m_depth{0};
     bool m_isGroup{false};
@@ -178,6 +197,7 @@ public:
     static constexpr int ICON_LIST_SPACING_PX = 10;
 
     static int effectiveBodyFontPt(const LC_HelpHtmlOptions& options);
+    static int titleFontPt(const LC_HelpHtmlOptions& options);
     static int inlineIconSizePx(int bodyFontPt);
     static int inlineIconSizePx(const LC_HelpHtmlOptions& options);
     static int titleIconSizePx(int bodyFontPt);
@@ -206,6 +226,18 @@ public:
                                            const QString& css,
                                            const QString& bodyClass,
                                            const QString& bodyHtml);
+
+    static QString wrapBrowserHtmlDocument(const QString& title,
+                                           const QString& css,
+                                           const QString& bodyClass,
+                                           const QString& bodyHtml,
+                                           const QString& sidebarHtml = QString(),
+                                           const QString& scriptHtml = QString());
+
+    static QString renderHtmlSidebarToc(const QString& title,
+                                        const QList<LC_HelpSidebarEntry>& entries,
+                                        const QString& activeHref);
+    static QString renderHtmlSidebarScript(bool singleFileMode);
 
     static QString renderHeader(const QString& iconPath,
                                     int iconSizePx,

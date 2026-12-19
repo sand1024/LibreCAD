@@ -24,6 +24,7 @@
 #define LC_HELP_PAGES_PROVIDER_ACTIONS_H
 
 #include <QString>
+#include <QSet>
 #include <memory>
 
 #include "lc_help_html_formatter_actions.h"
@@ -33,8 +34,10 @@
 #include "rs.h"
 
 class LC_ActionContext;
+class LC_ActionDescriptorHelpLoader;
 class QTextCursor;
 class LC_HelpPage;
+
 class LC_ActionDescriptor;
 class LC_ActionDescriptorRegistryBase;
 class LC_ActionGroupDescriptor;
@@ -97,7 +100,8 @@ protected:
 
 private:
     void addGroupSubtree(const LC_ActionGroupDescriptor* group, const QString& parentPageId, int& siblingWeight,
-                         QSet<QString>& visitedActionIds);
+                        QSet<QString>& visitedActionIds, const LC_ActionDescriptorHelpLoader& helpLoader);
+    void ensureActionHelpLoaded(const QString& actionId, const LC_ActionDescriptorHelpLoader& helpLoader);
     void addActionPage(const LC_ActionDescriptor& descriptor, const QString& parentPageId, int sortWeight);
 
     void applyHighlightFilterToPage(LC_HelpPage* page, const QString& pageId) const;
@@ -124,6 +128,7 @@ private:
     QString m_activeActionId;
     RS2::ActionType m_activeUndocumentedType{RS2::ActionNone};
     QSet<int> m_activeCollapsedStatuses;
+    QSet<QString> m_attemptedHelpLoadIds;
     bool m_lastSearchFullContent{false};
 
     LC_ActionContext* m_actionContext{nullptr};

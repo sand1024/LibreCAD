@@ -63,7 +63,8 @@ namespace {
         return QStringLiteral(
             "<div class=\"pdf-anchor-block pdf-page-break\"><a name=\"pdf-toc\">&nbsp;</a></div>"
             "<table class=\"pdf-chapter-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<h1 class=\"chapter-title\">%1</h1>"
+            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">"
+            "<div class=\"chapter-title\">%1</div>"
             "</td></tr></table>").arg(title.toHtmlEscaped());
     }
 
@@ -182,6 +183,56 @@ namespace {
             }
         }
         return anchors;
+    }
+
+    QString renderSidebarSubtree(const QList<LC_HelpSidebarEntry>& entries,
+                                 int startIndex,
+                                 int endIndex,
+                                 const QString& activeHref,
+                                 bool& outContainsActive) {
+        QString html;
+        int i = startIndex;
+        while (i < endIndex) {
+            const LC_HelpSidebarEntry& entry = entries.at(i);
+            int childEnd = i + 1;
+            while (childEnd < endIndex && entries.at(childEnd).m_depth > entry.m_depth) {
+                ++childEnd;
+            }
+
+            const bool hasChildren = (childEnd > i + 1);
+            const bool isSelfActive = !activeHref.isEmpty() && (entry.m_href == activeHref);
+            const QString activeClass = isSelfActive ? QStringLiteral(" class=\"active\"") : QString();
+            const QString labelHtml = entry.m_isGroup
+                                          ? QStringLiteral("<strong>%1</strong>").arg(entry.m_label.toHtmlEscaped())
+                                          : entry.m_label.toHtmlEscaped();
+            const QString linkHtml = entry.m_href.isEmpty()
+                                         ? QStringLiteral("<span>%1</span>").arg(labelHtml)
+                                         : QStringLiteral("<a href=\"%1\"%2>%3</a>").arg(
+                                             entry.m_href.toHtmlEscaped(), activeClass, labelHtml);
+
+            if (hasChildren) {
+                bool childrenContainActive = false;
+                const QString childrenHtml = renderSidebarSubtree(entries, i + 1, childEnd, activeHref, childrenContainActive);
+                const bool branchContainsActive = isSelfActive || childrenContainActive;
+                if (branchContainsActive) {
+                    outContainsActive = true;
+                }
+                const QString openAttr = branchContainsActive ? QStringLiteral(" open") : QString();
+                html += QStringLiteral(
+                    "<li class=\"toc-node-group\"><details class=\"toc-group\"%1><summary>%2</summary>"
+                    "<ul class=\"toc-tree\">%3</ul></details></li>")
+                    .arg(openAttr, linkHtml, childrenHtml);
+            }
+            else {
+                if (isSelfActive) {
+                    outContainsActive = true;
+                }
+                html += QStringLiteral("<li class=\"toc-node-leaf\">%1</li>").arg(linkHtml);
+            }
+
+            i = childEnd;
+        }
+        return html;
     }
 }
 
@@ -580,6 +631,11 @@ int LC_HelpHtmlRenderer::effectiveBodyFontPt(const LC_HelpHtmlOptions& options) 
     return options.m_compactLayout ? qMax(7, basePt - 1) : basePt;
 }
 
+int LC_HelpHtmlRenderer::titleFontPt(const LC_HelpHtmlOptions& options) {
+    const int bodyPt = effectiveBodyFontPt(options);
+    return bodyPt + (options.m_compactLayout ? 1 : 2);
+}
+
 int LC_HelpHtmlRenderer::inlineIconSizePx(int bodyFontPt) {
     return qMax(12, static_cast<int>(qRound(qMax(6, bodyFontPt) * INLINE_ICON_FONT_MULTIPLIER)));
 }
@@ -642,8 +698,9 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
     const QColor choiceBg = blendColors(base, choiceAccent, isDark ? 0.12 : 0.04);
 
     const int bodyPt = effectiveBodyFontPt(options);
-    const int h1Pt = bodyPt + (options.m_compactLayout ? 3 : 4);
-    const int h2Pt = bodyPt + (options.m_compactLayout ? 1 : 2);
+    const int h1Pt = titleFontPt(options);
+    const int h2Pt = bodyPt + (options.m_compactLayout ? 0 : 1);
+
     const int introPt = qMax(7, bodyPt - 1);
     const int marginV = options.m_compactLayout ? 10 : 14;
     const int marginH = options.m_compactLayout ? 10 : 18;
@@ -656,18 +713,20 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
     return QStringLiteral(
             "<style>" "body.action-doc, p, div, td, th, li { font-family: %25; font-size: %1pt; line-height: 1.45; color: %2; }"
             "body.action-doc { background-color: %3; margin: %4px %5px; }"
-            "h1 { font-family: %25; font-size: %6pt; font-weight: bold; color: %7; margin-top: 0px; margin-bottom: 0px; }"
-            "h2.section-title { font-family: %25; font-size: %8pt; font-weight: bold; color: %9; border-bottom: 1px solid %15; padding-bottom: 3px; margin-top: 16px; margin-bottom: 4px; }"
+            "div.doc-title { font-family: %25; font-size: %6pt; font-weight: bold; line-height: 1.2; color: %7; margin-top: 0px; margin-bottom: 0px; }"
+            "div.section-title { font-family: %25; font-size: %8pt; font-weight: bold; color: %9; border-bottom: 1px solid %15; padding-bottom: 3px; margin-top: 16px; margin-bottom: 4px; }"
             "p.section-intro { font-size: %11pt; color: %12; font-style: italic; margin: 0 0 8px 0; }" "p { margin: 0 0 8px 0; }"
-            "a { color: %13; text-decoration: none; }" "table.doc-header { width: 100%; border-collapse: collapse; margin-bottom: 10px; }"
-            "td.doc-header-cell { border: none; padding: 0px; padding-bottom: 6px; border-bottom: 1px solid %15; }"
-            "table.doc-header-layout, table.doc-header-inner { width: 100%; border-collapse: collapse; }"
-            "table.doc-header-layout td, table.doc-header-inner td { border: none; padding: 0px; }"
-            "td.doc-header-icon, td.doc-header-content { vertical-align: middle; }" "td.doc-header-title { padding-right: 12px; }"
-            "td.doc-header-meta { text-align: right; white-space: nowrap; }"
-            "td.doc-header-backlink { padding-top: 4px; padding-right: 12px; }"
-            "td.doc-header-action { text-align: right; white-space: nowrap; font-weight: bold; padding-top: 4px; }"
-            ".doc-backlink, .doc-backlink a { font-size: %11pt; margin-top: 0px; margin-bottom: 0px; }"
+            "a { color: %13; text-decoration: none; }"
+            "table.doc-header { width: 100%; border-collapse: collapse; margin-bottom: 10px; }"
+            "table.doc-header td { border: none; padding: 0px; }"
+            "table.doc-header td.doc-header-bottom { border-bottom: 1px solid %15; padding-bottom: 6px; }"
+            "table.doc-header td.doc-header-title { padding-right: 12px; }"
+            "table.doc-header td.doc-header-title-with-icon { padding-top: 4px; }"
+            "table.doc-header td.doc-header-meta { text-align: right; white-space: nowrap; }"
+            "table.doc-header td.doc-header-backlink { padding-top: 4px; padding-right: 12px; }"
+            "table.doc-header td.doc-header-action { text-align: right; white-space: nowrap; padding-top: 4px; }"
+            ".doc-backlink, .doc-backlink a, .doc-action-link, .doc-action-link a { font-size: %11pt; margin-top: 0px; margin-bottom: 0px; }"
+            ".doc-action-link { font-weight: bold; }"
             ".doc-action-disabled { color: %12; font-weight: normal; }"
             ".doc-action-id, .doc-action-id code { font-size: %11pt; color: %12; margin-top: 0px; margin-bottom: 0px; }"
             ".doc-summary { font-size: %1pt; color: %2; margin-bottom: 10px; }"
@@ -707,7 +766,7 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
             "div.stacked-block { margin: 2px 0 6px 0; }" "div.stacked-meta { font-size: %11pt; color: %12; margin: 1px 0 3px 0; }"
             ".option-choices { margin-top: 4px; color: %12; }"
             ".doc-notice { background-color: %14; border: 1px solid %10; padding: 8px 10px; font-style: italic; color: %12; margin-bottom: 12px; }"
-            "h3.subsection-title { font-family: %25; font-size: %1pt; font-weight: bold; color: %9; margin-top: 14px; margin-bottom: 4px; }"
+            "div.subsection-title { font-family: %25; font-size: %1pt; font-weight: bold; color: %9; margin-top: 14px; margin-bottom: 4px; }"
             "code, kbd, pre { font-family: %26; }"
             "table.doc-code { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; }"
             "td.doc-code-cell { background-color: %14; border: 1px solid %10; padding-top: 6px; padding-bottom: 6px; padding-left: 8px; padding-right: 8px; }"
@@ -772,10 +831,10 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
     return QStringLiteral(
             "body.action-doc, p, div, td, th, li { font-family: %8; font-size: %1pt; line-height: 1.4; color: #1f2328; }"
             "body.action-doc { background-color: #ffffff; margin: 6px 4px; }"
-            "h1 { font-size: %3pt; font-weight: bold; color: #111827; margin-top: 0px; margin-bottom: 0px; }"
-            "h1.chapter-title { font-size: %4pt; font-weight: bold; color: #1d3557; margin: 0px; }"
-            "h2.subgroup-title { font-size: %7pt; font-weight: bold; color: #1d3557; margin: 0px; }"
-            "h2.section-title { font-size: %5pt; font-weight: bold; color: #334e68; margin-top: 12px; margin-bottom: 4px; page-break-after: avoid; }"
+            "div.doc-title { font-size: %3pt; font-weight: bold; color: #111827; margin-top: 0px; margin-bottom: 0px; }"
+            "div.chapter-title { font-size: %4pt; font-weight: bold; color: #1d3557; margin: 0px; }"
+            "div.subgroup-title { font-size: %7pt; font-weight: bold; color: #1d3557; margin: 0px; }"
+            "div.section-title { font-size: %5pt; font-weight: bold; color: #334e68; margin-top: 12px; margin-bottom: 4px; page-break-after: avoid; }"
             "table.pdf-chapter-header { width: 100%; border-collapse: collapse; background-color: #f7f9fc; margin: 8px 0 6px 0; page-break-inside: avoid; page-break-after: avoid; }"
             "td.pdf-chapter-cell { border: none; border-bottom: 1px solid #c8d3e0; padding: 6px 8px; background-color: #f7f9fc; }"
             "table.pdf-subgroup-header { width: 100%; border-collapse: collapse; margin: 10px 0 6px 0; page-break-inside: avoid; page-break-after: avoid; }"
@@ -785,15 +844,17 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             ".pdf-anchor-block { margin: 0; padding: 0; font-size: 1pt; line-height: 1pt; page-break-after: avoid; }"
             ".pdf-back-links { font-size: %2pt; color: #57606a; margin-top: 8px; margin-bottom: 12px; }"
             ".pdf-cover-title { font-size: %6pt; font-weight: bold; color: #1d3557; margin: 24px 0 6px 0; }"
-            ".pdf-cover-meta { font-size: %1pt; color: #57606a; margin: 0 0 18px 0; }" "h2.section-title a { color: #334e68; }"
+            ".pdf-cover-meta { font-size: %1pt; color: #57606a; margin: 0 0 18px 0; }" "div.section-title a { color: #334e68; }"
             "table.doc-header { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 8px; page-break-inside: avoid; }"
-            "td.doc-header-cell { border: none; padding: 0px; padding-bottom: 4px; border-bottom: 1px solid #e6eaef; }"
-            "table.doc-header-layout, table.doc-header-inner { width: 100%; border-collapse: collapse; }"
-            "table.doc-header-layout td, table.doc-header-inner td { border: none; padding: 0px; }"
-            "td.doc-header-icon, td.doc-header-content { vertical-align: middle; }" "td.doc-header-title { padding-right: 10px; }"
-            "td.doc-header-meta { text-align: right; white-space: nowrap; }"
-            "td.doc-header-backlink { padding-top: 3px; padding-right: 10px; }"
-            ".doc-backlink, .doc-backlink a { font-size: %2pt; margin-top: 0px; margin-bottom: 0px; }"
+            "table.doc-header td { border: none; padding: 0px; }"
+            "table.doc-header td.doc-header-bottom { border-bottom: 1px solid #e6eaef; padding-bottom: 4px; }"
+            "table.doc-header td.doc-header-title { padding-right: 10px; }"
+            "table.doc-header td.doc-header-title-with-icon { padding-top: 3px; }"
+            "table.doc-header td.doc-header-meta { text-align: right; white-space: nowrap; }"
+            "table.doc-header td.doc-header-backlink { padding-top: 3px; padding-right: 10px; }"
+            "table.doc-header td.doc-header-action { text-align: right; white-space: nowrap; padding-top: 3px; }"
+            ".doc-backlink, .doc-backlink a, .doc-action-link, .doc-action-link a { font-size: %2pt; margin-top: 0px; margin-bottom: 0px; }"
+            ".doc-action-link { font-weight: bold; }"
             ".doc-action-id, .doc-action-id code { font-size: %2pt; color: #57606a; margin-top: 0px; margin-bottom: 0px; }"
             ".doc-summary { font-size: %1pt; color: #24292f; margin-bottom: 8px; }"
             "table.doc-invocation { width: 100%; border-collapse: collapse; background-color: #fafbfc; margin-bottom: 10px; page-break-inside: avoid; }"
@@ -826,7 +887,7 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             "ul.cell-list li { margin-bottom: 2px; }"
             ".option-choices { margin-top: 3px; color: #57606a; }"
             ".doc-notice { background-color: #fafbfc; border: 1px solid #e4e8ed; padding: 6px 8px; font-style: italic; color: #57606a; margin-bottom: 10px; }"
-            "h3.subsection-title { font-size: %1pt; font-weight: bold; color: #334e68; margin-top: 10px; margin-bottom: 4px; page-break-after: avoid; }"
+            "div.subsection-title { font-size: %1pt; font-weight: bold; color: #334e68; margin-top: 10px; margin-bottom: 4px; page-break-after: avoid; }"
             "code, kbd, pre { font-family: %9; }"
             "pre.doc-code-pre { font-family: %9; font-size: %1pt; color: #1f2328; margin-top: 0px; margin-bottom: 0px; }"
             "table.doc-code { width: 100%; border-collapse: collapse; margin-top: 5px; margin-bottom: 8px; page-break-inside: avoid; }"
@@ -886,44 +947,52 @@ QString LC_HelpHtmlRenderer::wrapHtmlDocument(const QString& title, const QStrin
 
 QString LC_HelpHtmlRenderer::renderHeader(const QString& iconPath, int iconSizePx, const QString& title, const QString& subtitleHtml,
                                           const QString& trailingActionHtml, const QString& backlinkHtml) {
+    const bool hasIcon = !iconPath.isEmpty();
     const bool hasRightColumn = !subtitleHtml.isEmpty() || !trailingActionHtml.isEmpty();
     const bool hasSecondRow = !backlinkHtml.isEmpty() || !trailingActionHtml.isEmpty();
 
-    QString html = QStringLiteral(
-        "<table class=\"doc-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-        "<tr><td class=\"doc-header-cell\" align=\"left\" valign=\"top\">"
-        "<table class=\"doc-header-layout\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr>");
+    const QString row1BottomClass = hasSecondRow ? QString() : QStringLiteral(" doc-header-bottom");
+    const QString row1IconOffsetClass = (hasIcon && hasSecondRow) ? QStringLiteral(" doc-header-title-with-icon") : QString();
+    const QString row1VAlign = hasSecondRow ? QStringLiteral("bottom") : QStringLiteral("middle");
 
-    if (!iconPath.isEmpty()) {
+    QString html = QStringLiteral("<table class=\"doc-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr>");
+
+    if (hasIcon) {
+        const QString rowSpanAttr = hasSecondRow ? QStringLiteral(" rowspan=\"2\"") : QString();
         html += QStringLiteral(
-                "<td class=\"doc-header-icon\" width=\"1%\" align=\"left\" valign=\"middle\" style=\"padding-right: %1px;\">"
-                "<img src=\"%2\" width=\"%3\" height=\"%3\" alt=\"%4\">" "</td>").arg(HEADER_ICON_SPACING_PX).arg(iconPath.toHtmlEscaped()).
-                                                                                  arg(iconSizePx).arg(title.toHtmlEscaped());
+                "<td class=\"doc-header-icon doc-header-bottom\"%1 width=\"1%\" align=\"left\" valign=\"middle\" "
+                "style=\"padding-right: %2px;\"><img src=\"%3\" width=\"%4\" height=\"%4\" alt=\"%5\"></td>")
+                .arg(rowSpanAttr)
+                .arg(HEADER_ICON_SPACING_PX)
+                .arg(iconPath.toHtmlEscaped())
+                .arg(iconSizePx)
+                .arg(title.toHtmlEscaped());
     }
 
-    html += QStringLiteral("<td class=\"doc-header-content\" align=\"left\" valign=\"middle\">");
-    html += QStringLiteral("<table class=\"doc-header-inner\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">");
-
     // Row 1: Title (left) and ID / summary count (top-right)
-    html += QStringLiteral("<tr><td class=\"doc-header-title\" align=\"left\" valign=\"bottom\"><h1>%1</h1></td>").arg(
-        title.toHtmlEscaped());
+    html += QStringLiteral("<td class=\"doc-header-title%1%2\" align=\"left\" valign=\"%3\"><div class=\"doc-title\">%4</div></td>")
+            .arg(row1IconOffsetClass, row1BottomClass, row1VAlign, title.toHtmlEscaped());
     if (hasRightColumn) {
-        html += QStringLiteral("<td class=\"doc-header-meta col-compact\" width=\"1%\" align=\"right\" valign=\"bottom\">%1</td>").
-            arg(subtitleHtml);
+        html += QStringLiteral("<td class=\"doc-header-meta%1%2 col-compact\" width=\"1%\" align=\"right\" valign=\"%3\">%4</td>")
+                .arg(row1IconOffsetClass, row1BottomClass, row1VAlign, subtitleHtml);
     }
     html += QStringLiteral("</tr>");
 
     // Row 2: Backlink (left, under title) and Run Tool (right, under ID)
     if (hasSecondRow) {
-        html += QStringLiteral("<tr><td class=\"doc-header-backlink\" align=\"left\" valign=\"top\">%1</td>").arg(backlinkHtml);
+        const QString wrappedActionHtml = trailingActionHtml.isEmpty()
+                                              ? QString()
+                                              : QStringLiteral("<div class=\"doc-action-link\">%1</div>").arg(trailingActionHtml);
+        html += QStringLiteral("<tr><td class=\"doc-header-backlink doc-header-bottom\" align=\"left\" valign=\"top\">%1</td>")
+                .arg(backlinkHtml);
         if (hasRightColumn) {
-            html += QStringLiteral("<td class=\"doc-header-action col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</td>").arg(
-                trailingActionHtml);
+            html += QStringLiteral("<td class=\"doc-header-action doc-header-bottom col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</td>")
+                    .arg(wrappedActionHtml);
         }
         html += QStringLiteral("</tr>");
     }
 
-    html += QStringLiteral("</table></td></tr></table></td></tr></table>");
+    html += QStringLiteral("</table>");
     return html;
 }
 
@@ -1039,27 +1108,16 @@ QString LC_HelpHtmlRenderer::renderToc(const QString& title, const QList<LC_Help
 }
 
 QString LC_HelpHtmlRenderer::renderSectionStart(const QString& anchorId, const QString& title, const QString& intro, int headingLevel) {
-    /*
-     * Level 2 keeps the exact markup the action pages have always used; a deeper
-     * level gets an h3 whose typography is carried inline, so no stylesheet has to
-     * grow a rule that the existing pages never request.
-     */
     const bool isSubsection = (headingLevel > 2);
-    const QString tag = isSubsection ? QStringLiteral("h3") : QStringLiteral("h2");
     const QString className = isSubsection ? QStringLiteral("subsection-title") : QStringLiteral("section-title");
-
-    const QString inlineStyle = isSubsection
-                                    ? QStringLiteral(
-                                        " style=\"font-size: 100%; font-weight: bold; " "margin-top: 14px; margin-bottom: 4px;\"")
-                                    : QString();
 
     QString html;
     if (!anchorId.isEmpty()) {
-        html += QStringLiteral("<%1 class=\"%2\"%3><a name=\"%4\">%5</a></%6>").arg(tag, className, inlineStyle, anchorId.toHtmlEscaped(),
-                                                                                    title.toHtmlEscaped(), tag);
+        html += QStringLiteral("<div class=\"%1\"><a name=\"%2\">%3</a></div>").arg(
+            className, anchorId.toHtmlEscaped(), title.toHtmlEscaped());
     }
     else {
-        html += QStringLiteral("<%1 class=\"%2\"%3>%4</%5>").arg(tag, className, inlineStyle, title.toHtmlEscaped(), tag);
+        html += QStringLiteral("<div class=\"%1\">%2</div>").arg(className, title.toHtmlEscaped());
     }
     if (!intro.isEmpty()) {
         html += QStringLiteral("<p class=\"section-intro\">%1</p>").arg(intro.toHtmlEscaped());
@@ -1539,8 +1597,8 @@ QString LC_HelpHtmlRenderer::renderPdfGroupHeader(const QString& iconPath, int i
     const QString tableClass = isChapter ? QStringLiteral("pdf-chapter-header") : QStringLiteral("pdf-subgroup-header");
     const QString cellClass = isChapter ? QStringLiteral("pdf-chapter-cell") : QStringLiteral("pdf-subgroup-cell");
     const QString titleHtml = isChapter
-                                  ? QStringLiteral("<h1 class=\"chapter-title\">%1</h1>").arg(title.toHtmlEscaped())
-                                  : QStringLiteral("<h2 class=\"subgroup-title\">%1</h2>").arg(title.toHtmlEscaped());
+                                  ? QStringLiteral("<div class=\"chapter-title\">%1</div>").arg(title.toHtmlEscaped())
+                                  : QStringLiteral("<div class=\"subgroup-title\">%1</div>").arg(title.toHtmlEscaped());
 
     QString html = QStringLiteral(
         "<table class=\"%1\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">" "<tr><td class=\"%2\" align=\"left\" valign=\"top\">"
@@ -1562,7 +1620,7 @@ QString LC_HelpHtmlRenderer::renderPdfGroupHeader(const QString& iconPath, int i
 }
 
 QString LC_HelpHtmlRenderer::renderPdfCoverHtml(const QString& title, const QStringList& metaParts, bool includePlaceholderLegend) {
-    QString html = QStringLiteral("<h1 class=\"pdf-cover-title\">%1</h1>").arg(title.toHtmlEscaped());
+    QString html = QStringLiteral("<div class=\"pdf-cover-title\">%1</div>").arg(title.toHtmlEscaped());
 
     QStringList escapedMeta;
     escapedMeta.reserve(metaParts.size());
@@ -1592,7 +1650,7 @@ QString LC_HelpHtmlRenderer::renderPdfMasterToc(const QList<LC_HelpPdfTocEntry>&
     QString html = QStringLiteral("<div class=\"pdf-anchor-block pdf-page-break\"><a name=\"pdf-toc\">&nbsp;</a></div>");
     html += QStringLiteral(
             "<table class=\"pdf-chapter-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<h1 class=\"chapter-title\">%1</h1>"
+            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<div class=\"chapter-title\">%1</div>"
             "</td></tr></table>").
         arg(tr("Table of Contents").toHtmlEscaped());
 
@@ -1652,17 +1710,49 @@ QString LC_HelpHtmlRenderer::buildHtmlExportStylesheet(int bodyFontPt, const QSt
     const int subPt = qMax(6, basePt - 1);
 
     QString css = buildPdfCssRules(basePt, primaryFontFamily, monospaceFontFamily);
-    css += QStringLiteral(
+   css += QStringLiteral(
         "body.action-doc { max-width: 960px; margin-top: 24px; margin-bottom: 32px; "
-        "margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }" "a:hover { text-decoration: underline; }"
+        "margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }"
+        "body.action-doc.has-sidebar { max-width: none; margin: 0; padding: 0; }"
+        ".doc-layout { display: flex; align-items: flex-start; min-height: 100vh; }"
+        "nav.doc-sidebar { width: 280px; flex: 0 0 280px; position: sticky; top: 0; max-height: 100vh; "
+        "overflow-y: auto; box-sizing: border-box; padding: 16px 12px 24px 16px; "
+        "background-color: #f6f8fa; border-right: 1px solid #d0d7de; }"
+        ".doc-sidebar-title { font-size: %2pt; font-weight: bold; color: #1d3557; margin: 0 0 10px 0; "
+        "padding-bottom: 6px; border-bottom: 1px solid #d0d7de; }"
+        "ul.toc-tree { list-style: none; margin: 0; padding-left: 0; }"
+        "ul.toc-tree ul.toc-tree { padding-left: 14px; margin-top: 2px; }"
+        "ul.toc-tree li { margin: 2px 0; line-height: 1.35; }"
+        "li.toc-node-leaf { padding-left: 14px; }"
+        ".doc-sidebar a { display: inline-block; padding: 2px 4px; border-radius: 3px; color: #1f2328; }"
+        ".doc-sidebar a:hover { background-color: #eaeef2; text-decoration: none; }"
+        ".doc-sidebar a.active { background-color: #ddf4ff; color: #0969da; font-weight: bold; }"
+        "details.toc-group > summary { cursor: pointer; padding: 2px 0; }"
+        "details.toc-group > summary a { display: inline; }"
+        "main.doc-content { flex: 1 1 auto; min-width: 0; margin: 0; padding: 24px 32px 32px 32px; box-sizing: border-box; }" // flex
+        // "main.doc-content { flex: 1 1 auto; min-width: 0; max-width: 960px; margin: 0 auto; " // fixed
+        "padding: 24px 28px 32px 28px; box-sizing: border-box; }"
+        "@media (max-width: 820px) { "
+        ".doc-layout { flex-direction: column; } "
+        "nav.doc-sidebar { width: 100%; flex: 0 0 auto; position: static; max-height: none; "
+        "border-right: none; border-bottom: 1px solid #d0d7de; } "
+        "main.doc-content { width: 100%; padding: 18px 16px 28px 16px; } "
+        "}"
+        "@media print { "
+        "nav.doc-sidebar { display: none; } "
+        "main.doc-content { max-width: none; margin: 0; padding: 0; } "
+        "}"
+        "a:hover { text-decoration: underline; }"
         ".pdf-page-break { margin-top: 28px; border-top: 1px solid #d0d7de; padding-top: 8px; }"
         "table.doc-bottom-nav { width: 100%; border-collapse: collapse; margin-top: 18px; }"
         "table.doc-bottom-nav td { border: none; border-top: 1px solid #e6eaef; "
-        "padding-top: 8px; padding-bottom: 4px; font-size: %1pt; }" "table.doc-bottom-nav a { font-size: %1pt; }"
+        "padding-top: 8px; padding-bottom: 4px; font-size: %1pt; }"
+        "table.doc-bottom-nav a { font-size: %1pt; }"
         ".doc-nav-disabled { font-size: %1pt; color: #6e7781; }"
         ".doc-figure-image img, .doc-media-image img { max-width: 100%; height: auto; }"
         ".doc-ico { display: inline-block; background-repeat: no-repeat; background-position: center; "
-        "background-size: contain; vertical-align: middle; " "-webkit-print-color-adjust: exact; print-color-adjust: exact; }").arg(subPt);
+        "background-size: contain; vertical-align: middle; "
+        "-webkit-print-color-adjust: exact; print-color-adjust: exact; }").arg(subPt).arg(basePt);
 
     if (!extraCss.isEmpty()) {
         css += extraCss;
@@ -1671,11 +1761,91 @@ QString LC_HelpHtmlRenderer::buildHtmlExportStylesheet(int bodyFontPt, const QSt
 }
 
 QString LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(const QString& title, const QString& css, const QString& bodyClass,
-                                                     const QString& bodyHtml) {
+                                                     const QString& bodyHtml, const QString& sidebarHtml,
+                                                     const QString& scriptHtml) {
+    if (sidebarHtml.isEmpty()) {
+        return QStringLiteral(
+            "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            "<title>%1</title>%2</head>"
+            "<body class=\"%3\">%4%5</body></html>")
+            .arg(title.toHtmlEscaped(), css, bodyClass.toHtmlEscaped(), bodyHtml, scriptHtml);
+    }
+
+    const QString fullBodyClass = bodyClass + QStringLiteral(" has-sidebar");
     return QStringLiteral(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">" "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>%1</title>%2</head>" "<body class=\"%3\">%4</body></html>").arg(title.toHtmlEscaped(), css, bodyClass.toHtmlEscaped(),
-                                                                                bodyHtml);
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+        "<title>%1</title>%2</head>"
+        "<body class=\"%3\"><div class=\"doc-layout\">"
+        "<nav class=\"doc-sidebar\" aria-label=\"%4\">%5</nav>"
+        "<main class=\"doc-content\">%6</main>"
+        "</div>%7</body></html>")
+        .arg(title.toHtmlEscaped(),
+             css,
+             fullBodyClass.toHtmlEscaped(),
+             tr("Table of Contents").toHtmlEscaped(),
+             sidebarHtml,
+             bodyHtml,
+             scriptHtml);
+}
+
+QString LC_HelpHtmlRenderer::renderHtmlSidebarToc(const QString& title,
+                                                    const QList<LC_HelpSidebarEntry>& entries,
+                                                    const QString& activeHref) {
+    if (entries.isEmpty()) {
+        return QString();
+    }
+
+    bool containsActive = false;
+    const QString treeHtml = renderSidebarSubtree(entries, 0, static_cast<int>(entries.size()), activeHref, containsActive);
+
+    QString html;
+    if (!title.isEmpty()) {
+        html += QStringLiteral("<div class=\"doc-sidebar-title\">%1</div>").arg(title.toHtmlEscaped());
+    }
+    html += QStringLiteral("<ul class=\"toc-tree\">%1</ul>").arg(treeHtml);
+    return html;
+}
+
+QString LC_HelpHtmlRenderer::renderHtmlSidebarScript(bool singleFileMode) {
+    if (singleFileMode) {
+        return QStringLiteral(
+            "<script>(function(){"
+            "var sb=document.querySelector('.doc-sidebar');"
+            "if(!sb){return;}"
+            "function activate(href){"
+            "if(!href){return;}"
+            "sb.querySelectorAll('a.active').forEach(function(el){el.classList.remove('active');});"
+            "var links=sb.querySelectorAll('a[href]');"
+            "for(var i=0;i<links.length;++i){"
+            "if(links[i].getAttribute('href')===href){"
+            "links[i].classList.add('active');"
+            "var p=links[i].parentElement;"
+            "while(p&&p!==sb){if(p.tagName==='DETAILS'){p.open=true;}p=p.parentElement;}"
+            "links[i].scrollIntoView({block:'nearest'});"
+            "break;"
+            "}}}"
+            "sb.querySelectorAll('a[href]').forEach(function(link){"
+            "link.addEventListener('click',function(e){"
+            "if(link.closest('summary')){e.stopPropagation();}"
+            "activate(link.getAttribute('href'));"
+            "});});"
+            "window.addEventListener('hashchange',function(){activate(window.location.hash);});"
+            "if(window.location.hash){activate(window.location.hash);}"
+            "})();</script>");
+    }
+
+    return QStringLiteral(
+        "<script>(function(){"
+        "var sb=document.querySelector('.doc-sidebar');"
+        "if(!sb){return;}"
+        "var active=sb.querySelector('a.active');"
+        "if(active){active.scrollIntoView({block:'nearest'});}"
+        "sb.querySelectorAll('summary a').forEach(function(link){"
+        "link.addEventListener('click',function(e){e.stopPropagation();});"
+        "});"
+        "})();</script>");
 }
 
 QString LC_HelpHtmlRenderer::renderHtmlMasterToc(const QList<LC_HelpPdfTocEntry>& tocEntries) {
@@ -1686,7 +1856,7 @@ QString LC_HelpHtmlRenderer::renderHtmlMasterToc(const QList<LC_HelpPdfTocEntry>
     QString html = QStringLiteral("<div class=\"pdf-anchor-block pdf-page-break\"><a name=\"pdf-toc\">&nbsp;</a></div>");
     html += QStringLiteral(
             "<table class=\"pdf-chapter-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<h1 class=\"chapter-title\">%1</h1>"
+            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<div class=\"chapter-title\">%1</div>"
             "</td></tr></table>").
         arg(tr("Table of Contents").toHtmlEscaped());
 

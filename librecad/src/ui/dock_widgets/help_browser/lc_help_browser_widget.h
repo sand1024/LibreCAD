@@ -37,6 +37,7 @@
 #include "lc_help_html_renderer.h"
 #include "rs.h"
 
+class LC_HelpInspector;
 struct LC_HelpBrowserWidgetOptions;
 class QHelpEvent;
 class QEvent;
@@ -74,6 +75,7 @@ public:
 
     explicit LC_HelpBrowserWidget(QWidget* parent = nullptr,
                                   const char* name = nullptr,
+                                  QAction* uiInspectorAction = nullptr,
                                   Qt::WindowFlags f = {});
     ~LC_HelpBrowserWidget() override;
 
@@ -92,13 +94,17 @@ public:
     void finalizePages();
 
     bool selectTopic(const QString& pageId, const QString& anchor = QString());
+    bool hasTopic(const QString& pageId) const;
+    bool hasPage(const QString& pageId) const;
     // fixme - sand - probably need to remove these method...
     bool showAction(const QString& actionId);
     bool showAction(RS2::ActionType actionType);
+    bool hasAction(const QString& actionId) const;
 
     bool showGroup(const QString& groupId);
 
     void showHome();
+    void showWhatsThis(const QString& title, const QString& whatsThisText);
 
     void setHtmlContent(const QString& html, const QString& anchor = QString());
     void setHtmlContentPreservingScroll(const QString& html);
@@ -144,6 +150,10 @@ public:
     bool getShowToolHelpWhenToolInvoked() const;
 
     bool eventFilter(QObject* watched, QEvent* event) override;
+
+    void setUIInspectorActive(bool on);
+
+    void setHelpInspector(LC_HelpInspector* helpInspector);
 signals:
     void escape();
     void layoutContextChanged();
@@ -178,7 +188,9 @@ private:
     void registerDefaultPlaceholderHome();
     QList<LC_HelpHomePageSection> collectUniqueHomeSections() const;
     QString buildHomeHtml(const QList<LC_HelpHomePageSection>& sections) const;
+    bool doHasTopic(const QString& pageId) const;
     void applyHomeHighlightFilter(LC_HelpPage* homePage) const;
+    void validatePageLinks() const;
 
     void updateCompactLayoutState(bool emitSignal = true);
     void updateDocumentIconSize();
@@ -220,6 +232,7 @@ private:
     QString buildHomeBodyFragment(const QList<LC_HelpHomePageSection>& sections,
                                   const LC_HelpHtmlOptions& htmlOpts,
                                   bool includePlaceholderLegend) const;
+    QString buildWhatsThisHtml(const QString& title, const QString& whatsThisText) const;
 
     std::unique_ptr<Ui::LC_HelpBrowserWidget> ui;
     LC_PrintableIconDocument* m_document{nullptr};
@@ -254,6 +267,7 @@ private:
     int m_hoveredRangeStart{-1};
     int m_hoveredRangeEnd{-1};
     RS_GraphicView* m_graphicView{nullptr};
+    std::unique_ptr<LC_HelpInspector> m_helpInspector{nullptr};
 };
 
 #endif

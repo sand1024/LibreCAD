@@ -46,6 +46,9 @@ public:
     static QString formatText(const LC_CompoundString& text);
     static QString optionTypeLabel(LC_ActionDescriptorOptionType type);
 
+    static bool isActionVisibleInHelp(const LC_ActionDescriptor& descriptor);
+    static int visibleActionsInGroupTreeCount(const LC_ActionDescriptorRegistryBase& registry, const QString& groupId);
+    static bool hasVisibleActionsInGroupTree(const LC_ActionDescriptorRegistryBase& registry, const QString& groupId);
     static bool isGroupVisible(const LC_ActionDescriptorRegistryBase& registry, const LC_ActionGroupDescriptor* group,
                                bool showEmptyGroups);
     static QList<const LC_ActionGroupDescriptor*> visibleChildGroups(const LC_ActionDescriptorRegistryBase& registry,

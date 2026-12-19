@@ -92,6 +92,63 @@ QString LC_StructuredDocsFormatter::sectionAnchorId(const QString& docId, const 
     return QStringLiteral("%1-sec-%2").arg(docId, safeSection);
 }
 
+QStringList LC_StructuredDocsFormatter::topicAnchorIds(const LC_StructuredDocDescriptor& descriptor) {
+    const QString docId = descriptor.id();
+    QStringList anchors;
+    anchors.append(LC_HelpHtmlRenderer::pageAnchorId(QStringLiteral("topic:") + docId));
+
+    for (const LC_StructuredDocSection& section : descriptor.sections()) {
+        // A section without title and intro renders no heading, and so carries no anchor.
+        if (!section.title().isEmpty() || !section.intro().isEmpty()) {
+            anchors.append(sectionAnchorId(docId, section.id()));
+        }
+    }
+    return anchors;
+}
+
+QStringList LC_StructuredDocsFormatter::groupAnchorIds(const LC_StructuredDocGroup& group,
+                                                       const QList<const LC_StructuredDocGroup*>& childGroups,
+                                                       const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                                       const QList<LC_StructuredDocChildLink>& externalChildren) {
+    const QString groupId = group.id();
+    QStringList anchors;
+    anchors.append(LC_HelpHtmlRenderer::pageAnchorId(QStringLiteral("guide-group:") + groupId));
+
+    bool hasTopicsPlaceholder = false;
+    for (const LC_StructuredDocSection& section : group.sections()) {
+        if (section.id() == QStringLiteral("topics")) {
+            hasTopicsPlaceholder = true;
+        }
+        if (!section.title().isEmpty() || !section.intro().isEmpty()) {
+            anchors.append(sectionAnchorId(groupId, section.id()));
+        }
+    }
+
+    /*
+     * The child lists render either inside the author's "topics" section or after every section.
+     * Inside it, the per-category headings are dropped when one list is all there is, because the
+     * section heading already names it - the same two branches renderGroupBodyFragment() takes.
+     */
+    const int nonEmptyCategories = (!childGroups.isEmpty() ? 1 : 0)
+        + (!externalChildren.isEmpty() ? 1 : 0)
+        + (!childDocs.isEmpty() ? 1 : 0);
+    const bool hasChildren = nonEmptyCategories > 0;
+    const bool insideTopicsSection = hasTopicsPlaceholder && hasChildren;
+    const bool emitCategoryHeadings = hasChildren && (!insideTopicsSection || nonEmptyCategories > 1);
+    if (emitCategoryHeadings) {
+        if (!childGroups.isEmpty()) {
+            anchors.append(QStringLiteral("guide-group-%1-subgroups").arg(groupId));
+        }
+        if (!externalChildren.isEmpty()) {
+            anchors.append(QStringLiteral("guide-group-%1-contents").arg(groupId));
+        }
+        if (!childDocs.isEmpty()) {
+            anchors.append(QStringLiteral("guide-group-%1-topics").arg(groupId));
+        }
+    }
+    return anchors;
+}
+
 QString LC_StructuredDocsFormatter::blockToPlainText(const LC_StructuredDocBlock& block) {
     QStringList parts;
 
@@ -286,7 +343,8 @@ QString LC_StructuredDocsFormatter::renderGroupDocument(const LC_StructuredDocGr
                                                         const QString& upHref,
                                                         const QString& upTargetTitle,
                                                         const LC_HelpNavLinks& navLinks,
-                                                        const QList<LC_StructuredDocChildLink>& externalChildren) {
+                                                        const QList<LC_StructuredDocChildLink>& externalChildren,
+                                                        const LC_HelpBrowserWidgetOptions& docsOptions) {
     const QString body = renderGroupBodyFragment(
         group,
         childGroups,
@@ -296,59 +354,71 @@ QString LC_StructuredDocsFormatter::renderGroupDocument(const LC_StructuredDocGr
         upTargetTitle,
         navLinks,
         QString(),
-        externalChildren);
+        externalChildren,
+        docsOptions);
     return LC_HelpHtmlRenderer::wrapStyledInAppDocument(group.title(), body, palette, htmlOptions);
 }
 
-QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredDocGroup& group,
+QList<LC_HelpTocEntry> LC_StructuredDocsFormatter::buildGroupTocEntries(
+    const LC_StructuredDocGroup& group,
+    const QList<const LC_StructuredDocGroup*>& childGroups,
+    const QList<const LC_StructuredDocDescriptor*>& childDocs,
+    const QList<LC_StructuredDocChildLink>& externalChildren,
+    bool hasTopicsPlaceholder) {
+    QList<LC_HelpTocEntry> tocEntries;
+    const QList<LC_StructuredDocSection>& sections = group.sections();
+    tocEntries.reserve(sections.size() + 3);
+
+    for (const LC_StructuredDocSection& section : sections) {
+        if (section.title().isEmpty()) {
+            continue;
+        }
+        tocEntries.append({
+            sectionAnchorId(group.id(), section.id()),
+            section.title(),
+            std::clamp(section.level(), 2, 3)
+        });
+    }
+
+    if (!hasTopicsPlaceholder) {
+        if (!childGroups.isEmpty()) {
+            tocEntries.append({QStringLiteral("guide-group-%1-subgroups").arg(group.id()), tr("Subsections"), 2});
+        }
+        if (!externalChildren.isEmpty()) {
+            tocEntries.append({QStringLiteral("guide-group-%1-contents").arg(group.id()), tr("Contents"), 2});
+        }
+        if (!childDocs.isEmpty()) {
+            tocEntries.append({QStringLiteral("guide-group-%1-topics").arg(group.id()), tr("Topics"), 2});
+        }
+    }
+
+    return tocEntries;
+}
+
+QString LC_StructuredDocsFormatter::renderGroupChildLists(const LC_StructuredDocGroup& group,
                                                             const QList<const LC_StructuredDocGroup*>& childGroups,
                                                             const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                                            const QList<LC_StructuredDocChildLink>& externalChildren,
                                                             const LC_HelpHtmlOptions& htmlOptions,
-                                                            const QString& upHref,
-                                                            const QString& upTargetTitle,
-                                                            const LC_HelpNavLinks& navLinks,
-                                                            const QString& pdfBackLinksHtml,
-                                                            const QList<LC_StructuredDocChildLink>& externalChildren) {
-    const bool inApp = (htmlOptions.m_mode == LC_HelpRenderMode::InApp);
+                                                            bool insideTopicsSection) {
     const bool hierarchicalLinks = htmlOptions.usesHierarchicalLinks();
     const int iconPx = LC_HelpHtmlRenderer::inlineIconSizePx(htmlOptions);
-    /*
-     * The adopted pages are part of what the book holds, so they are part of its count: a book
-     * whose children all belong to another provider would otherwise announce "0 topics" above a
-     * list of eight.
-     */
-    const int topicCount = static_cast<int>(childGroups.size() + childDocs.size() + externalChildren.size());
-    const QString groupAnchor = LC_HelpHtmlRenderer::pageAnchorId(QStringLiteral("guide-group:") + group.id());
+    const int nonEmptyCategories = (!childGroups.isEmpty() ? 1 : 0)
+        + (!externalChildren.isEmpty() ? 1 : 0)
+        + (!childDocs.isEmpty() ? 1 : 0);
+    const bool emitCategoryHeadings = !insideTopicsSection || nonEmptyCategories > 1;
+    const int headingLevel = insideTopicsSection ? 3 : 2;
 
-    QString body;
-    if (inApp || htmlOptions.m_multiPageHtml) {
-        body += LC_HelpHtmlRenderer::renderPageAnchor(groupAnchor);
-    }
-    body += LC_HelpHtmlRenderer::renderHeader(
-        group.iconPath(),
-        LC_HelpHtmlRenderer::headerIconSizePx(htmlOptions),
-        group.title(),
-        QStringLiteral("<div class=\"doc-action-id\">%1</div>")
-            .arg(tr("%1 topics").arg(topicCount).toHtmlEscaped()),
-        QString(),
-        (inApp || htmlOptions.m_includePdfNavLinks)
-            ? LC_HelpHtmlRenderer::renderBacklinkHtml(upHref, upTargetTitle)
-            : QString());
-
-    if (!group.description().isEmpty()) {
-        body += QStringLiteral("<p class=\"doc-summary\">%1</p>")
-                    .arg(group.description().toHtmlEscaped());
-    }
-
-    if (childGroups.isEmpty() && childDocs.isEmpty() && externalChildren.isEmpty()) {
-        body += LC_HelpHtmlRenderer::renderNotice(tr("No guide topics are registered in this section yet."));
-    }
+    QString html;
 
     if (!childGroups.isEmpty()) {
-        body += LC_HelpHtmlRenderer::renderSectionStart(
-            QStringLiteral("guide-group-%1-subgroups").arg(group.id()),
-            tr("Subsections"),
-            QString());
+        if (emitCategoryHeadings) {
+            html += LC_HelpHtmlRenderer::renderSectionStart(
+                QStringLiteral("guide-group-%1-subgroups").arg(group.id()),
+                tr("Subsections"),
+                QString(),
+                headingLevel);
+        }
 
         QList<LC_HelpIconListItem> items;
         items.reserve(childGroups.size());
@@ -365,22 +435,17 @@ QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredD
             }
             items.append({child->iconPath(), iconPx, content});
         }
-        body += LC_HelpHtmlRenderer::renderIconList(items, false);
+        html += LC_HelpHtmlRenderer::renderIconList(items, false);
     }
 
-    /*
-     * Pages this group holds but does not own: the action categories adopted by the Tools
-     * Reference book. They come last-but-before the topics, because "Subsections" is this
-     * registry's own hierarchy and "Contents" is everything else that sits under the book.
-     *
-     * No icons: the category tree already shows them, and a page hands out a QIcon here, not a
-     * path. The description is the page's tooltip.
-     */
     if (!externalChildren.isEmpty()) {
-        body += LC_HelpHtmlRenderer::renderSectionStart(
-            QStringLiteral("guide-group-%1-contents").arg(group.id()),
-            tr("Contents"),
-            QString());
+        if (emitCategoryHeadings) {
+            html += LC_HelpHtmlRenderer::renderSectionStart(
+                QStringLiteral("guide-group-%1-contents").arg(group.id()),
+                tr("Contents"),
+                QString(),
+                headingLevel);
+        }
 
         QList<LC_HelpIconListItem> items;
         items.reserve(externalChildren.size());
@@ -393,14 +458,17 @@ QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredD
             }
             items.append({QString(), iconPx, content});
         }
-        body += LC_HelpHtmlRenderer::renderIconList(items, false);
+        html += LC_HelpHtmlRenderer::renderIconList(items, false);
     }
 
     if (!childDocs.isEmpty()) {
-        body += LC_HelpHtmlRenderer::renderSectionStart(
-            QStringLiteral("guide-group-%1-topics").arg(group.id()),
-            tr("Topics"),
-            QString());
+        if (emitCategoryHeadings) {
+            html += LC_HelpHtmlRenderer::renderSectionStart(
+                QStringLiteral("guide-group-%1-topics").arg(group.id()),
+                tr("Topics"),
+                QString(),
+                headingLevel);
+        }
 
         QList<LC_HelpIconListItem> items;
         items.reserve(childDocs.size());
@@ -417,7 +485,96 @@ QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredD
             }
             items.append({doc->iconPath(), iconPx, content});
         }
-        body += LC_HelpHtmlRenderer::renderIconList(items, false);
+        html += LC_HelpHtmlRenderer::renderIconList(items, false);
+    }
+
+    return html;
+}
+
+QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredDocGroup& group,
+                                                            const QList<const LC_StructuredDocGroup*>& childGroups,
+                                                            const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                                            const LC_HelpHtmlOptions& htmlOptions,
+                                                            const QString& upHref,
+                                                            const QString& upTargetTitle,
+                                                            const LC_HelpNavLinks& navLinks,
+                                                            const QString& pdfBackLinksHtml,
+                                                            const QList<LC_StructuredDocChildLink>& externalChildren,
+                                                            const LC_HelpBrowserWidgetOptions& docsOptions) {
+    const bool inApp = (htmlOptions.m_mode == LC_HelpRenderMode::InApp);
+    const bool hierarchicalLinks = htmlOptions.usesHierarchicalLinks();
+    const int topicCount = static_cast<int>(childGroups.size() + childDocs.size() + externalChildren.size());
+    const QString groupAnchor = LC_HelpHtmlRenderer::pageAnchorId(QStringLiteral("guide-group:") + group.id());
+    const QList<LC_StructuredDocSection>& sections = group.sections();
+    const bool hasChildren = !childGroups.isEmpty() || !childDocs.isEmpty() || !externalChildren.isEmpty();
+
+    const QString subtitleText = !group.subtitle().isEmpty()
+        ? group.subtitle()
+        : ((hasChildren || sections.isEmpty()) ? tr("%1 topics").arg(topicCount) : QString());
+    const QString subtitleHtml = subtitleText.isEmpty()
+        ? QString()
+        : QStringLiteral("<div class=\"doc-action-id\">%1</div>").arg(subtitleText.toHtmlEscaped());
+
+    QString body;
+    if (inApp || htmlOptions.m_multiPageHtml) {
+        body += LC_HelpHtmlRenderer::renderPageAnchor(groupAnchor);
+    }
+    body += LC_HelpHtmlRenderer::renderHeader(
+        group.iconPath(),
+        LC_HelpHtmlRenderer::headerIconSizePx(htmlOptions),
+        group.title(),
+        subtitleHtml,
+        QString(),
+        (inApp || htmlOptions.m_includePdfNavLinks)
+            ? LC_HelpHtmlRenderer::renderBacklinkHtml(upHref, upTargetTitle)
+            : QString());
+
+    if (!group.description().isEmpty()) {
+        body += QStringLiteral("<p class=\"doc-summary\">%1</p>")
+                    .arg(group.description().toHtmlEscaped());
+    }
+
+    bool hasTopicsPlaceholder = false;
+    for (const LC_StructuredDocSection& section : sections) {
+        if (section.id() == QStringLiteral("topics")) {
+            hasTopicsPlaceholder = true;
+            break;
+        }
+    }
+
+    if (docsOptions.m_includeToc && !sections.isEmpty()) {
+        const QList<LC_HelpTocEntry> tocEntries = buildGroupTocEntries(
+            group, childGroups, childDocs, externalChildren, hasTopicsPlaceholder);
+        if (!tocEntries.isEmpty()) {
+            body += LC_HelpHtmlRenderer::renderToc(tr("Contents"), tocEntries);
+        }
+    }
+
+    if (!hasChildren && sections.isEmpty()) {
+        body += LC_HelpHtmlRenderer::renderNotice(tr("No guide topics are registered in this section yet."));
+    }
+
+    for (const LC_StructuredDocSection& section : sections) {
+        const QString anchor = sectionAnchorId(group.id(), section.id());
+        if (!section.title().isEmpty() || !section.intro().isEmpty()) {
+            body += LC_HelpHtmlRenderer::renderSectionStart(
+                anchor,
+                section.title(),
+                section.intro(),
+                std::clamp(section.level(), 2, 3));
+        }
+        for (const LC_StructuredDocBlock& block : section.blocks()) {
+            body += renderBlock(block, htmlOptions);
+        }
+        if (section.id() == QStringLiteral("topics") && hasChildren) {
+            body += renderGroupChildLists(
+                group, childGroups, childDocs, externalChildren, htmlOptions, true);
+        }
+    }
+
+    if (!hasTopicsPlaceholder && hasChildren) {
+        body += renderGroupChildLists(
+            group, childGroups, childDocs, externalChildren, htmlOptions, false);
     }
 
     if (!pdfBackLinksHtml.isEmpty()) {
@@ -428,6 +585,7 @@ QString LC_StructuredDocsFormatter::renderGroupBodyFragment(const LC_StructuredD
     }
     return body;
 }
+
 
 QString LC_StructuredDocsFormatter::renderBlock(const LC_StructuredDocBlock& block,
                                                 const LC_HelpHtmlOptions& htmlOptions) {
@@ -516,33 +674,63 @@ QString LC_StructuredDocsFormatter::renderTableBlock(const LC_StructuredDocBlock
 
     QList<LC_HelpTableColumn> columns;
     columns.reserve(srcCols.size());
+    bool hasExplicitColumnSizing = false;
     for (const auto& col : srcCols) {
+        if (col.m_compactWidth || col.m_widthPercent > 0) {
+            hasExplicitColumnSizing = true;
+        }
         columns.append({col.m_title.toHtmlEscaped(), col.m_compactWidth, col.m_widthPercent});
+    }
+
+    if (!hasExplicitColumnSizing && columns.size() >= 2) {
+        switch (htmlOptions.m_tableColumnWidthPolicy) {
+            case LC_HelpTableColumnWidthPolicy::ExplicitOnly: {
+                break;
+            }
+            case LC_HelpTableColumnWidthPolicy::AutoCompactLeading: {
+                for (qsizetype i = 0; i < columns.size() - 1; ++i) {
+                    if (!srcCols.at(i).m_allowWrap) {
+                        columns[i].m_compactWidth = true;
+                    }
+                }
+                break;
+            }
+            case LC_HelpTableColumnWidthPolicy::AutoExpandLastColumn: {
+                columns.last().m_widthPercent = 100;
+                break;
+            }
+        }
     }
 
     QList<LC_HelpTableRow> rows;
     rows.reserve(srcRows.size());
     const QStringList& srcIcons = block.tableRowIcons();
+    const QList<QStringList>& srcCellIcons = block.tableCellIcons();
     const int inlineIconPx = LC_HelpHtmlRenderer::inlineIconSizePx(htmlOptions);
     for (int r = 0; r < static_cast<int>(srcRows.size()); ++r) {
         const QList<LC_CompoundString>& srcRow = srcRows.at(r);
-        const QString rowIcon = (r < static_cast<int>(srcIcons.size())) ? srcIcons.at(r) : QString();
+        const QStringList rowCellIcons = (r < static_cast<int>(srcCellIcons.size()))
+                                             ? srcCellIcons.at(r)
+                                             : QStringList{};
+        const QString fallbackRowIcon = (r < static_cast<int>(srcIcons.size()))
+                                            ? srcIcons.at(r)
+                                            : QString();
         LC_HelpTableRow row;
         row.m_cellsHtml.reserve(srcRow.size());
         for (int c = 0; c < static_cast<int>(srcRow.size()); ++c) {
             QString cellHtml = LC_HelpHtmlRenderer::formatRichText(srcRow.at(c), mode);
-            /*
-             * The icon belongs to the first cell, and only to its rendering. The stacked layout
-             * builds its own heading from m_cellsHtml.at(0), so it inherits the icon without a
-             * second code path; primary-search extracts plain text from the compound string, so
-             * the icon never becomes searchable text.
-             */
-            if (c == 0 && !rowIcon.isEmpty()) {
-                cellHtml.prepend(LC_HelpHtmlRenderer::renderInlineIcon(rowIcon, inlineIconPx));
+            QString cellIcon;
+            if (c < static_cast<int>(rowCellIcons.size())) {
+                cellIcon = rowCellIcons.at(c);
+            }
+            else if (c == 0) {
+                cellIcon = fallbackRowIcon;
+            }
+            if (!cellIcon.isEmpty()) {
+                cellHtml.prepend(LC_HelpHtmlRenderer::renderInlineIcon(cellIcon, inlineIconPx));
             }
             row.m_cellsHtml.append(cellHtml);
         }
-
         if (!row.m_cellsHtml.isEmpty()) {
             row.m_stackedTitleHtml = QStringLiteral("<strong>%1</strong>").arg(row.m_cellsHtml.at(0));
             QStringList extraMeta;

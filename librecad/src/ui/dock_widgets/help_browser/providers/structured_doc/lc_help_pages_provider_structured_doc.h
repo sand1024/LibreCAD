@@ -85,12 +85,20 @@ public:
                                      const LC_HelpBrowserWidgetOptions& docsOptions, const LC_HelpHtmlOptions& htmlOptions,
                                      const LC_HelpNavLinks& navLinks) const override;
 
+    bool collectPageAnchorIds(const QString& pageId, QSet<QString>& outAnchorIds) const override;
+    bool collectPageLinkReferences(const QString& pageId, QList<LC_HelpLinkReference>& outReferences) const override;
+
     static QString groupPageId(const QString& groupId);
     static QString topicPageId(const QString& docId);
 
 private:
+    void appendCommonPrimaryKeywords(const QString& title, const QString& id,
+                                    const QStringList& primaryKeywords, QStringList& outKeywords) const;
+    void appendSectionSearchKeywords(const QList<LC_StructuredDocSection>& sections,
+                                     bool fullContent, QStringList& outKeywords) const;
     QStringList buildPrimaryKeywords(const LC_StructuredDocDescriptor& descriptor) const;
     QStringList buildSearchKeywords(const LC_StructuredDocDescriptor& descriptor, bool fullContent) const;
+    QStringList buildGroupPrimaryKeywords(const LC_StructuredDocGroup& group) const;
     QStringList buildGroupSearchKeywords(const LC_StructuredDocGroup& group, bool fullContent) const;
 
     PrimaryHighlightRules buildHighlightRules(const LC_StructuredDocDescriptor& descriptor) const;

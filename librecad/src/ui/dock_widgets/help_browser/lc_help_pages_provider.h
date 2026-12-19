@@ -24,10 +24,12 @@
 #define LC_DOCS_PROVIDER_H
 
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QUrl>
 
 #include "lc_help_html_renderer.h"
+#include "lc_msg_text.h"
 
 class QTextBlock;
 class QTextCursor;
@@ -58,6 +60,43 @@ struct LC_HelpHomePageSection {
     int m_sortWeight{100};
     QList<LC_HelpHomePageItem> m_items;
 };
+
+/*
+ * One cross-reference found in the content of a page, collected before the page is shown so
+ * finalizePages() can report the ones that lead nowhere.
+ *
+ * The kind and the two ids are exactly what the renderer turns into an href, and therefore what
+ * the browser follows when the link is clicked, so the validator never has to read anything back
+ * out of the rendered HTML.
+ */
+struct LC_HelpLinkReference {
+    LC_StringLinkKind m_kind{LC_StringLinkKind::None};
+    QString m_targetId;      // page, action or group id as written; empty for Anchor links
+    QString m_targetAnchor;  // anchor inside the target page, may be empty
+    QString m_context;       // where in the source page the link sits, for the log line only
+};
+
+/*
+ * Appends one reference per link placeholder in \a text. Free rather than a member of a provider,
+ * so every provider that walks page content reads the links the same way: through the
+ * placeholders, after the parser has already turned every link syntax into one. \a context names
+ * the field or section the text belongs to and is carried into the log line unchanged.
+ */
+inline void lcCollectHelpLinkReferences(const LC_CompoundString& text,
+                                        const QString& context,
+                                        QList<LC_HelpLinkReference>& outReferences) {
+    for (const LC_CompoundStringPlaceholder& placeholder : text.placeholders()) {
+        if (!placeholder.isLink()) {
+            continue;
+        }
+        LC_HelpLinkReference reference;
+        reference.m_kind = placeholder.linkKind;
+        reference.m_targetId = placeholder.targetId;
+        reference.m_targetAnchor = placeholder.targetAnchor;
+        reference.m_context = context;
+        outReferences.append(reference);
+    }
+}
 
 class LC_HelpPagesProvider {
     Q_DECLARE_TR_FUNCTIONS(LC_HelpPagesProvider)
@@ -122,6 +161,25 @@ public:
 
     virtual QList<LC_HelpHomePageSection> homeSections() const {
         return {};
+    }
+
+    /*
+     * The anchor names the page with \a pageId renders, as the "<a name=...>" the browser scrolls
+     * to. Returning false means "this provider does not know this page", and the link validator
+     * then stays silent about anchors pointing into it instead of guessing.
+     */
+    virtual bool collectPageAnchorIds([[maybe_unused]] const QString& pageId,
+                                      [[maybe_unused]] QSet<QString>& outAnchorIds) const {
+        return false;
+    }
+
+    /*
+     * Every internal link the page with \a pageId carries, in document order. Report-only: the
+     * widget logs the ones whose target page or anchor does not exist and changes nothing.
+     */
+    virtual bool collectPageLinkReferences([[maybe_unused]] const QString& pageId,
+                                           [[maybe_unused]] QList<LC_HelpLinkReference>& outReferences) const {
+        return false;
     }
 
     virtual QString renderHtmlExportPageBody([[maybe_unused]] const QString& pageId, [[maybe_unused]] const QString& parentPageId,

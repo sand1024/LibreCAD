@@ -85,7 +85,8 @@ private:
     QList<LC_HelpPdfChunk> buildMultiProviderPdfChunks(const LC_HelpExportOptions& pdfOptions, const QString& versionText,
                                                        const QString& dateText, const QHash<QString, int>& anchorPages, bool isMeasurePass,
                                                        int maxImageWidthPx, LC_HelpRenderMode renderMode = LC_HelpRenderMode::Pdf,
-                                                       const ProgressCallback& progressCallback = nullptr) const;
+                                                       const ProgressCallback& progressCallback = nullptr,
+                                                       QList<LC_HelpPdfTocEntry>* outTocEntries = nullptr) const;
 
     std::unique_ptr<LC_ProgressDialog> createProgressDialog(const QString& dlgName, const QString& initialLabel, int maximum) const;
     static bool updateProgress(LC_ProgressDialog* progress, int value, const QString& label);
@@ -94,6 +95,9 @@ private:
 
     QString buildExportPageFilename(const QString& pageId, const QString& entryPageId, QSet<QString>& usedFilenames) const;
     void collectExportPageIds(const QString& pageId, QStringList& outIds) const;
+
+    QString buildScopedTitle(const LC_HelpExportOptions& options) const;
+    QString resolveSingleHtmlTitle(const LC_HelpExportOptions& options) const;
 
     bool exportSingleHtmlManual(const LC_HelpExportOptions& options, const QString& versionText, const QString& dateText);
     bool exportMultiPageHtmlManual(const LC_HelpExportOptions& options, const QString& versionText, const QString& dateText);

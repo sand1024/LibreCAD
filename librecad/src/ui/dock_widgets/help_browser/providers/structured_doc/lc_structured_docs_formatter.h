@@ -28,7 +28,9 @@
 #include <QList>
 #include <QPalette>
 #include <QString>
+#include <QStringList>
 
+#include "lc_help_browser_widget_options.h"
 #include "lc_help_html_renderer.h"
 #include "lc_structured_doc_descriptor.h"
 
@@ -55,6 +57,21 @@ class LC_StructuredDocsFormatter {
     Q_DECLARE_TR_FUNCTIONS(LC_StructuredDocsFormatter)
 public:
     static QString sectionAnchorId(const QString& docId, const QString& sectionId);
+    /*
+     * The anchors the topic page of \a descriptor renders: its page anchor, then one anchor per
+     * section that shows a heading. The conditions are the ones renderTopicDocument() applies, and
+     * are kept beside it so that a change there cannot silently leave the link validator behind.
+     */
+    static QStringList topicAnchorIds(const LC_StructuredDocDescriptor& descriptor);
+    /*
+     * The anchors the guide group page renders. The child lists depend on which of the three
+     * lists are non-empty and on whether the author's "topics" section already carries them, so
+     * the caller passes the same lists it passes to renderGroupDocument().
+     */
+    static QStringList groupAnchorIds(const LC_StructuredDocGroup& group,
+                                      const QList<const LC_StructuredDocGroup*>& childGroups,
+                                      const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                      const QList<LC_StructuredDocChildLink>& externalChildren);
     static QString blockToPlainText(const LC_StructuredDocBlock& block);
 
     static QString renderDocument(const LC_StructuredDocDescriptor& descriptor,
@@ -73,7 +90,7 @@ public:
                                       const LC_HelpNavLinks& navLinks = LC_HelpNavLinks{},
                                       const QString& pdfBackLinksHtml = QString());
 
-    static QString renderGroupDocument(const LC_StructuredDocGroup& group,
+ static QString renderGroupDocument(const LC_StructuredDocGroup& group,
                                        const QList<const LC_StructuredDocGroup*>& childGroups,
                                        const QList<const LC_StructuredDocDescriptor*>& childDocs,
                                        const QPalette& palette,
@@ -81,7 +98,8 @@ public:
                                        const QString& upHref = QString(),
                                        const QString& upTargetTitle = QString(),
                                        const LC_HelpNavLinks& navLinks = LC_HelpNavLinks{},
-                                       const QList<LC_StructuredDocChildLink>& externalChildren = {});
+                                       const QList<LC_StructuredDocChildLink>& externalChildren = {},
+                                       const LC_HelpBrowserWidgetOptions& docsOptions = LC_HelpBrowserWidgetOptions{});
 
     static QString renderGroupBodyFragment(const LC_StructuredDocGroup& group,
                                            const QList<const LC_StructuredDocGroup*>& childGroups,
@@ -91,9 +109,21 @@ public:
                                            const QString& upTargetTitle = QString(),
                                            const LC_HelpNavLinks& navLinks = LC_HelpNavLinks{},
                                            const QString& pdfBackLinksHtml = QString(),
-                                           const QList<LC_StructuredDocChildLink>& externalChildren = {});
+                                           const QList<LC_StructuredDocChildLink>& externalChildren = {},
+                                           const LC_HelpBrowserWidgetOptions& docsOptions = LC_HelpBrowserWidgetOptions{});
 
 private:
+    static QString renderGroupChildLists(const LC_StructuredDocGroup& group,
+                                         const QList<const LC_StructuredDocGroup*>& childGroups,
+                                         const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                         const QList<LC_StructuredDocChildLink>& externalChildren,
+                                         const LC_HelpHtmlOptions& htmlOptions,
+                                         bool insideTopicsSection);
+    static QList<LC_HelpTocEntry> buildGroupTocEntries(const LC_StructuredDocGroup& group,
+                                                       const QList<const LC_StructuredDocGroup*>& childGroups,
+                                                       const QList<const LC_StructuredDocDescriptor*>& childDocs,
+                                                       const QList<LC_StructuredDocChildLink>& externalChildren,
+                                                       bool hasTopicsPlaceholder);
     static QString renderBlock(const LC_StructuredDocBlock& block,
                                const LC_HelpHtmlOptions& htmlOptions);
     static QString renderTableBlock(const LC_StructuredDocBlock& block,
