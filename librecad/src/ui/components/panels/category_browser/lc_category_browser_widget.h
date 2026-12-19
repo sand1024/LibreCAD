@@ -46,6 +46,7 @@
 class QLineEdit;
 class LC_SettingsGroupBase;
 class QBoxLayout;
+class QPoint;
 
 namespace Ui {
     class LC_CategoryBrowserWidget;
@@ -149,6 +150,7 @@ private slots:
     void setEmbeddedPreviewVisible(bool visible);
     void onNavigateBack();
     void onNavigateForward();
+    void onCategoriesTreeContextMenuRequested(const QPoint& pos);
 
 private:
     QModelIndex findFirstVisibleIndex(const QModelIndex& parent = QModelIndex()) const;
@@ -157,6 +159,11 @@ private:
     void sortItemsByWeight(std::vector<QStandardItem*>& items) const;
     void sortChildrenByWeight(QStandardItem* parentItem) const;
 
+    void expandAllCategoryItems();
+    void collapseAllCategoryItems();
+    void expandCategoryItemRecursively(const QModelIndex& index);
+    void collapseCategoryItemRecursively(const QModelIndex& index);
+
     void switchPageContent(LC_CategoryPageInterface* page, const QModelIndex& index);
     void mountContainerWidget(QWidget* container, QWidget* targetWidget, bool updateVisibility);
     void updateTopBarSection(LC_CategoryPageInterface* page, LC_CategoryScopeInterface* scope);
@@ -164,8 +171,7 @@ private:
     void updateBottomSection(LC_CategoryPageInterface* page, LC_CategoryScopeInterface* scope, QWidget*& outTargetBottom);
     void updatePreviewSection(LC_CategoryPageInterface* page, LC_CategoryPageInterface* previousPage, QWidget* targetBottom);
     void recordNavigationHistory(const QString& pageId);
-
-    void updateBreadcrumbs(const QModelIndex& index) const;
+    void updateBreadcrumbs(const QModelIndex& index);
     void highlightPageContent(LC_CategoryPageInterface* page, const QString& filterText) const;
     void updateHistoryButtons() const;
     void navigateToHistoryIndex(int index);

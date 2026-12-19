@@ -34,8 +34,10 @@
 #include <algorithm>
 #include <QElapsedTimer>
 
+#include "lc_breadcrumb_bar.h"
 #include "lc_preview_visibility_controller.h"
 #include "lc_setting.h"
+#include "qc_applicationwindow.h"
 #include "rs_debug.h"
 #include "ui_lc_category_browser_widget.h"
 
@@ -92,7 +94,37 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
     m_findShortcut = new QShortcut(QKeySequence(QKeySequence::Find), this);
     m_findShortcut->setContext(Qt::WidgetWithChildrenShortcut);
 
-    ui->leSearch->setClearButtonEnabled(true);
+    /*
+     fixme  - remove, but not now - let is stay for a while
+
+     debug code, let it be there for now for some time, useful to track clash in shortcuts
+
+    connect(m_findShortcut, &QShortcut::activatedAmbiguously, this, []() {
+        LC_ERR << "=== Ambiguous QKeySequence::Find detected! ===";
+     const QKeySequence targetSeq(QKeySequence::Find);
+
+     // 1. Check all QShortcut instances in the window
+     for (QShortcut* sc : QC_ApplicationWindow::getAppWindow()->findChildren<QShortcut*>()) {
+         if (sc->key() == targetSeq) {
+             LC_ERR << "Conflicting QShortcut:" << sc
+                        << "ObjectName:" << sc->objectName()
+                        << "Context:" << sc->context()
+                        << "Parent:" << sc->parent();
+         }
+     }
+
+     // 2. Check all QAction instances in the window (menus, toolbars, widgets)
+     for (QAction* act : QC_ApplicationWindow::getAppWindow()->findChildren<QAction*>()) {
+         if (act->shortcuts().contains(targetSeq)) {
+             LC_ERR << "Conflicting QAction:" << act
+                        << "ObjectName:" << act->objectName()
+                        << "Text:" << act->text()
+                        << "Context:" << act->shortcutContext()
+                        << "Parent:" << act->parent();
+         }
+     }
+    });
+    */
 
     connect(m_findShortcut, &QShortcut::activated, this, [this]() {
          ui->leSearch->setFocus(Qt::ShortcutFocusReason);
@@ -111,9 +143,18 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
             emit categoryClicked(index.data(Qt::UserRole).toString());
         }
     });
+
+    connect(ui->tvCategoriesTree, &QTreeView::customContextMenuRequested,
+            this, &LC_CategoryBrowserWidget::onCategoriesTreeContextMenuRequested);
+
     connect(ui->tvCategoriesTree->selectionModel(), &QItemSelectionModel::currentChanged,
             this, &LC_CategoryBrowserWidget::onCategorySelected);
 
+
+    connect(ui->wBreadcrumbs, &LC_BreadcrumbBar::breadcrumbClicked, this, [this](const QString& pageId) {
+        emit categoryClicked(pageId);
+        selectPage(pageId);
+    });
 
     connect(ui->btnBack, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateBack);
     connect(ui->btnForward, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateForward);
@@ -131,13 +172,11 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
         }
     });
 
+     connect(ui->tbCollapseAllCategories, &QToolButton::clicked,
+        this, &LC_CategoryBrowserWidget::collapseAllCategoryItems);
+    connect(ui->tbCategoriesExpandAllCategories, &QToolButton::clicked,
+            this, &LC_CategoryBrowserWidget::expandAllCategoryItems);
 
-    connect(ui->tbCollapseAllCategories, &QToolButton::clicked, this, [this](bool) {
-        ui->tvCategoriesTree->collapseAll();
-    });
-    connect(ui->tbCategoriesExpandAllCategories, &QToolButton::clicked, this, [this](bool) {
-        ui->tvCategoriesTree->expandAll();
-    });
 
     setSupportsCollapseExpandCategories(true);
 }
@@ -148,6 +187,9 @@ void LC_CategoryBrowserWidget::setSupportsCollapseExpandCategories(bool supports
     m_supportsCollapseExpandCategories = supports;
     ui->tbCategoriesExpandAllCategories->setVisible(supports);
     ui->tbCollapseAllCategories->setVisible(supports);
+    if (ui->tvCategoriesTree != nullptr) {
+        ui->tvCategoriesTree->setContextMenuPolicy(supports ? Qt::CustomContextMenu : Qt::NoContextMenu);
+    }
 }
 
 void LC_CategoryBrowserWidget::setReadOnly(bool readOnly) {
@@ -277,6 +319,7 @@ QList<QPair<QString, QString>> LC_CategoryBrowserWidget::gatherChildLinks(const 
 
 LC_CategoryPageInterface* LC_CategoryBrowserWidget::pageById(const QString& pageId) const {
     const auto it = m_pageMapByPageId.find(pageId);
+
     if (it != m_pageMapByPageId.end()) {
         return it->second;
     }
@@ -1084,15 +1127,21 @@ void LC_CategoryBrowserWidget::updateGatingState() {
 #endif
 }
 
-void LC_CategoryBrowserWidget::updateBreadcrumbs(const QModelIndex& index) const {
-    QStringList segments;
+void LC_CategoryBrowserWidget::updateBreadcrumbs(const QModelIndex& index) {
+    QList<LC_BreadcrumbBar::BreadcrumbItem> items;
     QModelIndex current = index;
 
     while (current.isValid()) {
-        segments.prepend(current.data(Qt::DisplayRole).toString());
+        LC_BreadcrumbBar::BreadcrumbItem item;
+        item.pageId = current.data(Qt::UserRole).toString();
+        item.displayName = current.data(Qt::DisplayRole).toString();
+        items.prepend(item);
         current = current.parent();
     }
-    ui->lblBreadcrumbs->setText(segments.join(" > "));
+
+    if (ui->wBreadcrumbs != nullptr) {
+        ui->wBreadcrumbs->setBreadcrumbs(items);
+    }
 }
 
 void LC_CategoryBrowserWidget::highlightPageContent(LC_CategoryPageInterface* page, const QString& filterText) const {
@@ -1453,4 +1502,80 @@ QStringList LC_CategoryBrowserWidget::childPageIds(const QString& parentPageId) 
         }
     }
     return result;
+}
+
+void LC_CategoryBrowserWidget::onCategoriesTreeContextMenuRequested(const QPoint& pos) {
+    if (!m_supportsCollapseExpandCategories || ui->tvCategoriesTree == nullptr) {
+        return;
+    }
+
+    QMenu menu(this);
+    const QIcon expandIcon = ui->tbCategoriesExpandAllCategories->icon();
+    const QIcon collapseIcon = ui->tbCollapseAllCategories->icon();
+
+    const QModelIndex index = ui->tvCategoriesTree->indexAt(pos);
+    const bool hasChildren = index.isValid() && m_filterModel != nullptr && m_filterModel->rowCount(index) > 0;
+    if (hasChildren) {
+        const QPersistentModelIndex persistentIndex(index);
+
+        QAction* expandChildrenAction = menu.addAction(expandIcon, tr("Expand Children"));
+        connect(expandChildrenAction, &QAction::triggered, this, [this, persistentIndex]() {
+            if (persistentIndex.isValid()) {
+                expandCategoryItemRecursively(persistentIndex);
+            }
+        });
+
+        QAction* collapseAction = menu.addAction(collapseIcon, tr("Collapse"));
+        connect(collapseAction, &QAction::triggered, this, [this, persistentIndex]() {
+            if (persistentIndex.isValid()) {
+                collapseCategoryItemRecursively(persistentIndex);
+            }
+        });
+
+        menu.addSeparator();
+    }
+
+    QAction* expandAllAction = menu.addAction(expandIcon, tr("Expand All"));
+    connect(expandAllAction, &QAction::triggered, this, &LC_CategoryBrowserWidget::expandAllCategoryItems);
+
+    QAction* collapseAllAction = menu.addAction(collapseIcon, tr("Collapse All"));
+    connect(collapseAllAction, &QAction::triggered, this, &LC_CategoryBrowserWidget::collapseAllCategoryItems);
+
+    QWidget* viewport = ui->tvCategoriesTree->viewport();
+    const QPoint globalPos = (viewport != nullptr) ? viewport->mapToGlobal(pos) : ui->tvCategoriesTree->mapToGlobal(pos);
+    menu.exec(globalPos);
+}
+
+void LC_CategoryBrowserWidget::expandAllCategoryItems() {
+    if (ui->tvCategoriesTree != nullptr) {
+        ui->tvCategoriesTree->expandAll();
+    }
+}
+
+void LC_CategoryBrowserWidget::collapseAllCategoryItems() {
+    if (ui->tvCategoriesTree != nullptr) {
+        ui->tvCategoriesTree->collapseAll();
+    }
+}
+
+void LC_CategoryBrowserWidget::expandCategoryItemRecursively(const QModelIndex& index) {
+    if (!index.isValid() || ui->tvCategoriesTree == nullptr) {
+        return;
+    }
+    ui->tvCategoriesTree->expandRecursively(index);
+}
+
+void LC_CategoryBrowserWidget::collapseCategoryItemRecursively(const QModelIndex& index) {
+    if (!index.isValid() || m_filterModel == nullptr || ui->tvCategoriesTree == nullptr) {
+        return;
+    }
+
+    const int rowCount = m_filterModel->rowCount(index);
+    for (int r = 0; r < rowCount; ++r) {
+        const QModelIndex childIndex = m_filterModel->index(r, 0, index);
+        if (childIndex.isValid()) {
+            collapseCategoryItemRecursively(childIndex);
+        }
+    }
+    ui->tvCategoriesTree->collapse(index);
 }

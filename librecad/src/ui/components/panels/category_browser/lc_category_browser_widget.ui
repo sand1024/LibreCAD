@@ -166,19 +166,21 @@ Collapses all items in the categories tree</string>
          <property name="bottomMargin">
           <number>0</number>
          </property>
-         <item>
-          <widget class="QLabel" name="lblBreadcrumbs">
-           <property name="toolTip">
-            <string>Current category path</string>
-           </property>
-           <property name="styleSheet">
-            <string notr="true">font-weight: bold; color: #555555;</string>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-          </widget>
-         </item>
+
+             <item>
+                 <widget class="LC_BreadcrumbBar" name="wBreadcrumbs">
+                     <property name="sizePolicy">
+                         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+                             <horstretch>1</horstretch>
+                             <verstretch>0</verstretch>
+                         </sizepolicy>
+                     </property>
+                     <property name="toolTip">
+                         <string>Current category path</string>
+                     </property>
+                 </widget>
+             </item>
+
          <item>
           <widget class="QToolButton" name="btnBack">
            <property name="enabled">
@@ -371,6 +373,11 @@ Navigates forward in the list of previously visited pages</string>
    <header>lc_settings_banner_widget.h</header>
    <container>1</container>
   </customwidget>
+     <customwidget>
+         <class>LC_BreadcrumbBar</class>
+         <extends>QToolBar</extends>
+         <header>lc_breadcrumb_bar.h</header>
+     </customwidget>
  </customwidgets>
  <resources>
   <include location="../../../../../res/icons/icons.qrc"/>
