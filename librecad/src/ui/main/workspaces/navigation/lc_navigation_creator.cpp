@@ -31,6 +31,7 @@
 #include <QVBoxLayout>
 #include <qwidgetaction.h>
 
+#include "lc_accelerator_manager.h"
 #include "lc_action_group_manager.h"
 #include "lc_cad_tool_matrix_dock_widget.h"
 #include "lc_default_navigation_layout_builder.h"
@@ -261,7 +262,7 @@ void LC_NavigationControlsCreator::applyMenuBar(const NavigationLayoutConfig& co
             populateMenuRecursive(topMenu, node.children, allowTearOff);
         }
     }
-
+    LC_AcceleratorManager::manage(menuBar);
     menuBar->setVisible(o_MainMenuVisible);
 }
 
@@ -455,7 +456,7 @@ void LC_NavigationControlsCreator::populateToolbar(QToolBar* tb, const ToolbarDe
 
     if (m_showToolbarTooltips) {
         const QString toolbarTitle = (m_actionGroupManager != nullptr) ? m_actionGroupManager->displayName(tbDef.name, true) : tbDef.name;
-        tb->setToolTip(tr("Toolbar  \n\n%1").arg(toolbarTitle));
+        tb->setToolTip(tr("Toolbar\n\n%1").arg(toolbarTitle));
     }
 
     if (!tbDef.icon.isEmpty()) {
@@ -609,7 +610,7 @@ QMenu* LC_NavigationControlsCreator::createMainWindowPopupMenu() const {
 
     return menu;
 }
-
+// fixme - sand - check for duplciation with LC_AppWindowToolBarManager::updateToolbarsTooltips
 void LC_NavigationControlsCreator::updateToolbarsTooltips(const bool showTooltips) {
     if (m_appWindow == nullptr) {
         return;
@@ -622,7 +623,7 @@ void LC_NavigationControlsCreator::updateToolbarsTooltips(const bool showTooltip
         }
 
         if (showTooltips) {
-            tb->setToolTip(QObject::tr("Toolbar  \n\n%1").arg(tb->windowTitle()));
+            tb->setToolTip(QObject::tr("Toolbar\n\n%1").arg(tb->windowTitle()));
         }
         else {
             tb->setToolTip(QString());
