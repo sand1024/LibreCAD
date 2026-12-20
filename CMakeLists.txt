@@ -44,6 +44,8 @@ add_compile_definitions (LC_VERSION=2.2.2.6-alpha)
 add_compile_definitions (LC_PRERELEASE=true)
 add_compile_definitions (QT_USE_QSTRINGBUILDER)
 
+add_compile_definitions(MD4C_USE_UTF8)
+
 option (NO_TIMESTAMP "Omit build date from the binary (reproducible builds)" OFF)
 if (NO_TIMESTAMP)
 	add_compile_definitions(NO_TIMESTAMP)
@@ -65,8 +67,8 @@ find_package (Qt6 COMPONENTS Gui Core Widgets PrintSupport Svg Network REQUIRED)
 find_package (Qt6 REQUIRED COMPONENTS LinguistTools)
 
 # --- macOS: drop the removed AGL.framework from Qt's link interface ---------
-# AGL.framework was removed from macOS SDKs (macOS 26 / Tahoe).  Qt ≤ 6.8.3
-# and ≤ 6.9.1 still reference it via FindWrapOpenGL.cmake, which does:
+# AGL.framework was removed from macOS SDKs (macOS 26 / Tahoe).  Qt â‰¤ 6.8.3
+# and â‰¤ 6.9.1 still reference it via FindWrapOpenGL.cmake, which does:
 #   target_link_libraries(WrapOpenGL::WrapOpenGL INTERFACE "-framework AGL")
 # putting "-framework AGL" into INTERFACE_LINK_LIBRARIES of WrapOpenGL::WrapOpenGL,
 # which is transitively linked by Qt6::Gui, Qt6::Widgets, etc.
@@ -86,7 +88,7 @@ if(APPLE)
 
         # AGL lives in INTERFACE_LINK_LIBRARIES (set by target_link_libraries
         # on the INTERFACE IMPORTED target WrapOpenGL::WrapOpenGL).
-        # Use list(FILTER) to exclude any item containing "AGL" — this catches
+        # Use list(FILTER) to exclude any item containing "AGL" â€” this catches
         # "-framework AGL", bare "AGL", and $<LINK_LIBRARY:framework,AGL>.
         get_target_property(_libs "${_tgt}" INTERFACE_LINK_LIBRARIES)
         if(_libs)
@@ -166,6 +168,7 @@ set (SHARED_INCLUDES
      libraries/libdxfrw/src/intern
      libraries/muparser/include
      libraries/shapelib/src
+     libraries/md4c/src
      librecad/res/arrows
      librecad/res/controls
      librecad/res/dxf
@@ -173,51 +176,97 @@ set (SHARED_INCLUDES
      librecad/res/icons
      librecad/res/images
      librecad/src/actions
+     librecad/src/actions/application/meta
      librecad/src/actions/dock_widgets
+     librecad/src/actions/dock_widgets/meta
      librecad/src/actions/dock_widgets/block
+     librecad/src/actions/dock_widgets/block/meta
      librecad/src/actions/dock_widgets/cad
+     librecad/src/actions/dock_widgets/cad/meta
      librecad/src/actions/dock_widgets/entity_info
+     librecad/src/actions/dock_widgets/entity_info/meta
+     librecad/src/actions/dock_widgets/help_browser
+     librecad/src/actions/dock_widgets/help_browser/meta
      librecad/src/actions/dock_widgets/layer
+     librecad/src/actions/dock_widgets/layer/meta
      librecad/src/actions/dock_widgets/library
+     librecad/src/actions/dock_widgets/library/meta
      librecad/src/actions/dock_widgets/ucs_list
+     librecad/src/actions/dock_widgets/ucs_list/meta
      librecad/src/actions/dock_widgets/workspaces
+     librecad/src/actions/dock_widgets/workspaces/meta
      librecad/src/actions/drawing
      librecad/src/actions/drawing/draw
      librecad/src/actions/drawing/draw/arc
+     librecad/src/actions/drawing/draw/arc/meta
      librecad/src/actions/drawing/draw/circle
+     librecad/src/actions/drawing/draw/circle/meta
      librecad/src/actions/drawing/draw/curve
+     librecad/src/actions/drawing/draw/curve/meta
      librecad/src/actions/drawing/draw/dimensions
+     librecad/src/actions/drawing/draw/dimensions/meta
      librecad/src/actions/drawing/draw/ellipse
+     librecad/src/actions/drawing/draw/ellipse/meta
      librecad/src/actions/drawing/draw/hatch
+     librecad/src/actions/drawing/draw/hatch/meta
      librecad/src/actions/drawing/draw/image
+     librecad/src/actions/drawing/draw/image/meta
      librecad/src/actions/drawing/draw/line
+     librecad/src/actions/drawing/draw/line/meta
      librecad/src/actions/drawing/draw/line/misc
+     librecad/src/actions/drawing/draw/line/misc/meta
      librecad/src/actions/drawing/draw/line/shapes
+     librecad/src/actions/drawing/draw/line/shapes/meta
      librecad/src/actions/drawing/draw/line/shapes/polygon
+     librecad/src/actions/drawing/draw/line/shapes/polygon/meta
      librecad/src/actions/drawing/draw/line/shapes/rect
+     librecad/src/actions/drawing/draw/line/shapes/rect/meta
      librecad/src/actions/drawing/draw/misc
+     librecad/src/actions/drawing/draw/misc/meta
      librecad/src/actions/drawing/draw/point
+     librecad/src/actions/drawing/draw/point/meta
      librecad/src/actions/drawing/draw/polygon
+     librecad/src/actions/drawing/draw/polygon/meta
      librecad/src/actions/drawing/draw/polyline
+     librecad/src/actions/drawing/draw/polyline/meta
      librecad/src/actions/drawing/draw/rect
+     librecad/src/actions/drawing/draw/rect/meta
      librecad/src/actions/drawing/draw/spline
+     librecad/src/actions/drawing/draw/spline/meta
      librecad/src/actions/drawing/draw/text
+     librecad/src/actions/drawing/draw/text/meta
      librecad/src/actions/drawing/edit
+     librecad/src/actions/drawing/edit/meta
      librecad/src/actions/drawing/info
+     librecad/src/actions/drawing/info/meta
+     librecad/src/actions/drawing/meta
      librecad/src/actions/drawing/modify
+     librecad/src/actions/drawing/modify/meta
      librecad/src/actions/drawing/pen
+     librecad/src/actions/drawing/pen/meta
      librecad/src/actions/drawing/pick
+     librecad/src/actions/drawing/pick/meta
      librecad/src/actions/drawing/rel_zero
+     librecad/src/actions/drawing/rel_zero/meta
      librecad/src/actions/drawing/selection
+     librecad/src/actions/drawing/selection/meta
      librecad/src/actions/drawing/snap
+     librecad/src/actions/drawing/snap/meta
      librecad/src/actions/drawing/zoom
+     librecad/src/actions/drawing/zoom/meta
      librecad/src/actions/file
+     librecad/src/actions/file/meta
      librecad/src/actions/options
+     librecad/src/actions/options/meta
      librecad/src/actions/print_preview
+     librecad/src/actions/print_preview/meta
      librecad/src/cmd
+     librecad/src/help_data
+     librecad/src/help_data/structured_doc
      librecad/src/lib/actions
      librecad/src/lib/actions/visual_snap
      librecad/src/lib/actions/options
+     librecad/src/lib/actions/meta
      librecad/src/lib/creation
      librecad/src/lib/debug
      librecad/src/lib/engine
@@ -266,6 +315,7 @@ set (SHARED_INCLUDES
      librecad/src/lib/math
      librecad/src/lib/modification
      librecad/src/lib/printing
+     librecad/src/lib/printing/html
      librecad/src/lib/properties
      librecad/src/lib/presets
      librecad/src/lib/scripting
@@ -310,9 +360,12 @@ set (SHARED_INCLUDES
      librecad/src/ui/components/comboboxes
      librecad/src/ui/components/containers
      librecad/src/ui/components/creators
+     librecad/src/ui/components/dialogs
      librecad/src/ui/components/edits
      librecad/src/ui/components/layouts
      librecad/src/ui/components/pen
+     librecad/src/ui/components/panels
+     librecad/src/ui/components/panels/category_browser
      librecad/src/ui/components/relative_position_assistant
      librecad/src/ui/components/status_bar
      librecad/src/ui/components/treeviews
@@ -372,6 +425,16 @@ set (SHARED_INCLUDES
      librecad/src/ui/dock_widgets/block_widget
      librecad/src/ui/dock_widgets/cad
      librecad/src/ui/dock_widgets/command_line
+     librecad/src/ui/dock_widgets/help_browser
+     librecad/src/ui/dock_widgets/help_browser/exporter
+     librecad/src/ui/dock_widgets/help_browser/html
+     librecad/src/ui/dock_widgets/help_browser/providers
+     librecad/src/ui/dock_widgets/help_browser/providers/actions
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc
+     librecad/src/ui/dock_widgets/help_browser/providers/builtin_shortcuts
+     librecad/src/ui/dock_widgets/help_browser/exporter
+     librecad/src/ui/dock_widgets/help_browser/data/dock_widgets
+     librecad/src/ui/dock_widgets/help_browser/data/dock_widgets/pages
      librecad/src/ui/dock_widgets/entity_info
      librecad/src/ui/dock_widgets/layer_widget
      librecad/src/ui/dock_widgets/layers_tree
@@ -438,6 +501,7 @@ set (LIBRECAD_RES
      librecad/res/controls/controls.qrc
      librecad/res/dxf/dxf.qrc
      librecad/res/gdt/gdt.qrc
+     librecad/res/help_data/help_data.qrc
      librecad/res/icons/icons.qrc
      librecad/res/images/images.qrc
      licenses/licenses.qrc
@@ -469,6 +533,10 @@ set (SHARED_SOURCES
      libraries/shapelib/src/shapefil_private.h
      libraries/shapelib/src/shpopen.cpp
      ${LIBDXFRW_ALL_FILES}
+     libraries/md4c/src/md4c.h
+     libraries/md4c/src/md4c.c
+     libraries/md4c/src/entity.h
+     libraries/md4c/src/entity.c
      librecad/src/actions/dock_widgets/block/rs_actionblocksadd.cpp
      librecad/src/actions/dock_widgets/block/rs_actionblocksadd.h
      librecad/src/actions/dock_widgets/block/rs_actionblocksattributes.cpp
@@ -1546,6 +1614,8 @@ set (SHARED_SOURCES
      librecad/src/ui/components/containers/lc_snapoptionswidgetsholder.h
      librecad/src/ui/components/creators/actionlist.cpp
      librecad/src/ui/components/creators/actionlist.h
+     librecad/src/ui/components/dialogs/lc_progress_dialog.h
+     librecad/src/ui/components/dialogs/lc_progress_dialog.cpp
      librecad/src/ui/main/workspaces/navigation/lc_navigation_creator.cpp
      librecad/src/ui/main/workspaces/navigation/lc_navigation_creator.h
      librecad/src/ui/main/workspaces/navigation/menus/lc_menu_activator.cpp
@@ -2055,6 +2125,10 @@ set (SHARED_SOURCES
      librecad/src/ui/main/fontviewer/lc_fontfileviewer.h
      librecad/src/ui/main/init/lc_action_factory.cpp
      librecad/src/ui/main/init/lc_action_factory.h
+     librecad/src/ui/main/init/lc_action_descriptor_registry.cpp
+     librecad/src/ui/main/init/lc_action_descriptor_registry.h
+     librecad/src/ui/main/init/lc_action_group_descriptors.cpp
+     librecad/src/ui/main/init/lc_action_group_descriptors.h
      librecad/src/ui/main/init/lc_application_window_initializer.cpp
      librecad/src/ui/main/init/lc_application_window_initializer.h
 
@@ -2383,8 +2457,6 @@ set (SHARED_SOURCES
      librecad/src/ui/styling/proxy_style/events/lc_event_filter_win_resize_native_event.h
      librecad/src/ui/dialogs/settings/support/lc_settings_dialog.cpp
      librecad/src/ui/dialogs/settings/support/lc_settings_dialog.h
-     librecad/src/ui/dialogs/settings/support/lc_settings_filter_model.cpp
-     librecad/src/ui/dialogs/settings/support/lc_settings_filter_model.h
      librecad/src/ui/dialogs/settings/support/lc_settings_page_base.cpp
      librecad/src/ui/dialogs/settings/support/lc_settings_page_base.h
      librecad/src/ui/dialogs/settings/support/lc_settings_page_interface.h
@@ -2664,6 +2736,8 @@ set (SHARED_SOURCES
      librecad/src/ui/dialogs/settings/options_customization/support/cheatsheet/lc_cheatsheet_generator.h
      librecad/src/cmd/lc_action_command_updater.cpp
      librecad/src/cmd/lc_action_command_updater.h
+     librecad/src/cmd/lc_action_invocation_resolver.cpp
+     librecad/src/cmd/lc_action_invocation_resolver.h
      librecad/src/ui/actions/lc_action_tooltip_builder.cpp
      librecad/src/ui/actions/lc_action_tooltip_builder.h
      librecad/src/lib/presets/lc_preset_repository.h
@@ -2701,7 +2775,7 @@ set (SHARED_SOURCES
      librecad/src/ui/main/support/lc_app_window_tool_bar_manager.h
      librecad/src/ui/main/init/lc_dock_names.h
      librecad/src/ui/main/init/lc_toolbar_names.h
-     "librecad/src/ui/main/init/lc_group_names.h"
+     librecad/src/ui/main/init/lc_group_names.h
      librecad/src/ui/dialogs/settings/options_customization/support/lc_command_trigger_validator.cpp
      librecad/src/ui/dialogs/settings/options_customization/support/lc_command_trigger_validator.h
      librecad/src/ui/dialogs/settings/options_drafting/support/lc_drafting_preview_bottom_bar.cpp
@@ -2756,6 +2830,283 @@ set (SHARED_SOURCES
      librecad/src/lib/gui/render/widget/lc_settings_draft_mode.h
      librecad/src/lib/engine/overlays/preview/lc_settings_preview.h
      librecad/src/ui/view/lc_settings_ucs_origin_rendering.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_descriptor.h
+     librecad/src/actions/drawing/meta/lc_action_default_descriptor.h
+     librecad/src/actions/drawing/edit/meta/lc_action_edit_copy_paste_descriptor.h
+     librecad/src/actions/drawing/draw/line/misc/meta/lc_action_draw_center_mark_descriptor.h
+     librecad/src/actions/drawing/draw/polygon/meta/lc_action_draw_line_polygon_center_corner_descriptor.h
+     librecad/src/actions/drawing/draw/polygon/meta/lc_action_draw_line_polygon_center_tangent_descriptor.h
+     librecad/src/actions/drawing/draw/polygon/meta/lc_action_draw_line_polygon_corner_corner_descriptor.h
+     librecad/src/actions/drawing/draw/polygon/meta/lc_action_draw_line_polygon_side_side_descriptor.h
+     librecad/src/actions/drawing/draw/rect/meta/lc_action_draw_rectangle1_point_descriptor.h
+     librecad/src/actions/drawing/draw/rect/meta/lc_action_draw_rectangle2_points_descriptor.h
+     librecad/src/actions/drawing/draw/rect/meta/lc_action_draw_rectangle3_points_descriptor.h
+     librecad/src/actions/drawing/draw/polygon/meta/lc_action_draw_star_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_point_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_attributes_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_delete_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_trim_amount_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_arcs_to_lines_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_equidistant_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_all_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_contour_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_generic_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_intersected_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_invert_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_layer_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_mode_toggle_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_points_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_quick_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_window_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_spline_from_polyline_descriptor.h
+     librecad/src/actions/drawing/draw/rect/meta/lc_action_draw_line_rectangle_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_auto_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_in_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_previous_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_redraw_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_export_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_add_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_edit_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_freeze_all_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_lock_all_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_remove_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_toggle_construction_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_toggle_lock_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_toggle_print_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layers_toggle_view_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_block_insert_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_add_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_attributes_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_create_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_edit_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_freeze_all_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_remove_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_save_descriptor.h
+     librecad/src/actions/dock_widgets/block/meta/lc_action_blocks_toggle_view_descriptor.h
+     librecad/src/actions/dock_widgets/entity_info/meta/lc_action_info_pick_coordinates_descriptor.h
+     librecad/src/actions/dock_widgets/ucs_list/meta/lc_action_ucs_by_dim_ordinate_descriptor.h
+     librecad/src/actions/dock_widgets/ucs_list/meta/lc_action_ucs_create_descriptor.h
+     librecad/src/actions/options/meta/lc_action_options_drawing_descriptor.h
+     librecad/src/actions/drawing/rel_zero/meta/lc_action_set_relative_zero_descriptor.h
+     librecad/src/actions/drawing/edit/meta/lc_action_edit_undo_redo_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_order_descriptor.h
+     librecad/src/actions/drawing/pen/meta/lc_action_pen_apply_descriptor.h
+     librecad/src/actions/drawing/pen/meta/lc_action_pen_pick_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_revert_direction_descriptor.h
+     librecad/src/actions/drawing/draw/point/meta/lc_action_draw_point_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_total_length_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_tool_regenerate_dimensions_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_pan_descriptor.h
+     librecad/src/actions/drawing/zoom/meta/lc_action_zoom_window_descriptor.h
+     librecad/src/actions/drawing/draw/curve/meta/lc_action_draw_line_freehand_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_slice_divide_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_angle_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info3_points_angle_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_dist_point_to_entity_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_properties_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_angle_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_area_descriptor.h
+     librecad/src/actions/drawing/info/meta/lc_action_info_dist_descriptor.h
+     librecad/src/actions/drawing/pick/meta/lc_action_interactive_pick_angle_descriptor.h
+     librecad/src/actions/drawing/pick/meta/lc_action_interactive_pick_distance_descriptor.h
+     librecad/src/actions/drawing/pick/meta/lc_action_interactive_pick_position_descriptor.h
+     librecad/src/actions/drawing/edit/meta/lc_action_edit_paste_transform_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_blocks_explode_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_bevel_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_break_divide_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_explode_text_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_round_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_stretch_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_align_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_align_ref_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_align_single_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_duplicate_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_line_gap_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_line_join_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_move_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_mirror_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_rotate_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_scale_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_parallel_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_parallel_through_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_bisector_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_tangent1_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_tangent2_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_orth_tan_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_rel_angle_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_snake_descriptor.h
+     librecad/src/actions/drawing/draw/line/misc/meta/lc_action_draw_center_line_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_from_point_to_line_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_draw_spline_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_draw_spline_points_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_remove_spline_points_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_spline_add_point_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_spline_append_point_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_spline_explode_descriptor.h
+     librecad/src/actions/drawing/draw/spline/meta/lc_action_spline_remove_between_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_arc_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_ordinate_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_ordinate_rebase_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_style_apply_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc2_points_angle_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc2_points_height_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc2_points_length_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc2_points_radius_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc3_points_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc_center_point_param_descriptor.h
+     librecad/src/actions/drawing/draw/arc/meta/lc_action_draw_arc_tangential_descriptor.h
+     librecad/src/actions/drawing/draw/line/misc/meta/lc_action_draw_bounding_box_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle2_points_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle2_points_radius_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle3_points_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_by_arc_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_center_point_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_center_radius_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_inscribe_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_tangental1_entity2_points_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_tangental2_entities1_point_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_tangental2_entities_radius_descriptor.h
+     librecad/src/actions/drawing/draw/circle/meta/lc_action_draw_circle_tangental3_entities_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_draw_dim_baseline_descriptor.h
+     librecad/src/actions/drawing/draw/curve/meta/lc_action_draw_dual_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse1_point_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_draw_gdt_feature_control_frame_descriptor.h
+     librecad/src/actions/drawing/draw/curve/meta/lc_action_draw_hyperbola_fp_descriptor.h
+     librecad/src/actions/drawing/draw/image/meta/lc_action_draw_image_descriptor.h
+     librecad/src/actions/drawing/draw/line/meta/lc_action_draw_line_angle_rel_descriptor.h
+     librecad/src/actions/drawing/draw/line/misc/meta/lc_action_draw_line_radiant_descriptor.h
+     librecad/src/actions/drawing/draw/text/meta/lc_action_draw_m_text_descriptor.h
+     librecad/src/actions/drawing/draw/curve/meta/lc_action_draw_parabola4_points_descriptor.h
+     librecad/src/actions/drawing/draw/curve/meta/lc_action_draw_parabola_fd_descriptor.h
+     librecad/src/actions/drawing/draw/point/meta/lc_action_draw_points_lattice_descriptor.h
+     librecad/src/actions/drawing/draw/point/meta/lc_action_draw_points_line_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_draw_polyline_descriptor.h
+     librecad/src/actions/drawing/draw/text/meta/lc_action_draw_text_descriptor.h
+     librecad/src/actions/dock_widgets/layer/meta/lc_action_layer_toggle_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_cut_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_entity_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_move_rotate_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_offset_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_rotate_twice_descriptor.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_trim_descriptor.h
+     librecad/src/actions/drawing/edit/meta/lc_action_paste_to_points_descriptor.h
+     librecad/src/actions/drawing/pen/meta/lc_action_pen_sync_active_by_layer_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_add_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_append_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_change_segment_type_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_delete_node_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_delete_node_between_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_from_segment_descriptor.h
+     librecad/src/actions/drawing/draw/polyline/meta/lc_action_polyline_trim_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_select_dim_ordinate_same_origin_descriptor.h
+     librecad/src/actions/drawing/selection/meta/lc_action_select_single_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_aligned_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_angular_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_diametric_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_leader_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_linear_descriptor.h
+     librecad/src/actions/drawing/draw/dimensions/meta/lc_action_dim_radial_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse4_points_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse_axis_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse_center3_points_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse_foci_point_descriptor.h
+     librecad/src/actions/drawing/draw/ellipse/meta/lc_action_draw_ellipse_inscribe_descriptor.h
+     librecad/src/actions/drawing/draw/hatch/meta/lc_action_draw_hatch_descriptor.h
+     librecad/src/actions/drawing/snap/meta/lc_action_snap_middle_manual_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_file_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_dimension_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_help_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_info_cursor_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_layout_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_named_views_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_options_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_row_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_ui_descriptors.cpp
+     librecad/src/actions/application/meta/lc_action_application_ui_descriptors.h
+     librecad/src/actions/application/meta/lc_action_application_view_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_workspaces_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_rel_zero_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_relative_input_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_restriction_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_snap_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_snap_extras_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_visual_snap_descriptor.h
+     librecad/src/actions/application/meta/lc_action_application_edit_descriptor.h
+     librecad/src/ui/components/panels/category_browser/lc_category_page_interface.h
+     librecad/src/ui/components/panels/category_browser/lc_category_scope_interface.h
+     librecad/src/ui/components/panels/category_browser/lc_category_filter_model.cpp
+     librecad/src/ui/components/panels/category_browser/lc_category_filter_model.h
+     librecad/src/ui/components/panels/category_browser/lc_category_page_index.cpp
+     librecad/src/ui/components/panels/category_browser/lc_category_page_index.h
+     librecad/src/ui/components/panels/category_browser/lc_category_browser_widget.cpp
+     librecad/src/ui/components/panels/category_browser/lc_category_browser_widget.h
+     librecad/src/lib/printing/html/lc_printable_html.h
+     librecad/src/lib/printing/html/lc_printable_html.cpp
+     librecad/src/lib/printing/html/lc_print_export_helper.cpp
+     librecad/src/lib/printing/html/lc_print_export_helper.h
+     librecad/src/lib/printing/html/lc_help_font_picker_helper.h
+
+     librecad/src/ui/dock_widgets/docs/data/dock_widgets/lc_tool_window_descriptor_nodes.h
+     librecad/src/ui/dock_widgets/docs/data/dock_widgets/lc_tool_window_vocabulary.h
+     librecad/src/ui/dock_widgets/docs/data/dock_widgets/lc_tool_window_descriptor.h
+     librecad/src/ui/dock_widgets/docs/data/dock_widgets/lc_tool_window_descriptor.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_page.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_page.h
+     librecad/src/ui/dock_widgets/help_browser/lc_help_browser_widget.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_browser_widget.h
+     librecad/src/ui/dock_widgets/help_browser/lc_help_pages_provider.h
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_help_pages_provider_actions.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_help_pages_provider_actions.h
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_help_html_formatter_actions.h
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_help_html_formatter_actions.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_browser_widget_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_browser_widget_options.h
+     librecad/src/ui/dock_widgets/help_browser/html/lc_help_html_renderer.h
+     librecad/src/ui/dock_widgets/help_browser/html/lc_help_html_renderer.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_export_options.h
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_export_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_dlg_help_export_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_dlg_help_export_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_pdf_generator.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_pdf_generator.h
+     librecad/src/ui/dock_widgets/help_browser/lc_dlg_help_browser_widget_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_dlg_help_browser_widget_options.h
+     librecad/src/ui/dock_widgets/help_browser/providers/builtin_shortcuts/lc_help_pages_provider_builtin_shortcuts.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/builtin_shortcuts/lc_help_pages_provider_builtin_shortcuts.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_descriptor.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_descriptor.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_docs_formatter.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_docs_formatter.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_help_pages_provider_structured_doc.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_help_pages_provider_structured_doc.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_registry_base.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_registry.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_registry.cpp
+     librecad/src/help_data/structured_doc/lc_structured_doc_group_ids.h
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_pages_exporter.cpp
+     librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_pages_exporter.h
+     librecad/src/ui/dock_widgets/help_browser/lc_help_pages_provider.cpp
+     librecad/src/lib/actions/meta/lc_action_descriptor_registry_base.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_action_descriptor_md_parser.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_action_descriptor_md_parser.h
+     librecad/src/ui/dock_widgets/help_browser/providers/lc_help_loader_base.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/lc_help_loader_base.h
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_action_descriptor_help_loader.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/actions/lc_action_descriptor_help_loader.h
+     librecad/src/ui/dock_widgets/help_browser/providers/lc_md_parser_utils.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/lc_md_parser_utils.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_md_parser.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_md_parser.h
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_help_loader.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/structured_doc/lc_structured_doc_help_loader.h
+     librecad/src/ui/dock_widgets/help_browser/lc_help_inspector.cpp
+     librecad/src/ui/dock_widgets/help_browser/lc_help_inspector.h
+     librecad/src/ui/components/panels/category_browser/lc_breadcrumb_bar.cpp
+     librecad/src/ui/components/panels/category_browser/lc_breadcrumb_bar.h
+     librecad/src/ui/components/utils/lc_accelerator_manager.cpp
+     librecad/src/ui/components/utils/lc_accelerator_manager.h
+     librecad/src/actions/drawing/modify/meta/lc_action_modify_move_adjust_descriptor.h
+     librecad/src/ui/dialogs/settings/options_customization/support/cheatsheet/lc_cheatsheet_options.cpp
 )
 
 set (MUPARSER_SOURCES
@@ -3054,6 +3405,69 @@ foreach(resource_dir fonts patterns library)
         DESTINATION "${LIBRECAD_DATA_INSTALL_DIR}/${resource_dir}" COMPONENT Resources)
 endforeach()
 
+# Localized help resource packs (.rcc)
+set(HELP_LANGS
+    ar ca cs da de el en_au en
+    es_ar es_bo es_cl es_co es_cr es_do es_ec es_gt es_hn es_mx
+    es_ni es_pa es_pe es_pr es_py es_sv es es_us es_uy es_ve
+    et eu fi fr gl he hi hu id_id it ja ka ko lo lv mk nl no
+    pa pl pt_br pt_pt ro_ro ru sk sl sq_al sr sr_ba sr_me sr_rs
+    sv ta th tr uk zh_cn zh_tw
+)
+set(HELP_BOOKS
+    reference
+    manual
+)
+
+if(NOT TARGET Qt6::rcc)
+    find_package(Qt6CoreTools REQUIRED)
+endif()
+
+set(_help_stage_dir "${CMAKE_CURRENT_BINARY_DIR}/help")
+if(APPLE)
+    set(_runtime_help_dir "$<TARGET_BUNDLE_CONTENT_DIR:librecad>/Resources/help")
+else()
+    set(_runtime_help_dir "$<TARGET_FILE_DIR:librecad>/resources/help")
+endif()
+
+set(HELP_RCC_FILES)
+foreach(_lang IN LISTS HELP_LANGS)
+    foreach(_book IN LISTS HELP_BOOKS)
+        set(_qrc_file "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/${_lang}/${_book}.qrc")
+        if(EXISTS "${_qrc_file}")
+            file(GLOB_RECURSE _book_deps CONFIGURE_DEPENDS
+                 "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/${_lang}/${_book}/*")
+            set(_staged_rcc "${_help_stage_dir}/${_lang}/${_book}.rcc")
+            add_custom_command(
+                    OUTPUT "${_staged_rcc}"
+                    COMMAND ${CMAKE_COMMAND} -E make_directory "${_help_stage_dir}/${_lang}"
+                    COMMAND $<TARGET_FILE:Qt6::rcc> --binary --compress-algo zlib --compress 9 --threshold 10
+                    -o "${_staged_rcc}" "${_qrc_file}"
+                    DEPENDS "${_qrc_file}" ${_book_deps}
+                    COMMENT "Building help pack ${_lang}/${_book}.rcc"
+                    VERBATIM
+            )
+            list(APPEND HELP_RCC_FILES "${_staged_rcc}")
+            install(FILES "${_staged_rcc}"
+                    DESTINATION "${LIBRECAD_DATA_INSTALL_DIR}/help/${_lang}"
+                    COMPONENT Resources)
+        endif()
+    endforeach()
+endforeach()
+
+add_custom_target(librecad_help_packs ALL DEPENDS ${HELP_RCC_FILES})
+if(HELP_RCC_FILES)
+    add_custom_target(librecad_help_runtime_sync ALL
+                      COMMAND ${CMAKE_COMMAND} -E make_directory "${_runtime_help_dir}"
+                      COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
+                      "${_help_stage_dir}" "${_runtime_help_dir}"
+                      DEPENDS librecad_help_packs
+                      COMMENT "Syncing help packs to runtime directory"
+                      VERBATIM
+    )
+    add_dependencies(librecad librecad_help_runtime_sync)
+endif()
+
 if(UNIX AND NOT APPLE)
     install(FILES "desktop/librecad.1"
         DESTINATION "share/man/man1" COMPONENT Resources)
@@ -3259,6 +3673,7 @@ if (BUILD_TESTS)
         librecad/src/lib/creation/tests/lc_action_draw_line_snake_commands_tests.cpp
         librecad/src/lib/creation/tests/lc_closedshapetoolstests.cpp
         librecad/src/cmd/tests/rs_commands_tests.cpp
+        librecad/src/cmd/tests/lc_action_invocation_resolver_tests.cpp
         librecad/src/lib/engine/undo/tests/rs_undo_tests.cpp
         librecad/src/lib/filters/tests/dwg_entity_encode_round_trip_tests.cpp
         librecad/src/lib/filters/tests/lc_attrib_embedded_mtext_dwg_tests.cpp
@@ -3289,7 +3704,7 @@ if (BUILD_TESTS)
         librecad/src/lib/filters/tests/section_object_tests.cpp
         librecad/src/lib/filters/tests/dwg_gui_import_repro_tests.cpp
         # TODO(pre-existing master rot; not caused by SHP plan): references
-        # removed RS_Graphic::setMargins()/getMarginLeft()/etc. — needs a port
+        # removed RS_Graphic::setMargins()/getMarginLeft()/etc. â€” needs a port
         # to the current LC_PlotSettings-based API.  Excluded so librecad_tests
         # builds and Phase-0 shapelib coverage can run.
         # librecad/src/lib/filters/tests/rs_graphic_layouts_tests.cpp
@@ -4492,7 +4907,7 @@ target_compile_features(dwg_tarch_test PRIVATE cxx_std_17)
 target_compile_definitions(dwg_tarch_test PRIVATE DWGSUPPORT)
 
 # P0 read-level JSON dump oracle (standalone; not a libdxfrw source, so the
-# "update libdxfrw.pro too" macOS-CI rule does NOT apply — CMake-only binary).
+# "update libdxfrw.pro too" macOS-CI rule does NOT apply â€” CMake-only binary).
 qt_add_executable(libdxfrw_json_dump
     librecad/src/lib/filters/tests/libdxfrw_json_dump.cpp
 )
