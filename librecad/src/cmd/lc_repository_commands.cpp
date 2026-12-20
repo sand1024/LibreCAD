@@ -158,7 +158,7 @@ bool LC_RepositoryCommands::importLegacyAliasFile(const QString& filePath, Comma
         if (trigger.isEmpty()) {
             return;
         }
-        cmdToName.insert(QString::fromUtf8(trigger.text).toLower(), actionName);
+        cmdToName.insert(QString::fromUtf8(trigger.text()).toLower(), actionName);
         const QString trans = LC_CommandManager::resolveCommandText(trigger);
         if (!trans.isEmpty()) {
             cmdToName.insert(trans.toLower(), actionName);
@@ -167,16 +167,16 @@ bool LC_RepositoryCommands::importLegacyAliasFile(const QString& filePath, Comma
 
     if (mapper != nullptr) {
         for (const auto& item : g_commandList) {
-            const QString actionName = mapper->actionNameFromType(item.actionType);
+            const QString actionName = mapper->actionNameFromType(item.actionType());
             if (!actionName.isEmpty()) {
-                insertTrigger(item.primary, actionName);
-                insertTrigger(item.keycode, actionName);
-                for (const auto& aliasTrigger : item.aliases) {
+                insertTrigger(item.primary(), actionName);
+                insertTrigger(item.keycode(), actionName);
+                for (const auto& aliasTrigger : item.aliases()) {
                     insertTrigger(aliasTrigger, actionName);
                 }
 
                 ActionDefaults defs;
-                LC_CommandManager::collectActionDefaults(item.actionType, defs.cmds, defs.keys, defs.aliases);
+                LC_CommandManager::collectActionDefaults(item.actionType(), defs.cmds, defs.keys, defs.aliases);
                 actionDefaultsMap.insert(actionName, defs);
             }
         }

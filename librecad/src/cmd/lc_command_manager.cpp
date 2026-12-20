@@ -226,7 +226,7 @@ void LC_CommandManager::rebuildCompletionCandidates(const CommandsConfig& config
     QStringList secondaryList;
 
     for (const auto& item : g_commandList) {
-        const QString actionName = (mapper != nullptr) ? mapper->actionNameFromType(item.actionType) : QString();
+        const QString actionName = (mapper != nullptr) ? mapper->actionNameFromType(item.actionType()) : QString();
         const CommandDefinition cmdDef = (!actionName.isEmpty()) ? cmdMap.value(actionName) : CommandDefinition{};
 
         // 1. Primary commands & user custom overrides
@@ -236,9 +236,9 @@ void LC_CommandManager::rebuildCompletionCandidates(const CommandsConfig& config
         else if (!cmdDef.customCommand.trimmed().isEmpty()) {
             primaryList.append(cmdDef.customCommand.trimmed());
         }
-        else if (!item.primary.isEmpty()) {
-            const QString trans = resolveCommandText(item.primary);
-            const QString raw = QString::fromUtf8(item.primary.text);
+        else if (!item.primary().isEmpty()) {
+            const QString trans = resolveCommandText(item.primary());
+            const QString raw = QString::fromUtf8(item.primary().text());
             if (!trans.isEmpty()) {
                 primaryList.append(trans);
             }
@@ -258,11 +258,11 @@ void LC_CommandManager::rebuildCompletionCandidates(const CommandsConfig& config
         // 2. Secondary built-in aliases (only if not suppressed, length > 2)
         const bool suppressDefaultAliases = cmdDef.customAliases.contains("-");
         if (!suppressDefaultAliases) {
-            for (const auto& al : item.aliases) {
+            for (const auto& al : item.aliases()) {
                 if (al.isEmpty()) {
                     continue;
                 }
-                const QString raw = QString::fromUtf8(al.text);
+                const QString raw = QString::fromUtf8(al.text());
                 if (raw.length() > 2) {
                     secondaryList.append(raw);
                     const QString trans = resolveCommandText(al);
@@ -314,7 +314,7 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
 
     // 1. Process Actions from g_commandList
     for (const auto& item : g_commandList) {
-        const RS2::ActionType action = item.actionType;
+        const RS2::ActionType action = item.actionType();
         const QString actionName = (mapper != nullptr) ? mapper->actionNameFromType(action) : QString();
         const CommandDefinition cmdDef = (!actionName.isEmpty()) ? cmdMap.value(actionName) : CommandDefinition{};
 
@@ -327,9 +327,9 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
             registerCommandTrigger(custom, action);
             m_actionToCommand.insert(action, custom);
         }
-        else if (!item.primary.isEmpty()) {
-            const QString transCmd = resolveCommandText(item.primary);
-            const QString rawCmd = QString::fromUtf8(item.primary.text);
+        else if (!item.primary().isEmpty()) {
+            const QString transCmd = resolveCommandText(item.primary());
+            const QString rawCmd = QString::fromUtf8(item.primary().text());
 
             registerCommandTrigger(transCmd, action);
             if (!rawCmd.isEmpty() && rawCmd != transCmd) {
@@ -349,9 +349,9 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
             registerCommandTrigger(customKey, action);
             m_actionToKeycode.insert(action, customKey);
         }
-        else if (!item.keycode.isEmpty()) {
-            const QString transKey = resolveCommandText(item.keycode);
-            const QString rawKey = QString::fromUtf8(item.keycode.text);
+        else if (!item.keycode().isEmpty()) {
+            const QString transKey = resolveCommandText(item.keycode());
+            const QString rawKey = QString::fromUtf8(item.keycode().text());
 
             registerCommandTrigger(transKey, action);
             if (!rawKey.isEmpty() && rawKey != transKey) {
@@ -375,12 +375,12 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
 
         // If default aliases are not suppressed, register built-in aliases
         if (!suppressDefaultAliases) {
-            for (const auto& aliasTrigger : item.aliases) {
+            for (const auto& aliasTrigger : item.aliases()) {
                 if (aliasTrigger.isEmpty()) {
                     continue;
                 }
                 const QString transAls = resolveCommandText(aliasTrigger);
-                const QString rawAls = QString::fromUtf8(aliasTrigger.text);
+                const QString rawAls = QString::fromUtf8(aliasTrigger.text());
 
                 registerCommandTrigger(transAls, action);
                 if (!rawAls.isEmpty() && rawAls != transAls) {
@@ -395,7 +395,7 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
         if (kwItem.primary.isEmpty()) {
             continue;
         }
-        const QString rawKw = QString::fromUtf8(kwItem.primary.text);
+        const QString rawKw = QString::fromUtf8(kwItem.primary.text());
         const QString transKw = resolveCommandText(kwItem.primary);
         const QString canonicalLower = rawKw.toLower();
         const KeywordDefinition kwDef = kwMap.value(rawKw);
@@ -428,7 +428,7 @@ void LC_CommandManager::applyCommandsScheme(const CommandsConfig& config, const 
                 if (aliasTrigger.isEmpty()) {
                     continue;
                 }
-                const QString rawAls = QString::fromUtf8(aliasTrigger.text);
+                const QString rawAls = QString::fromUtf8(aliasTrigger.text());
                 const QString transAls = resolveCommandText(aliasTrigger);
 
                 if (!rawAls.isEmpty()) {
@@ -494,7 +494,7 @@ QString LC_CommandManager::resolveCommandText(const LC_CommandTrigger& trigger) 
     if (trigger.isEmpty()) {
         return QString();
     }
-    return RS_SYSTEM->translateCommand(trigger.text, trigger.disambiguation, "cmd");
+    return RS_SYSTEM->translateCommand(trigger.text(), trigger.disambiguation(), "cmd");
 }
 
 void LC_CommandManager::collectActionDefaults(const RS2::ActionType actionType,
@@ -513,17 +513,17 @@ void LC_CommandManager::collectActionDefaults(const RS2::ActionType actionType,
         if (!trans.isEmpty() && !targetList.contains(trans, Qt::CaseInsensitive)) {
             targetList.append(trans);
         }
-        const QString raw = QString::fromUtf8(trigger.text);
+        const QString raw = QString::fromUtf8(trigger.text());
         if (!raw.isEmpty() && !targetList.contains(raw, Qt::CaseInsensitive)) {
             targetList.append(raw);
         }
     };
 
     for (const auto& item : g_commandList) {
-        if (item.actionType == actionType) {
-            appendTrigger(item.primary, outCommands);
-            appendTrigger(item.keycode, outKeycodes);
-            for (const auto& alias : item.aliases) {
+        if (item.actionType() == actionType) {
+            appendTrigger(item.primary(), outCommands);
+            appendTrigger(item.keycode(), outKeycodes);
+            for (const auto& alias : item.aliases()) {
                 appendTrigger(alias, outAliases);
             }
             break;
@@ -539,7 +539,7 @@ void LC_CommandManager::collectKeywordDefaults(const QString& key, QString& outK
         if (item.primary.isEmpty()) {
             continue;
         }
-        if (key.compare(QLatin1String(item.primary.text), Qt::CaseInsensitive) == 0) {
+        if (key.compare(QLatin1String(item.primary.text()), Qt::CaseInsensitive) == 0) {
             outKw = resolveCommandText(item.primary);
             for (const auto& alias : item.aliases) {
                 if (alias.isEmpty()) {
@@ -549,7 +549,7 @@ void LC_CommandManager::collectKeywordDefaults(const QString& key, QString& outK
                 if (!trans.isEmpty() && !outAliases.contains(trans, Qt::CaseInsensitive)) {
                     outAliases.append(trans);
                 }
-                const QString raw = QString::fromUtf8(alias.text);
+                const QString raw = QString::fromUtf8(alias.text());
                 if (!raw.isEmpty() && !outAliases.contains(raw, Qt::CaseInsensitive)) {
                     outAliases.append(raw);
                 }

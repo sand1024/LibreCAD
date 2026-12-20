@@ -70,6 +70,7 @@ protected:
 
 namespace LC_ActionKeys {
     inline const char* PROP_DESCRIPTION = "lc_description";
+    inline const char* PROP_WEIGHT = "lc_weight";
     inline constexpr const char* PROP_READ_ONLY_SHORTCUT   = "_lc_read_only_shortcut";
     inline constexpr const char* PROP_DATA_ONLY_ACTION     = "_lc_data_only_action";
     inline constexpr const char* PROP_CUSTOM_SHORTCUT_TEXT = "_lc_custom_shortcut_text";
@@ -79,6 +80,15 @@ namespace LC_ActionKeys {
 
     inline bool isProhibitedForContextMenu(const QAction* a) {
         return a->property(PROP_NOT_FOR_CONTEXT_MENU).toBool();
+    }
+
+    inline int getWeight(const QAction* a) {
+        bool ok = false;
+        int result = a->property(PROP_WEIGHT).toInt(&ok);
+        if (!ok) {
+            result = 1000;
+        }
+        return result;
     }
 
     inline bool setProhibitedForContextMenu(QAction* a) {

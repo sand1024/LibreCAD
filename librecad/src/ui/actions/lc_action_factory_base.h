@@ -1,4 +1,4 @@
-/*******************************************************************************
+﻿/*******************************************************************************
  *
  This file is part of the LibreCAD project, a 2D CAD program
 
@@ -28,7 +28,9 @@
 #include "lc_appwindowaware.h"
 #include "rs.h"
 
+class LC_ActionDescriptorRegistryBase;
 class LC_ActionGroupManager;
+class LC_ActionGroupDescriptor;
 class QActionGroup;
 class QAction;
 class QG_ActionHandler;
@@ -36,107 +38,35 @@ class QG_ActionHandler;
 class LC_ActionFactoryBase : public QObject, public LC_AppWindowAware{
     Q_OBJECT
 public:
-    LC_ActionFactoryBase(QC_ApplicationWindow* parent, QG_ActionHandler* actionHandler);
+    LC_ActionFactoryBase(QC_ApplicationWindow* parent, QG_ActionHandler* actionHandler, LC_ActionDescriptorRegistryBase* registry);
+
+    LC_ActionDescriptorRegistryBase* getActionDescriptorRegistry() {return m_actionDescriptorRegistry.get();}
+
+    ~LC_ActionFactoryBase() override = default;
+
 protected:
-    struct ActionInfo{
-        const char* key;
-        RS2::ActionType actionType;
-        QString text;
-        const char* iconName = nullptr;
-        const char* themeIconName = nullptr;
-        void (QC_ApplicationWindow::*slotPtr)() = nullptr;
-        void (QC_ApplicationWindow::*slotPtrBool)(bool) = nullptr;
-        QString description;
-
-        ActionInfo(const char* key, const QString& text, const char* iconName = nullptr, const QString& desc = QString())
-            : key(key), actionType(RS2::ActionNone), text(text), iconName(iconName), description(desc) {}
-
-        ActionInfo(const char* actionKey, const RS2::ActionType actionType, const QString& text,
-                   const char* iconName = nullptr, const QString& desc = QString())
-            : key(actionKey), actionType(actionType), text(text), iconName(iconName), description(desc) {}
-
-        ActionInfo(const char* actionKey, void (QC_ApplicationWindow::*slotPtr)(), const QString& text,
-                   const char* iconName = nullptr, const QString& desc = QString())
-            : key(actionKey), actionType(RS2::ActionNone), text(text), iconName(iconName), slotPtr(slotPtr), description(desc) {}
-
-        ActionInfo(const char* actionKey, void (QC_ApplicationWindow::*slotPtrBool)(bool), const QString& text,
-                   const char* iconName = nullptr, const QString& desc = QString())
-            : key(actionKey), actionType(RS2::ActionNone), text(text), iconName(iconName), slotPtrBool(slotPtrBool), description(desc) {}
-    };
-
-    struct ActionGroupInfo {
-        ActionGroupInfo(const QString& name, const QString& title, const QString& description,
-                        const char* iconName, const bool toolGroup = true, const bool shortcutConfigurable = true,
-                        const bool toolbarMenuConfigurable = true, const QString& token = QString())
-            : name(name),
-              token(!token.isEmpty() ? token : QString("Menu:") + (!name.isEmpty() ? (QString(name[0].toUpper()) + name.mid(1)) : QString())),
-              isToolGroup(toolGroup),
-              title(title),
-              description(description),
-              iconName(iconName),
-              isShortcutConfigurable(shortcutConfigurable),
-              isToolbarMenuConfigurable(toolbarMenuConfigurable) {
-        }
-
-        QString name;
-        QString token;
-        bool isToolGroup{false};
-        QString title;
-        QString description;
-        const char* iconName{""};
-        bool isShortcutConfigurable{true};
-        bool isToolbarMenuConfigurable{true};
-    };
-
-    struct SpecialActionEntry {
-        const char* key{nullptr};
-        QString title;
-        const char* icon{nullptr};
-        QString description;
-    };
-
-    QAction* createSpecialAction(QMap<QString, QAction*>& map,
-                                QActionGroup* group,
-                                const char* key,
-                                const QString& title,
-                                const char* icon = nullptr,
-                                const QString& description = QString()) const;
-
-    void createSpecialActions(QMap<QString, QAction*>& map,
-                             QActionGroup* group,
-                             const std::initializer_list<SpecialActionEntry>& entries) const;
-
-
-    QAction* createAction_AH(const char* name, RS2::ActionType actionType, const QString& text,
-                             const char* iconName, QActionGroup* parent,
-                             QMap<QString, QAction*>& actionsMap,
-                             const QString& description = QString()) const;
-
-    void createActionHandlerActions(QMap<QString, QAction*>& map, QActionGroup* group, const std::vector<ActionInfo>& actionList) const;
-    void createMainWindowActions(QMap<QString, QAction*>& map, QActionGroup* group, const std::vector<ActionInfo>& actionList, bool useToggled = false) const;
-
-    QAction* createAction_MW(const char* name, void (QC_ApplicationWindow::*slotPtr)(), void (QC_ApplicationWindow::*slotBoolPtr)(bool),
-                            const QString& text, const char* iconName, QActionGroup* parent,
-                            QMap<QString, QAction*>& actionsMap, bool useToggled = false,
-                            const QString& description = QString()) const;
-
-    void makeActionsShortcutsNonEditable(const QMap<QString, QAction*>& map, const std::vector<const char*>& actionNames);
-    void makeActionsProhibitedForMainMenu(const QMap<QString, QAction*>& map, const std::vector<const char*>& actionNames);
-    void makeActionsProhibitedForContextMenu(const QMap<QString, QAction*>& map, const std::vector<const char*>& actionNames);
-    void makeActionsProhibitedForToolbar(const QMap<QString, QAction*>& map, const std::vector<const char*>& actionNames);
-    QAction* justCreateAction(QMap<QString, QAction*>& actionsMap, const char* name, const QString& text, const char* iconName,
+    /*
+     * Creates the empty QAction for one descriptor row: label, icon, description, object
+     * name, group membership and the entry in the action map. Wiring, capabilities and
+     * state are applied by the caller from the descriptor the row came from.
+     */
+    QAction* justCreateAction(QMap<QString, QAction*>& actionsMap, QString name, const QString& text, const QString iconName,
                               QActionGroup* parent, const QString& description = QString()) const;
-    void createActions(QMap<QString, QAction *> &map, QActionGroup *group, const std::vector<ActionInfo> &actionList) const;
     void addActionsToMainWindow(const QMap<QString, QAction *> &map) const;
-    void createActionGroups(const std::vector<ActionGroupInfo>& actionGroups, LC_ActionGroupManager* actionGroupManager) const;
-    void fillActionsList(QList<QAction*>& list, const std::vector<const char*>& actionNames, const QMap<QString, QAction*>& map) const;
-    void fillActionsList(QList<QAction*>& list, QList<QString> actionNames, const QMap<QString, QAction*>& map) const;
+    /*
+     * The same path driven by the group descriptors of the content file: one LC_ActionGroup
+     * per node that carries a token, in the order the list gives it. The caller filters - the
+     * registry's leafGroups() is that filter - so a node without a token never reaches this
+     * function. The parentId of a node plays no part here either: the manager keys its groups
+     * by name and the factory table it replaces is flat, so nesting stays a property of the
+     * documentation.
+     */
+    void createActionGroups(const QList<const LC_ActionGroupDescriptor*>& actionGroups, LC_ActionGroupManager* actionGroupManager) const;
 
     QG_ActionHandler* m_actionHandler = nullptr;
     bool m_usingTheme = false;
 
-    static void makeActionsExcludedFromRecent(const QMap<QString, QAction*>& map,
-                                             const std::vector<const char*>& actionNames);
+    std::unique_ptr<LC_ActionDescriptorRegistryBase> m_actionDescriptorRegistry;
 };
 
 #endif

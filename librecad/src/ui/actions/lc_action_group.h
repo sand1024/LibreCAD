@@ -49,6 +49,7 @@ public:
     void setIconPath(const QString& iconPath);
     QString getTitle() const;
     QString cleanTitle() const;
+    void sortActionsByWeight();
 protected:
     QString m_name;
     QString m_title;

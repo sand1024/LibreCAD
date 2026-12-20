@@ -101,6 +101,10 @@ public:
     virtual LC_CommandManager* getCommandManager() const {
         return nullptr;
     }
+
+    virtual void updateHelpBrowserWidgetForCommand(RS2::ActionType actionType){}
+    virtual void updateHelpBrowserWidgetForCurrentCommand() {};
+
 protected:
     InteractiveInputInfo m_interactiveInputInfo;
     RS_Document * m_document {nullptr};

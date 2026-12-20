@@ -32,8 +32,7 @@
 #include "lc_command_types.h"
 #include "rs.h"
 
-struct LC_CommandTrigger;
-struct LC_CommandText;
+class LC_CommandTrigger;
 class LC_ActionTypeMapper;
 class LC_RepositoryCommands;
 

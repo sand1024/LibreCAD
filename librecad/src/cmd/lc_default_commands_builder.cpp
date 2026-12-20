@@ -32,7 +32,7 @@ QList<CommandDefinition> LC_DefaultCommandsBuilder::buildDefaultCommands(const L
     for (const auto& item : g_commandList) {
         QString actionName;
         if (mapper != nullptr) {
-            actionName = mapper->actionNameFromType(item.actionType);
+            actionName = mapper->actionNameFromType(item.actionType());
         }
 
         if (actionName.isEmpty()) {
@@ -59,7 +59,7 @@ QList<KeywordDefinition> LC_DefaultCommandsBuilder::buildDefaultKeywords() {
             continue;
         }
         KeywordDefinition kw;
-        kw.key = QString::fromUtf8(kwItem.primary.text);
+        kw.key = QString::fromUtf8(kwItem.primary.text());
         kw.customKeyword = "";
         kw.customAlias = "";
         keywords.append(kw);

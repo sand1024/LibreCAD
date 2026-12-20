@@ -69,6 +69,34 @@ QString LC_ActionGroup::cleanTitle() const {
     return clean.trimmed();
 }
 
+void LC_ActionGroup::sortActionsByWeight() {
+    const QList<QAction*> currentActions = actions();
+    if (currentActions.size() < 2) {
+        return;
+    }
+
+    QList<QAction*> sortedActions = currentActions;
+    std::stable_sort(sortedActions.begin(), sortedActions.end(), [](const QAction* left, const QAction* right) {
+        return LC_ActionKeys::getWeight(left) < LC_ActionKeys::getWeight(right);
+    });
+
+    if (sortedActions == currentActions) {
+        return; // already ordered - avoid remove/re-add and signal churn
+    }
+
+    for (QAction* action : std::as_const(currentActions)) {
+        if (action != nullptr) {
+            removeAction(action);
+        }
+    }
+    for (QAction* action : std::as_const(sortedActions)) {
+        if (action != nullptr) {
+            addAction(action);
+        }
+    }
+}
+
+
 const QString &LC_ActionGroup::getDescription() const {
     return m_description;
 }

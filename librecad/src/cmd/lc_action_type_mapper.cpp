@@ -48,7 +48,7 @@ void LC_ActionTypeMapper::rebuildMap() {
 
     // Populate mappings from registered command items
     for (const auto& item : g_commandList) {
-        const auto actionType = item.actionType;
+        const auto actionType = item.actionType();
         const auto* act = m_agm->getActionByType(actionType);
         if (act != nullptr && !act->objectName().isEmpty()) {
             const QString name = act->objectName();

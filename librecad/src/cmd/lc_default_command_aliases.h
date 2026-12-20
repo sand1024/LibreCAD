@@ -25,34 +25,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
 #include <vector>
 #include <QObject>
+#include "lc_action_descriptor.h"
 
 #include "rs.h"
-
-struct LC_CommandTrigger {
-    const char* text{nullptr};
-    const char* disambiguation{nullptr};
-
-    constexpr LC_CommandTrigger() = default;
-    constexpr LC_CommandTrigger(const char* t, const char* d = nullptr)
-        : text(t), disambiguation(d) {
-    }
-
-    bool isEmpty() const {
-        return text == nullptr || *text == '\0';
-    }
-};
-
-struct LC_CommandItem {
-    RS2::ActionType actionType{RS2::ActionNone};
-    LC_CommandTrigger primary{};
-    LC_CommandTrigger keycode{};
-    std::vector<LC_CommandTrigger> aliases{};
-};
-
-struct LC_KeywordItem {
-    LC_CommandTrigger primary{};
-    std::vector<LC_CommandTrigger> aliases{};
-};
 
 const LC_CommandItem g_commandList[] = {
 

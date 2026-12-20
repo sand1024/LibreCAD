@@ -51,7 +51,7 @@ constexpr auto PREFIX_META = "Meta-";
     if (trigger.isEmpty()) {
         return QString();
     }
-    return RS_SYSTEM->translateCommand(trigger.text, trigger.disambiguation, "cmd");
+    return RS_SYSTEM->translateCommand(trigger.text(), trigger.disambiguation(), "cmd");
 }
 
 
@@ -125,8 +125,8 @@ RS2::ActionType findActionIgnoringCase(const QString& command,
      std::map<RS2::ActionType, QString> actionToMain;
 
      for (const auto& item : g_commandList) {
-         if (!item.primary.isEmpty()) {
-             actionToMain.emplace(item.actionType, QString::fromUtf8(item.primary.text));
+         if (!item.primary().isEmpty()) {
+             actionToMain.emplace(item.actionType(), QString::fromUtf8(item.primary().text()));
          }
      }
 
@@ -183,12 +183,12 @@ RS_Commands* RS_Commands::instance() {
 
 RS_Commands::RS_Commands() {
     for (const auto& item : g_commandList) {
-        const RS2::ActionType action = item.actionType;
+        const RS2::ActionType action = item.actionType();
 
         // Primary command
-        if (!item.primary.isEmpty()) {
-            const QString rawCmd = QString::fromUtf8(item.primary.text);
-            const QString transCmd = resolveTriggerText(item.primary);
+        if (!item.primary().isEmpty()) {
+            const QString rawCmd = QString::fromUtf8(item.primary().text());
+            const QString transCmd = resolveTriggerText(item.primary());
 
             if (rawCmd != transCmd && isCollisionFree(m_cmdTranslation, rawCmd, transCmd)) {
                 m_cmdTranslation.emplace(rawCmd, transCmd);
@@ -204,9 +204,9 @@ RS_Commands::RS_Commands() {
         }
 
         // Keycode
-        if (!item.keycode.isEmpty()) {
-            const QString rawKey = QString::fromUtf8(item.keycode.text);
-            const QString transKey = resolveTriggerText(item.keycode);
+        if (!item.keycode().isEmpty()) {
+            const QString rawKey = QString::fromUtf8(item.keycode().text());
+            const QString transKey = resolveTriggerText(item.keycode());
 
             if (rawKey != transKey && isCollisionFree(m_cmdTranslation, rawKey, transKey)) {
                 m_cmdTranslation.emplace(rawKey, transKey);
@@ -220,11 +220,11 @@ RS_Commands::RS_Commands() {
         }
 
         // Aliases
-        for (const auto& aliasTrigger : item.aliases) {
+        for (const auto& aliasTrigger : item.aliases()) {
             if (aliasTrigger.isEmpty()) {
                 continue;
             }
-            const QString rawAls = QString::fromUtf8(aliasTrigger.text);
+            const QString rawAls = QString::fromUtf8(aliasTrigger.text());
             const QString transAls = resolveTriggerText(aliasTrigger);
 
             if (rawAls != transAls && isCollisionFree(m_cmdTranslation, rawAls, transAls)) {
@@ -244,7 +244,7 @@ RS_Commands::RS_Commands() {
         if (kwItem.primary.isEmpty()) {
             continue;
         }
-        const QString rawKw = QString::fromUtf8(kwItem.primary.text);
+        const QString rawKw = QString::fromUtf8(kwItem.primary.text());
         const QString transKw = resolveTriggerText(kwItem.primary);
         m_cmdTranslation[rawKw] = transKw;
 
@@ -252,7 +252,7 @@ RS_Commands::RS_Commands() {
             if (aliasTrigger.isEmpty()) {
                 continue;
             }
-            const QString rawAls = QString::fromUtf8(aliasTrigger.text);
+            const QString rawAls = QString::fromUtf8(aliasTrigger.text());
             const QString transAls = resolveTriggerText(aliasTrigger);
             m_cmdTranslation[rawAls] = rawKw;
             m_cmdTranslation[transAls] = rawKw;
