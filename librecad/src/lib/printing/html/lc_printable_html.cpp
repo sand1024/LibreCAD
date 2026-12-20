@@ -261,14 +261,16 @@ void LC_PrintableHtmlRenderer::drawPageChrome(QPainter& painter,
     painter.restore();
 }
 
-void LC_PrintableHtmlRenderer::renderPrepackedPages(QPainter& painter,
-                                                    QPrinter& printer,
-                                                    const QList<QString>& pageHtmls,
-                                                    const QMap<QUrl, QPixmap>& resources,
-                                                    const LC_PrintablePageOptions& options) {
+bool LC_PrintableHtmlRenderer::renderPrepackedPages(
+    QPainter& painter,
+    QPrinter& printer,
+    const QList<QString>& pageHtmls,
+    const QMap<QUrl, QPixmap>& resources,
+    const LC_PrintablePageOptions& options,
+    const std::function<bool(int currentPage, int totalPages)>& progressCallback) {
     const int totalPages = static_cast<int>(pageHtmls.size());
     if (totalPages == 0) {
-        return;
+        return true;
     }
 
     const QRectF pageRect = paintRectPixels(printer, options);
@@ -279,9 +281,18 @@ void LC_PrintableHtmlRenderer::renderPrepackedPages(QPainter& painter,
                                 : QPixmap();
 
     LC_PrintableIconDocument pageDoc;
+    if (pageDoc.documentLayout() != nullptr) {
+        pageDoc.documentLayout()->setPaintDevice(&printer);
+    }
     pageDoc.setPreloadedResources(resources);
 
     for (int currentPage = 0; currentPage < totalPages; ++currentPage) {
+        if (progressCallback != nullptr) {
+            if (!progressCallback(currentPage, totalPages)) {
+                return false;
+            }
+        }
+
         if (currentPage > 0) {
             printer.newPage();
         }
@@ -292,10 +303,13 @@ void LC_PrintableHtmlRenderer::renderPrepackedPages(QPainter& painter,
         pageDoc.setPageSize(QSizeF(contentWidth, maxContentHeight));
 
         painter.save();
+        painter.setClipRect(QRectF(0.0, options.m_headerHeight, contentWidth, maxContentHeight));
         painter.translate(0.0, options.m_headerHeight);
         pageDoc.drawContents(&painter, QRectF(0.0, 0.0, contentWidth, maxContentHeight));
         painter.restore();
     }
+
+    return true;
 }
 
 bool LC_PrintableHtmlRenderer::renderContinuousDocument(

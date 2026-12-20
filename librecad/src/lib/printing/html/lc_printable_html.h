@@ -101,11 +101,12 @@ public:
                                const LC_PrintablePageOptions& options,
                                const QPixmap& logoPixmap);
 
-    static void renderPrepackedPages(QPainter& painter,
-                                     QPrinter& printer,
-                                     const QList<QString>& pageHtmls,
-                                     const QMap<QUrl, QPixmap>& resources,
-                                     const LC_PrintablePageOptions& options);
+    static bool renderPrepackedPages(QPainter& painter,
+                                      QPrinter& printer,
+                                      const QList<QString>& pageHtmls,
+                                      const QMap<QUrl, QPixmap>& resources,
+                                      const LC_PrintablePageOptions& options,
+                                      const std::function<bool(int currentPage, int totalPages)>& progressCallback = nullptr);
 
     static bool renderContinuousDocument(QPainter& painter,
                                          QPrinter& printer,
