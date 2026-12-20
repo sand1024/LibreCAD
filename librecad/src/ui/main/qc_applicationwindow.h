@@ -29,8 +29,6 @@
 #ifndef QC_APPLICATIONWINDOW_H
 #define QC_APPLICATIONWINDOW_H
 
-
-
 #include "lc_actioncontext.h"
 #include "lc_action_factory.h"
 #include "lc_mdiapplicationwindow.h"
@@ -47,6 +45,8 @@
 #include "lc_app_window_dock_layout_manger.h"
 #include "lc_app_window_tool_bar_manager.h"
 
+class LC_ActionDescriptorRegistryBase;
+class LC_ActionFactory;
 class LC_CoordinatesWidget;
 class LC_AppWindowToolBarManager;
 class LC_ShortcutsManager;
@@ -64,6 +64,7 @@ class LC_AppWindowDialogsInvoker;
 class LC_NavigationControlsCreator;
 class LC_CustomStyleHelper;
 class LC_DefaultActionContext;
+class LC_HelpBrowserWidget;
 class LC_GridViewInvoker;
 class LC_InfoCursorSettingsManager;
 class LC_LastOpenFilesOpener;
@@ -354,7 +355,8 @@ public:
     LC_AnglesBasisWidget* getAnglesBasisWidget() const {
         return m_anglesBasisWidget;
     }
-    LC_ActionFactory* getActionFactory() {return m_actionFactory.get();}
+
+    LC_ActionFactory* getActionFactory() const {return m_actionFactory.get();}
 
     LC_SpecialMenuServiceInterface* getSpecialMenuService() const {
         return m_specialMenuService.get();
@@ -405,6 +407,10 @@ public:
         return m_propertySheetWidget;
     }
 
+    LC_HelpBrowserWidget* getHelpBrowserWidget() const {
+        return m_helpBrowserWidget;
+    }
+
     LC_UCSListWidget* getUCSListWidget() const {
         return m_ucsListWidget;
     }
@@ -442,6 +448,7 @@ public:
     int maybeSurfaceBlocksDock(RS_Graphic *graphic);
     LC_ActionGroup* getActionGroup(const QString& groupName) const;
     LC_ActionContext* getActionContext() const;
+    LC_InfoCursorSettingsManager* getInfoCursorSettingsManager() const { return m_infoCursorSettingsManager.get(); }
 
     LC_UIStyleManager* getUiStyleManager() {return m_uiStyleManager.get();}
     void setUIStyleManager(LC_UIStyleManager* manager) {
@@ -542,6 +549,7 @@ protected:
     LC_LayerTreeWidget* m_layerTreeWidget{nullptr};
     LC_QuickInfoWidget* m_quickInfoWidget{nullptr};
     LC_PropertySheetWidget* m_propertySheetWidget{nullptr};
+    LC_HelpBrowserWidget* m_helpBrowserWidget{nullptr};
     QG_BlockWidget* m_blockWidget{nullptr};
     QG_LibraryWidget* m_libraryWidget{nullptr};
     QG_CommandWidget* m_commandWidget{nullptr};

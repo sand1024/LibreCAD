@@ -39,6 +39,7 @@ namespace LC_GroupNames {
     inline constexpr auto OTHER             = "other";
 
     // Selection, Transforms & Editing
+    inline constexpr auto POINTER           = "pointer";
     inline constexpr auto SELECT            = "select";
     inline constexpr auto MODIFY            = "modify";
     inline constexpr auto ALIGN             = "align";
@@ -51,6 +52,7 @@ namespace LC_GroupNames {
 
     // Snapping & Assistant
     inline constexpr auto SNAP              = "snap";
+    inline constexpr auto VISUAL_SNAP       = "visual_snap";
     inline constexpr auto SNAP_EXTRAS       = "snap_extras";
     inline constexpr auto RESTRICTION       = "restriction";
     inline constexpr auto RELATIVE_INPUT    = "relative_input";
@@ -119,9 +121,11 @@ namespace LC_GroupNames {
         {"ALIGN", ALIGN},
         {"ORDER", ORDER},
         {"EDIT", EDIT},
+        {"POINTER", POINTER},
         {"DIMENSION", DIMENSION},
         {"INFO", INFO},
         {"SNAP", SNAP},
+        {"VISUAL_SNAP", VISUAL_SNAP},
         {"SNAP_EXTRAS", SNAP_EXTRAS},
         {"RESTRICTION", RESTRICTION},
         {"RELATIVE_INPUT", RELATIVE_INPUT},
@@ -163,6 +167,7 @@ namespace LC_GroupNames {
      * (docs dock, PDF, validator) use one set of names instead of literals spread over files.
      */
     namespace Containers {
+        inline constexpr auto BUILTIN     = "builtin";
         inline constexpr auto DRAFTING    = "drafting";
         inline constexpr auto EDITING     = "editing";
         inline constexpr auto ANNOTATIONS = "annotations";

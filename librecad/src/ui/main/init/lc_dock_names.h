@@ -45,6 +45,7 @@ namespace LC_DockNames {
     inline constexpr auto PEN_WIZARD        = "pen_wizard";
     inline constexpr auto UCS               = "ucs";
     inline constexpr auto NAMED_VIEWS       = "named_views";
+    inline constexpr auto HELP_BROWSER      = "help_browser";
 
     // CAD Dock Widgets
     inline constexpr auto CAD_MEGA                    = "mega";

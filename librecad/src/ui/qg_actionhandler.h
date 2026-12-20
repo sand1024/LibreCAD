@@ -31,6 +31,7 @@
 
 #include "rs.h"
 
+class LC_ActionDescriptorRegistryBase;
 class LC_ActionContext;
 struct RS_SnapMode;
 class RS_GraphicView;
@@ -66,12 +67,15 @@ public:
     void setSnapManager(LC_SnapManager* snapManager);
     virtual std::shared_ptr<RS_ActionInterface> createActionInstance(RS2::ActionType id, void* data) const;
     LC_ActionContext* getActionContext() const;
+    LC_ActionDescriptorRegistryBase* getActionDescriptorsRegistry() const {return m_actionsDescriptorRegistry;}
+    void setActionDescriptorsRegistry(LC_ActionDescriptorRegistryBase* registry) {m_actionsDescriptorRegistry = registry;}
 public slots:
     void setSnaps(const RS_SnapMode&s) const;
     void slotSnapMiddleManual() const;
     void slotSetRelativeZero() const;
     void slotLockRelativeZero(bool on) const;
 private:
+    LC_ActionDescriptorRegistryBase* m_actionsDescriptorRegistry{nullptr};
     RS_GraphicView* m_view {nullptr};
     RS_Document* m_document {nullptr};
     LC_DefaultActionContext* m_actionContext{nullptr};

@@ -25,6 +25,8 @@
 #include <QObject>
 
 #include "lc_appwindowaware.h"
+class LC_ActionDescriptorRegistryBase;
+class LC_ActionDescriptorRegistry;
 class QC_ApplicationWindow;
 
 class LC_ApplicationWindowInitializer : public QObject, public LC_AppWindowAware{
@@ -33,6 +35,7 @@ public:
     explicit LC_ApplicationWindowInitializer(QC_ApplicationWindow* appWindow);
     void initGeneralMembers();
     void initSpecialMenus();
+    LC_ActionDescriptorRegistry* initActionDescriptorsRegistry();
     ~LC_ApplicationWindowInitializer() override = default;
     void initApplication();
 private:
@@ -41,7 +44,7 @@ private:
     void initActionGroupManager();
     void initActionOptionsManager();
     void initPropertySheetWidget();
-    void initActionFactory() const;
+    void initActionFactory(LC_ActionDescriptorRegistryBase* registry) const;
     void completeActionFactoryInit() const;
     void initDockCorners() const;
     void initCentralWidget();

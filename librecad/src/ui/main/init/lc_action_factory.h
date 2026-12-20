@@ -26,6 +26,7 @@
 
 #include <complex.h>
 
+#include "lc_action_descriptor.h"
 #include "lc_action_factory_base.h"
 #include "lc_action_group.h"
 #include "lc_infocursorsettingsmanager.h"
@@ -35,6 +36,8 @@ class QAction;
 class LC_ActionGroupManager;
 class QC_ApplicationWindow;
 class QG_ActionHandler;
+class LC_ToolActionDescriptor;
+class LC_ApplicationActionDescriptor;
 
 namespace LC_ActionNames {
     // Standard actions with dynamic context visibility
@@ -81,6 +84,7 @@ namespace LC_ActionNames {
     inline constexpr const char* ToggleDockPenWizard     = "ToggleDock_PenWizard";
     inline constexpr const char* ToggleDockNamedViews    = "ToggleDock_NamedViews";
     inline constexpr const char* ToggleDockUCS           = "ToggleDock_UCS";
+    inline constexpr const char* ToggleHelpBrowser       = "ToggleDock_Help";
 
     // Embedded Toolbar Widget Tokens
     inline constexpr const char* WidgetPenControls         = "Widget:PenControls";
@@ -96,9 +100,12 @@ namespace LC_ActionNames {
 class LC_ActionFactory : public LC_ActionFactoryBase{
     Q_OBJECT
 public:
-    LC_ActionFactory(QC_ApplicationWindow* parent, QG_ActionHandler* actionHandler);
+    LC_ActionFactory(QC_ApplicationWindow* parent, QG_ActionHandler* actionHandler, LC_ActionDescriptorRegistryBase* registry);
     void initActions(LC_ActionGroupManager* agm, bool useTheme);
     void setupDefaultShortcutsAndCompleteInit(LC_ActionGroupManager* agm);
+    void updateActionByCapabilities(QAction* action, LC_ActionDescriptor& desc);
+    void registerApplicationActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
+    void registerToolActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
     QList<QString> file_Actions;
     QList<QString> lineActions;
     QList<QString> pointActions;
@@ -122,64 +129,15 @@ public:
 
 private:
     void initActionGroupManager(LC_ActionGroupManager* agm);
-    void createBuiltInSystemShortcutActions(QMap<QString, QAction*>& map, QActionGroup* group);
-    void createEntityLayerActions(QMap<QString, QAction*>& map, LC_ActionGroup* group) const;
-    void createCoordinatesLockActions(QMap<QString, QAction*>& map, LC_ActionGroup* actionGroup);
     void fillActionContainer(LC_ActionGroupManager* agm, bool useTheme);
-    void createDrawLineActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawPointsActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawShapeActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createInfoActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createViewActions(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createRelativeInputActions(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createDrawCircleActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createSelectActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawCurveActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawSplineActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawEllipseActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawPolylineActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawOtherActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawDimensionsActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createModifyActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createPenActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createFileActions(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createPenActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createOrderActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createLayerActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createBlockActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createHelpActionsUncheckable(QMap<QString, QAction*>& map, QActionGroup* group);
-    void createOptionsActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createFileActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createDockAreasActions(QMap<QString, QAction*>& map, QActionGroup* group);
-
-    void createToolbarAreasActions(QMap<QString, QAction*>& map, QActionGroup* group);
-    void createViewActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createSelectActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createEditActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createDrawDimensionsUncheckable(QMap<QString, QAction*>& map, QActionGroup* group) const;
-    void createInteractivePickActions(QMap<QString, QAction*>& map, QActionGroup* group) const;
-    void createWorkspacesActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createNamedViewActionsUncheckable(QMap<QString, QAction *> &map, QActionGroup *group);
-
-    void createEditActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void updateSnapActionsBySettings(const QMap<QString, QAction*>& map);
-    void setupActionInfoSettingAction(QMap<QString, QAction*>& map,
-                                      std::unique_ptr<LC_InfoCursorSettingsManager>::pointer infoCursorSettingsManager,
-                                      const char* actionName, int tag);
-    void createSnapActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createInfoCursorActions(QMap<QString, QAction *> &map, QActionGroup *group);
-    void createSnapExtraActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
+    /*
+     * Runs the descriptor's own setup hook on the QAction that was just created for it:
+     * the entry's checked state, a sibling it drives or a property it carries are all
+     * described by the descriptor, so nothing here knows a single action by name.
+     */
+    void applyActionSetup(const LC_ActionDescriptor& desc, QAction* action, const QMap<QString, QAction*>& actions) const;
     void setDefaultShortcuts(QMap<QString, QAction *> &map, const LC_ActionGroupManager* agm);
-    void markActionsProhibitedForMainMenu(const QMap<QString, QAction*>& map);
-    void markActionsProhibitedForToolbar(const QMap<QString, QAction*>& map);
-    void markActionsProhibitedForContextMenu(const QMap<QString, QAction*>& map);
-    void setupCreatedActions(QMap<QString, QAction *> &map);
-    void markNotEditableActionsShortcuts(const QMap<QString, QAction *> &map);
     void fillActionLists(const QMap<QString, QAction *> &map);
-    void prepareActionsToDisableInPrintPreview(QList<QAction *> &actionsList, const QMap<QString, QAction *> &map) const;
-    void createRestrictActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createRelZeroActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
-    void createUCSActions(QMap<QString, QAction *> &map, QActionGroup *group) const;
 };
 
 #endif

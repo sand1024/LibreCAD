@@ -59,7 +59,7 @@ private:
     LC_ActionGroupManager* m_agm{nullptr};
     LC_ActionFactory* m_actionFactory{nullptr};
     LC_DockWidget* createDockWidget(const QString& horizontalTitle, const char* name, const QString& iconName, const QString& verticalTitle,
-                                  const char* toggleActionName, const QString& toggleActionDescription) const;
+                                  const char* toggleActionName, const QString& toggleActionDescription, const QString& helpTopic, int weight) const;
     void setupDockWidget(QDockWidget* dock, LC_GraphicViewAwareWidget* widget);
     QDockWidget* createPenPalletteWidget();
     QDockWidget* createLayerWidget(const QG_ActionHandler* actionHandler);
@@ -68,6 +68,7 @@ private:
     QDockWidget* createLayerTreeWidget(const QG_ActionHandler* actionHandler);
     QDockWidget* createEntityInfoWidget();
     QDockWidget* createPropertySheetWidget();
+    QDockWidget* createHelpBrowserWidget();
     QDockWidget* createBlockListWidget(const QG_ActionHandler* actionHandler);
     QDockWidget* createLibraryWidget(const QG_ActionHandler* actionHandler);
     QDockWidget* createCmdWidget(QG_ActionHandler* actionHandler);
@@ -86,7 +87,7 @@ private:
 
     static void setDockWidgetTitleType(QDockWidget* widget, bool verticalTitleBar);
     void registerDockWidgetAction(const char* groupName, QDockWidget* dockWidget, const QString& actionName, const QString& title,
-                                  const QString& iconPath, const QString& description) const;
+                                  const QString& iconPath, const QString& description, int weight) const;
 
     static void dockAndTabifyGroup(QC_ApplicationWindow* mainWin, Qt::DockWidgetArea area, const QList<QDockWidget*>& docks,
                                    QDockWidget* toRaise = nullptr);

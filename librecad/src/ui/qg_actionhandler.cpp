@@ -29,6 +29,7 @@
 
 #include "lc_action.h"
 #include "lc_actionhandlerfactory.h"
+#include "lc_action_descriptor_registry_base.h"
 #include "lc_command_manager.h"
 #include "lc_defaultactioncontext.h"
 #include "lc_graphicviewport.h"
@@ -99,6 +100,8 @@ void QG_ActionHandler::promoteCommandIfNeeded(const RS2::ActionType id) const {
             }
         }
     }
+
+    m_actionContext->updateHelpBrowserWidgetForCommand(id);
 }
 
 /**
@@ -133,7 +136,24 @@ void QG_ActionHandler::setSnapManager(LC_SnapManager* snapManager) {
 }
 
 std::shared_ptr<RS_ActionInterface> QG_ActionHandler::createActionInstance(const RS2::ActionType id, void* data) const {
-    return LC_ActionsHandlerFactory::createActionInstance(id, m_actionContext, data);
+    auto* descriptor = m_actionsDescriptorRegistry->findByType(id);
+    RS_ActionInterface* action = nullptr;
+    if (descriptor == nullptr) {
+        LC_LOG(RS_Debug::D_WARNING) << "QG_ActionHandler::createActionInstance: No action registered. Type " << static_cast<int>(id);
+    }
+    else {
+        action = descriptor->createActionInstance(m_actionContext, data);
+        if (action != nullptr) {
+            action->postCreateInit();
+        }
+        else {
+            LC_ERR << "QG_ActionHandler::createActionInstance: Can't create action. Type " << static_cast<int>(id);
+        }
+    }
+    std::shared_ptr<RS_ActionInterface> result{action};
+    return result;
+
+    // return LC_ActionsHandlerFactory::createActionInstance(id, m_actionContext, data);
 }
 
 LC_ActionContext* QG_ActionHandler::getActionContext() const {

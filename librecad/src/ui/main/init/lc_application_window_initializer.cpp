@@ -25,6 +25,7 @@
 #include <QMdiSubWindow>
 
 #include "lc_action_command_updater.h"
+#include "lc_action_descriptor_registry.h"
 #include "lc_action_factory.h"
 #include "lc_action_group_manager.h"
 #include "lc_action_options_manager.h"
@@ -96,11 +97,19 @@ void LC_ApplicationWindowInitializer::initSpecialMenus() {
     m_appWin->m_pluginsMenu->setToolTipsVisible(true);
 }
 
+LC_ActionDescriptorRegistry* LC_ApplicationWindowInitializer::initActionDescriptorsRegistry() {
+    LC_ActionDescriptorRegistry* registry = new LC_ActionDescriptorRegistry();
+    registry->populate();
+    return registry;
+}
+
 void LC_ApplicationWindowInitializer::initApplication(){
     initGeneralMembers();
 
     auto customizationManager = new LC_CustomizationManager();
     m_appWin->m_customizationManager.reset(customizationManager);
+
+    LC_ActionDescriptorRegistry* registry = initActionDescriptorsRegistry();
 
     initActionGroupManager();
 
@@ -114,7 +123,7 @@ void LC_ApplicationWindowInitializer::initApplication(){
     initDockCorners();
     initIconSize();
     initActionContext();
-    initActionFactory();
+    initActionFactory(registry);
     initWidgets();
 
     auto agm = m_appWin->m_actionGroupManager.get();
@@ -187,8 +196,10 @@ void LC_ApplicationWindowInitializer::initPropertySheetWidget() {
     connect(m_appWin, &QC_ApplicationWindow::currentActionIconChanged, propertySheetWidget, &LC_PropertySheetWidget::setCurrentQAction);
 }
 
-void LC_ApplicationWindowInitializer::initActionFactory() const {
-    m_appWin->m_actionFactory = std::make_unique<LC_ActionFactory>(m_appWin, m_appWin->m_actionHandler.get());
+void LC_ApplicationWindowInitializer::initActionFactory(LC_ActionDescriptorRegistryBase* registry) const {
+    auto actionHandler = m_appWin->m_actionHandler.get();
+    actionHandler->setActionDescriptorsRegistry(registry);
+    m_appWin->m_actionFactory = std::make_unique<LC_ActionFactory>(m_appWin, actionHandler, registry);
     const bool using_theme = CFG_AppStyling::o_AllowTheme;
     m_appWin->m_actionFactory->initActions(m_appWin->m_actionGroupManager.get(), using_theme);
 }
@@ -197,6 +208,7 @@ void LC_ApplicationWindowInitializer::completeActionFactoryInit() const {
     m_appWin->m_actionFactory->setupDefaultShortcutsAndCompleteInit(m_appWin->m_actionGroupManager.get());
     auto actionsMap = m_appWin->m_actionGroupManager->getActionsMap();
     m_appWin->m_shortcutsManager->loadActiveScheme(actionsMap);
+    m_appWin->m_actionGroupManager->initializationComplete();
 }
 
 void LC_ApplicationWindowInitializer::initDockCorners() const {
@@ -275,7 +287,7 @@ void LC_ApplicationWindowInitializer::initDockAndToolbarAreasActions() const {
 void LC_ApplicationWindowInitializer::initCommandsScheme() const {
     auto* actionGroupManager = m_appWin->m_actionGroupManager.get();
     if (m_appWin->m_commandManager != nullptr && actionGroupManager != nullptr) {
-        const LC_ActionTypeMapper mapper(actionGroupManager);
+        const LC_ActionTypeMapper mapper = actionGroupManager->getActionTypeMapper();
         m_appWin->m_commandManager->migrateLegacyAliasIfNeeded(&mapper);
         m_appWin->m_commandManager->loadActiveScheme(&mapper);
         const bool clearTooltips = !(CFG_AppStyling::o_ShowKeyboardShortcutsInTooltips || !CFG_CommandsPromotion::o_ShowCommandInMenu);
@@ -348,6 +360,7 @@ void LC_ApplicationWindowInitializer::setupActionContextWidgets() const {
     m_appWin->m_actionContext->setMouseWidget(m_appWin->m_mouseWidget);
     m_appWin->m_actionContext->setStatusBarManager(m_appWin->m_statusbarManager);
     m_appWin->m_actionContext->setPropertySheetWidget(m_appWin->m_propertySheetWidget);
+    m_appWin->m_actionContext->setHelpBrowserWidget(m_appWin->m_helpBrowserWidget);
     m_appWin->m_actionContext->setCommandManager(m_appWin->m_commandManager.get());
 }
 

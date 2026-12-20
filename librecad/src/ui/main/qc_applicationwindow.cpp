@@ -143,6 +143,7 @@
 #include "lc_widget_factory.h"
 #include "rs_dimension.h"
 #include "lc_application_backup_service.h"
+#include "lc_help_browser_widget.h"
 
 #ifndef QC_APP_ICON
 # define QC_APP_ICON ":/images/librecad.png"
@@ -558,6 +559,7 @@ void QC_ApplicationWindow::setupWidgetsByWindow(const QC_MDIWindow* w) const {
     m_selectionWidget->setGraphicView(gv);
     m_penWizard->setGraphicView(gv);
     m_propertySheetWidget->setGraphicView(gv);
+    m_helpBrowserWidget->setGraphicView(gv);
 }
 
 /**
@@ -1977,7 +1979,7 @@ void QC_ApplicationWindow::slotOptionsGeneral() {
 
         // Refresh command engine defaults with the active language
         if (m_commandManager != nullptr && m_actionGroupManager != nullptr) {
-            const LC_ActionTypeMapper mapper(m_actionGroupManager.get()); // fixme - review mapper outer dependency
+            const LC_ActionTypeMapper mapper = m_actionGroupManager->getActionTypeMapper();
             m_commandManager->retranslate(&mapper);
         }
 

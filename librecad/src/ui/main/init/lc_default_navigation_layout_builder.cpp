@@ -381,6 +381,11 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
             "Menu:Help",
             ":/icons/help.lci",
             {
+                "UIInspector",
+                "ToggleDock_Help",
+                "HelpCommands",
+                "HelpShortcuts",
+                "-",
                 ActionNode{
                     "Menu:OnlineDocs",
                     ":/icons/help.lci",
@@ -391,9 +396,6 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
                         "HelpWidgets"
                     }
                 },
-                "-",
-                "HelpCommands",
-                "HelpShortcuts",
                 "-",
                 "HelpForum",
                 "HelpZulip",

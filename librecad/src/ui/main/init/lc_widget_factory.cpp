@@ -27,14 +27,19 @@
 #include <QToolBar>
 
 #include "lc_action.h"
+#include "lc_help_pages_provider_actions.h"
 #include "lc_action_group_manager.h"
+#include "lc_action_invocation_resolver.h"
 #include "lc_anglesbasiswidget.h"
+#include "lc_help_pages_provider_builtin_shortcuts.h"
 #include "lc_caddockwidget.h"
 #include "lc_cad_tool_matrix_dock_widget.h"
 #include "lc_coordinates_widget.h"
 #include "lc_custom_title_bar_widget.h"
 #include "lc_dockwidget.h"
 #include "lc_dock_names.h"
+#include "lc_help_browser_widget.h"
+#include "lc_help_inspector.h"
 #include "lc_layertreewidget.h"
 #include "lc_namedviewslistwidget.h"
 #include "lc_penpalettewidget.h"
@@ -47,6 +52,9 @@
 #include "lc_settings_app_styling.h"
 #include "lc_settings_startup.h"
 #include "lc_settings_widget.h"
+#include "lc_help_pages_provider_structured_doc.h"
+#include "lc_structured_doc_group_ids.h"
+#include "lc_structured_doc_registry.h"
 #include "lc_toolbar_names.h"
 #include "lc_ucslistwidget.h"
 #include "lc_ucsstatewidget.h"
@@ -91,7 +99,7 @@ namespace {
 
 LC_WidgetFactory::LC_WidgetFactory(QC_ApplicationWindow* mainWin)
     : QObject(nullptr), LC_AppWindowAware(mainWin), m_agm(mainWin->m_actionGroupManager.get()),
-      m_actionFactory{mainWin->m_actionFactory.get()} {
+      m_actionFactory{mainWin->getActionFactory()} {
 }
 
 void LC_WidgetFactory::createStatusToolbars(std::initializer_list<StatusBarInfo> toolbars) {
@@ -111,7 +119,7 @@ QToolBar* LC_WidgetFactory::createStatusBarToolbar(const QSizePolicy& tbPolicy, 
     tb->setProperty("_group", 3);
     tb->setProperty("_lc_toolbar_name", name);
     if (showToolTip) {
-        tb->setToolTip(tr("Toolbar  \n\n %1").arg(title));
+        tb->setToolTip(tr("Toolbar\n\n%1").arg(title));
     }
     if (usePillChips) {
         tb->setProperty(PROP_USE_STATUS_PILL_CHIPS, true);
@@ -138,7 +146,6 @@ void LC_WidgetFactory::updateDockOptions(QC_ApplicationWindow* mainWin, const bo
 }
 
 
-
 void LC_WidgetFactory::updateDockWidgetsTitleBarType(const QC_ApplicationWindow* mainWin,
                                                      const bool cadVerticalTitle,
                                                      const bool normalVerticalTitle) {
@@ -158,14 +165,13 @@ void LC_WidgetFactory::updateDockWidgetsTitleBarType(const QC_ApplicationWindow*
             continue;
         }
 
-        const bool isDoc = dw->property("_lc_doc_widget").isValid();
+        const bool isDoc = dw->property("_lc_dock_widget").isValid();
 
         if (isDoc) {
             setDockWidgetTitleType(dw, isCad ? cadVerticalTitle : normalVerticalTitle);
         }
     }
 }
-
 
 void LC_WidgetFactory::initWidgets() {
     initStatusBar();
@@ -208,7 +214,10 @@ void LC_WidgetFactory::createCADToolsMatrixSidebar() {
     connect(m_appWin, &QC_ApplicationWindow::widgetSettingsChanged, result, &LC_CADDockWidget::updateWidgetSettings);
     const QString actionName = QString("ToggleDock_CAD_All");
       registerDockWidgetAction(LC_GroupNames::CAD_DOCK_WIDGETS, result, actionName, tr("%1 (CAD Dock)").arg(title), iconPath,
-                             tr("Toggles visibility of %1 CAD tool window.").arg(title));
+                             tr("Toggles visibility of %1 CAD tool window.").arg(title), 10);
+
+
+    LC_HelpInspector::setWidgetHelpTopic(result, "cad-tools");
 
     m_appWin->addDockWidget(Qt::LeftDockWidgetArea, result);
 }
@@ -252,12 +261,13 @@ void LC_WidgetFactory::createCADSidebar() {
 
 LC_DockWidget* LC_WidgetFactory::createDockWidget(const QString& horizontalTitle, const char* name, const QString& iconName,
                                                 const QString& verticalTitle, const char* toggleActionName,
-                                                const QString& toggleActionDescription) const {
+                                                const QString& toggleActionDescription, const QString& helpTopic, int weight) const {
     const auto result = new LC_DockWidget(m_appWin, horizontalTitle, verticalTitle);
     result->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Minimum);
     result->setWindowTitle(horizontalTitle);
     result->setObjectName(LC_DockNames::standardDockName(name));
-    result->setProperty("_lc_doc_widget", true);
+    result->setProperty("_lc_dock_widget", true);
+    result->setProperty("_lc_dock_widget", true);
     auto toggleViewAction = result->toggleViewAction();
     if (!iconName.isEmpty()) {
         const QIcon icon(iconName);
@@ -270,7 +280,9 @@ LC_DockWidget* LC_WidgetFactory::createDockWidget(const QString& horizontalTitle
     });
     result->setTitleBarWidget(titleBar);
 
-    registerDockWidgetAction(LC_GroupNames::DOCK_WIDGETS, result, toggleActionName, horizontalTitle, iconName, toggleActionDescription);
+    registerDockWidgetAction(LC_GroupNames::DOCK_WIDGETS, result, toggleActionName, horizontalTitle, iconName, toggleActionDescription, weight);
+
+    LC_HelpInspector::setWidgetHelpTopic(result, helpTopic);
     return result;
 }
 
@@ -284,7 +296,7 @@ void LC_WidgetFactory::setupDockWidget(QDockWidget* dock, LC_GraphicViewAwareWid
 
 QDockWidget* LC_WidgetFactory::createPenPalletteWidget() {
     const auto dock = createDockWidget(tr("Pens Palette"), LC_DockNames::PEN_PALETTE, ":/icons/widget_pens_palette.lci", tr("Pens"),
-                                       LC_ActionNames::ToggleDockPenPalette, tr("Toggles visibility of Pens Palette tool window."));
+                                       LC_ActionNames::ToggleDockPenPalette, tr("Toggles visibility of Pens Palette tool window."), "pens-palette",70);
     const auto widget = new LC_PenPaletteWidget("PenPalette", dock);
 
     setupDockWidget(dock, widget);
@@ -298,7 +310,7 @@ QDockWidget* LC_WidgetFactory::createPenPalletteWidget() {
 
 QDockWidget* LC_WidgetFactory::createLayerWidget(const QG_ActionHandler* actionHandler) {
     const auto dock = createDockWidget(tr("Layers"), LC_DockNames::LAYERS, ":/icons/widget_layer_list.lci", tr("Layers"),
-                                       LC_ActionNames::ToggleDockLayers, tr("Toggles visibility of Layers tool window."));
+                                       LC_ActionNames::ToggleDockLayers, tr("Toggles visibility of Layers tool window."),"layers",200);
     const auto widget = new QG_LayerWidget(m_agm, actionHandler, dock, "Layer");
 
     setupDockWidget(dock, widget);
@@ -312,7 +324,7 @@ QDockWidget* LC_WidgetFactory::createLayerWidget(const QG_ActionHandler* actionH
 
 QDockWidget* LC_WidgetFactory::createNamedViewsWidget() {
     const auto dock = createDockWidget(tr("Named Views"), LC_DockNames::NAMED_VIEWS, ":/icons/widget_views.lci", tr("Views"),
-                                       LC_ActionNames::ToggleDockNamedViews, tr("Toggles visibility of Named Views tool window."));
+                                       LC_ActionNames::ToggleDockNamedViews, tr("Toggles visibility of Named Views tool window."), "named-views", 40);
     const auto widget = new LC_NamedViewsListWidget("View", dock);
     setupDockWidget(dock, widget);
     connect(m_appWin->m_ucsListWidget, &LC_UCSListWidget::ucsListChanged, widget, &LC_NamedViewsListWidget::onUcsListChanged);
@@ -332,7 +344,8 @@ QDockWidget* LC_WidgetFactory::createNamedViewsWidget() {
 
 QDockWidget* LC_WidgetFactory::createUCSListWidget() {
     const auto dock = createDockWidget(tr("User Coordinate Systems"), LC_DockNames::UCS, ":/icons/widget_ucs.lci", tr("UCSs"),
-                                       LC_ActionNames::ToggleDockUCS, tr("Toggles visibility of UCS tool window."));
+                                       LC_ActionNames::ToggleDockUCS, tr("Toggles visibility of UCS tool window."),
+                                       "user-coordinate-systems",50);
     const auto widget = new LC_UCSListWidget("UCS", dock);
     setupDockWidget(dock, widget);
 
@@ -342,7 +355,8 @@ QDockWidget* LC_WidgetFactory::createUCSListWidget() {
 
 QDockWidget* LC_WidgetFactory::createLayerTreeWidget(const QG_ActionHandler* actionHandler) {
     LC_DockWidget* dock = createDockWidget(tr("Layers Tree"), LC_DockNames::LAYER_TREE, ":/icons/widget_layer_tree.lci", tr("Layers Tree"),
-                                         LC_ActionNames::ToggleDockLayerTree, tr("Toggles visibility of Layers Tree tool window."));
+                                           LC_ActionNames::ToggleDockLayerTree, tr("Toggles visibility of Layers Tree tool window."),
+                                           "layers-tree",20);
     const auto widget = new LC_LayerTreeWidget(actionHandler, dock, "Layer Tree");
 
     setupDockWidget(dock, widget);
@@ -355,7 +369,7 @@ QDockWidget* LC_WidgetFactory::createLayerTreeWidget(const QG_ActionHandler* act
 
 QDockWidget* LC_WidgetFactory::createEntityInfoWidget() {
     QDockWidget* dock = createDockWidget(tr("Entity Info"), LC_DockNames::ENTITY_INFO, ":/icons/widget_info.lci", tr("Info"),
-                                         LC_ActionNames::ToggleDockQuickInfo, tr("Toggles visibility of Entity Info tool window."));
+                                         LC_ActionNames::ToggleDockQuickInfo, tr("Toggles visibility of Entity Info tool window."),"entity-info",80);
     const auto widget = new LC_QuickInfoWidget(dock, m_agm->getActionsMap());
     setupDockWidget(dock, widget);
     m_appWin->m_quickInfoWidget = widget;
@@ -364,7 +378,8 @@ QDockWidget* LC_WidgetFactory::createEntityInfoWidget() {
 
 QDockWidget* LC_WidgetFactory::createPropertySheetWidget() {
     QDockWidget* dock = createDockWidget(tr("Properties"), LC_DockNames::PROPERTIES, ":/icons/widget_properties.lci", tr("Properties"),
-                                         LC_ActionNames::ToggleDockProperties, tr("Toggles visibility of Properties tool window."));
+                                         LC_ActionNames::ToggleDockProperties, tr("Toggles visibility of Properties tool window."),
+                                         "properties",10);
 
     const auto widget = new LC_PropertySheetWidget(dock, m_appWin->getActionContext(), m_agm);
     setupDockWidget(dock, widget);
@@ -374,9 +389,71 @@ QDockWidget* LC_WidgetFactory::createPropertySheetWidget() {
     return dock;
 }
 
+QDockWidget* LC_WidgetFactory::createHelpBrowserWidget() {
+    auto* dock = createDockWidget(tr("Help"), LC_DockNames::HELP_BROWSER, ":/icons/widget_help.lci", tr("Help"),
+                                         LC_ActionNames::ToggleHelpBrowser, tr("Toggles visibility of Help tool window."),"help-browser",0);
+
+    QAction* uiInspectorAction = m_appWin->getAction("UIInspector");
+
+    const auto widget = new LC_HelpBrowserWidget(dock,"HelpBrowser", uiInspectorAction);
+    setupDockWidget(dock, widget);
+    // connect(dock, &QDockWidget::visibilityChanged, widget, &LC_DocsBrowserWidget::onDockVisibilityChanged);
+
+    auto registry = m_actionFactory->getActionDescriptorRegistry();
+
+    auto resolver = std::make_unique<LC_ActionInvocationResolver>(
+        m_agm, m_appWin->getCommandManager(), registry);
+
+    auto structuredRegistry = std::make_unique<LC_StructuredDocRegistry>(*registry);
+    structuredRegistry->populate();
+    for (const QString& issue : structuredRegistry->validate()) {
+        LC_ERR << "Help: structured documentation: " << issue;
+    }
+
+    /*
+     * Bind the reference before handing ownership over: the provider only keeps a reference, and
+     * the widget has to own the registry so that it outlives every provider reading it.
+     */
+    const LC_StructuredDocRegistryBase& structuredDocs = *structuredRegistry;
+    widget->setStructuredDocRegistry(std::move(structuredRegistry));
+
+    widget->addProvider(
+        std::make_unique<LC_HelpPagesProviderActions>(
+            *registry, std::move(resolver), m_appWin->getActionContext(),
+            /*
+             * The tool categories hang under the "Tools Reference" book of the structured
+             * manual. The id comes from the content constant, so the two providers cannot
+             * drift apart over a spelling.
+             */
+            LC_StructuredDocRegistryBase::groupPageId(LC_StructuredDocGroupIds::TOOLS_REFERENCE)));
+
+    widget->addProvider(
+       std::make_unique<LC_HelpPagesProviderBuiltinShortcuts>(m_agm));
+
+    widget->addProvider(std::make_unique<LC_HelpPagesProviderStructuredDoc>(structuredDocs));
+
+    auto* helpInspector = new LC_HelpInspector(widget, widget);
+    widget->setHelpInspector(helpInspector);
+
+     helpInspector->setToggleAction(uiInspectorAction);
+
+    // Optional: exclude an additional widget/button if needed:
+    // helpInspector->addExcludedWidget(extraButton);
+    // Optional: custom boundary check in addition to default dock/toolbar/window boundaries:
+    // helpInspector->setBoundaryPredicate([](const QWidget* w) { return ...; });
+
+    connect(helpInspector, &LC_HelpInspector::helpRequested, [dock]() {
+        dock->ensureVisible();
+    });
+
+
+    m_appWin->m_helpBrowserWidget = widget;
+    return dock;
+}
+
 QDockWidget* LC_WidgetFactory::createBlockListWidget(const QG_ActionHandler* actionHandler) {
     const auto dock = createDockWidget(tr("Blocks"), LC_DockNames::BLOCKS, ":/icons/widget_blocks.lci", tr("Blocks"),
-                                       LC_ActionNames::ToggleDockBlocks, tr("Toggles visibility of Blocks tool window."));
+                                       LC_ActionNames::ToggleDockBlocks, tr("Toggles visibility of Blocks tool window."), "blocks", 30);
 
     const auto widget = new QG_BlockWidget(m_agm, actionHandler, dock, "Block");
     setupDockWidget(dock, widget);
@@ -389,7 +466,7 @@ QDockWidget* LC_WidgetFactory::createBlockListWidget(const QG_ActionHandler* act
 
 QDockWidget* LC_WidgetFactory::createLibraryWidget(const QG_ActionHandler* actionHandler) {
     const auto dock = createDockWidget(tr("Library Browser"), LC_DockNames::LIBRARY, ":/icons/widget_library.lci", tr("Library"),
-                                       LC_ActionNames::ToggleDockLibrary, tr("Toggles visibility of Library tool window."));
+                                       LC_ActionNames::ToggleDockLibrary, tr("Toggles visibility of Library tool window."),"library-browser",60);
 
     const auto widget = new QG_LibraryWidget(actionHandler, dock, "Library");
 
@@ -402,7 +479,7 @@ QDockWidget* LC_WidgetFactory::createLibraryWidget(const QG_ActionHandler* actio
 
 QDockWidget* LC_WidgetFactory::createCmdWidget(QG_ActionHandler* actionHandler) {
     const auto dock = createDockWidget(tr("Command Line"), LC_DockNames::COMMAND, ":/icons/widget_cmd.lci", tr("Cmd"),
-                                       LC_ActionNames::ToggleDockCommandLine, tr("Toggles visibility of Command Line tool window."));
+                                       LC_ActionNames::ToggleDockCommandLine, tr("Toggles visibility of Command Line tool window."), "command-line",90);
 
     const auto widget = new QG_CommandWidget(actionHandler, dock, "Command");
     widget->setActionHandler(actionHandler);
@@ -463,12 +540,16 @@ void LC_WidgetFactory::createRightSidebar(QG_ActionHandler* actionHandler) {
         createLayerWidget(actionHandler),
         createEntityInfoWidget(),
         createPropertySheetWidget(),
+        createHelpBrowserWidget(),
         createUCSListWidget(),
         createNamedViewsWidget(),
         createCmdWidget(actionHandler)
     };
 
     dockAndTabifyGroup(m_appWin, Qt::RightDockWidgetArea, rightDocks);
+
+    auto* group = m_agm->getActionGroup(LC_GroupNames::DOCK_WIDGETS);
+    group->sortActionsByWeight();
 
     updateDockWidgetsTitleBarType(m_appWin,
                                     CFG_Widgets::o_CADDockWidgetTitleBarVertical,
@@ -512,7 +593,7 @@ void LC_WidgetFactory::initializeRightDockWidgets() const {
 
 QDockWidget* LC_WidgetFactory::createPenWizardWidget() {
     const auto dock = createDockWidget(tr("Pen Wizard"), LC_DockNames::PEN_WIZARD, ":/icons/widget_pen_wiz.lci", tr("PenWiz"),
-                                       LC_ActionNames::ToggleDockPenWizard, tr("Toggles visibility of Pens Wizard tool window."));
+                                       LC_ActionNames::ToggleDockPenWizard, tr("Toggles visibility of Pens Wizard tool window."),"pen-wizard", 1000);
     const auto widget = new LC_PenWizard(dock);
     widget->setFocusPolicy(Qt::NoFocus);
     dock->setWidget(widget);
@@ -551,6 +632,7 @@ void LC_WidgetFactory::initSpecialToolbars() {
     snapTb->setWindowTitle(snapTitle);
     setupSpecialToolbar(snapTb, LC_ToolbarNames::SNAP, 3, QStringLiteral(":/icons/snap_visual.lci"));
     m_appWin->m_snapToolBar = snapTb;
+    LC_HelpInspector::setWidgetHelpTopic(snapTb, "snap-toolbar");
 
     // 3. Tool Options Toolbar (Container for interactive CAD options)
     auto* optTb = new QToolBar(tr("Tool Options"), m_appWin);
@@ -570,7 +652,7 @@ void LC_WidgetFactory::setDockWidgetTitleType(QDockWidget* widget, const bool ve
 }
 
 void LC_WidgetFactory::registerDockWidgetAction(const char* groupName, QDockWidget* dockWidget, const QString& actionName,
-                                                const QString& title, const QString& iconPath, const QString& description) const {
+                                                const QString& title, const QString& iconPath, const QString& description, int weight) const {
     if (m_agm == nullptr || dockWidget == nullptr || actionName.isEmpty()) {
         return;
     }
@@ -588,6 +670,7 @@ void LC_WidgetFactory::registerDockWidgetAction(const char* groupName, QDockWidg
     }
 
     toggleAct->setProperty(LC_ActionKeys::PROP_DESCRIPTION, description);
+    toggleAct->setProperty(LC_ActionKeys::PROP_WEIGHT, weight);
 
     group->addAction(toggleAct);
     m_agm->getActionsMap().insert(actionName, toggleAct);
@@ -620,7 +703,9 @@ LC_CADDockWidget* LC_WidgetFactory::cadDockWidget(const QString& groupName) {
     // Dynamic registration in cad_dock_widgets action group
     const QString actionName = QString("ToggleDock_CAD_") + groupName;
     registerDockWidgetAction(LC_GroupNames::CAD_DOCK_WIDGETS, result, actionName, tr("%1 (CAD Dock)").arg(title), iconName,
-                             tr("Toggles visibility of %1 CAD tool window.").arg(title));
+                             tr("Toggles visibility of %1 CAD tool window.").arg(title), 10);
+
+    LC_HelpInspector::setWidgetHelpTopic(result, "cad-tools");
     return result;
 }
 
@@ -629,19 +714,31 @@ void LC_WidgetFactory::initStatusBar() {
     QStatusBar* status_bar = m_appWin->statusBar();
 
     m_appWin->m_coordinateWidget = new LC_CoordinatesWidget(status_bar, "coordinates");
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_coordinateWidget, "coordinates-widget");
+
     m_appWin->m_relativeZeroCoordinatesWidget = new LC_RelZeroCoordinatesWidget(status_bar, "relZeroCordinates");
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_relativeZeroCoordinatesWidget, "relzero-coordinates");
+
     m_appWin->m_mouseWidget = new QG_MouseWidget(status_bar, "mouse info");
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_mouseWidget, "mouse-widget");
+
     m_appWin->m_selectionWidget = new QG_SelectionWidget(status_bar, "selections");
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_selectionWidget, "selection-widget");
+
     m_appWin->m_activeLayerNameWidget = new QG_ActiveLayerName(status_bar);
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_activeLayerNameWidget, "active-layer");
 
     m_appWin->m_gridStatusWidget = new TwoStackedLabels(status_bar);
     m_appWin->m_gridStatusWidget->setTopLabel(tr("Grid Status"));
+    LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_gridStatusWidget, "grid-status");
 
     auto* ucsStateWidget = new LC_UCSStateWidget(status_bar, "ucs");
     m_appWin->m_ucsStateWidget = ucsStateWidget;
+    LC_HelpInspector::setWidgetHelpTopic(ucsStateWidget, "ucs-state");
 
     auto* anglesBasisWidget = new LC_AnglesBasisWidget(status_bar, "anglesBase");
     m_appWin->m_anglesBasisWidget = anglesBasisWidget;
+    LC_HelpInspector::setWidgetHelpTopic(anglesBasisWidget, "angles-basis");
 
     m_appWin->m_statusbarManager = new LC_QTStatusbarManager(status_bar);
     m_appWin->m_statusbarManager->loadSettings();

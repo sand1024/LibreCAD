@@ -23,6 +23,8 @@
 
 #include "lc_actionhandlerfactory.h"
 
+#include "lc_action_descriptor_registry.h"
+
 #include "lc_action_block_explode.h"
 #include "lc_action_block_insert.h"
 #include "lc_action_block_library_insert.h"
@@ -70,7 +72,6 @@
 #include "lc_action_draw_polygon_center_tan.h"
 #include "lc_action_draw_polygon_corner_corner.h"
 #include "lc_action_draw_polygon_side_side.h"
-#include "lc_action_draw_polyline.h"
 #include "lc_action_draw_rectangle_1point.h"
 #include "lc_action_draw_rectangle_2points.h"
 #include "lc_action_draw_rectangle_3points.h"
@@ -120,7 +121,6 @@
 #include "lc_action_polyline_delete_node.h"
 #include "lc_action_polyline_delete_node_between.h"
 #include "lc_action_polyline_equidistant.h"
-#include "lc_action_polyline_from_segment.h"
 #include "lc_action_polyline_trim.h"
 #include "lc_action_select_all.h"
 #include "lc_action_select_contour.h"
@@ -131,7 +131,6 @@
 #include "lc_action_select_mode_toggle.h"
 #include "lc_action_select_points.h"
 #include "lc_action_select_quick.h"
-#include "lc_action_select_single.h"
 #include "lc_action_spline_add_point.h"
 #include "lc_action_spline_append_point.h"
 #include "lc_action_spline_from_polyline.h"
@@ -160,12 +159,10 @@
 #include "lc_actioninteractivepickposition.h"
 #include "lc_actionlayerscmd.h"
 #include "lc_actionlayersexport.h"
-#include "lc_actionlayerstoggleconstruction.h"
 #include "lc_actionpenapply.h"
 #include "lc_actionpenpick.h"
 #include "lc_actionpensyncactivebylayer.h"
 #include "lc_actionselectdimordinatesameorigin.h"
-#include "lc_actionsnapmiddlemanual.h"
 #include "lc_actionucsbydimordinate.h"
 #include "lc_actionucscreate.h"
 #include "lc_action_block_explode.h"
@@ -214,7 +211,6 @@
 #include "lc_action_draw_polygon_center_tan.h"
 #include "lc_action_draw_polygon_corner_corner.h"
 #include "lc_action_draw_polygon_side_side.h"
-#include "lc_action_draw_polyline.h"
 #include "lc_action_draw_rectangle_1point.h"
 #include "lc_action_draw_rectangle_2points.h"
 #include "lc_action_draw_rectangle_3points.h"
@@ -264,7 +260,6 @@
 #include "lc_action_polyline_delete_node.h"
 #include "lc_action_polyline_delete_node_between.h"
 #include "lc_action_polyline_equidistant.h"
-#include "lc_action_polyline_from_segment.h"
 #include "lc_action_polyline_trim.h"
 #include "lc_action_select_all.h"
 #include "lc_action_select_contour.h"
@@ -275,7 +270,6 @@
 #include "lc_action_select_mode_toggle.h"
 #include "lc_action_select_points.h"
 #include "lc_action_select_quick.h"
-#include "lc_action_select_single.h"
 #include "lc_action_spline_add_point.h"
 #include "lc_action_spline_append_point.h"
 #include "lc_action_spline_from_polyline.h"
@@ -317,9 +311,6 @@
 #include "rs_actionlayersfreezeall.h"
 #include "rs_actionlayerslockall.h"
 #include "rs_actionlayersremove.h"
-#include "rs_actionlayerstogglelock.h"
-#include "rs_actionlayerstoggleprint.h"
-#include "rs_actionlayerstoggleview.h"
 #include "rs_actionlockrelativezero.h"
 #include "rs_actionoptionsdrawing.h"
 #include "rs_actionsetrelativezero.h"
@@ -333,26 +324,18 @@
 #include "rs_debug.h"
 #include "rs_dialogfactoryinterface.h"
 #include "rs_graphicview.h"
-#include "rs_layerlist.h"
 #include "rs_selection.h"
-
-RS_Layer* obtainLayer(LC_ActionContext* actionContext, void* data) {
-    RS_Layer* layer{nullptr};
-    if (data != nullptr) {
-        layer = static_cast<RS_Layer*>(data);
-    }
-    else {
-        RS_Document* document = actionContext->getDocument()->getDocument();
-        layer = (document->getLayerList() != nullptr) ? document->getLayerList()->getActive() : nullptr;
-    }
-    return layer;
-}
 
 namespace InnerFactory{
     RS_ActionInterface* doCreateActionInstance(const RS2::ActionType actionType, LC_ActionContext* ctx, void* data) {
-        const auto view = ctx->getGraphicView();
         switch (actionType) {
+            /*
+             * The one permanent exception: this type creates no action at all, it stops the
+             * running ones and clears the selection, so there is no instance for a descriptor
+             * to own. See section 10.8 of docs/actions/PROMPT_action_docs_pipeline.md.
+             */
             case RS2::ActionEditKillAllActions: {
+                const auto view = ctx->getGraphicView();
                 if (view != nullptr) {
                     // DO we need to call some form of a 'clean' function?
                     if (view->killAllActionsWithResult()) {
@@ -365,6 +348,7 @@ namespace InnerFactory{
             case RS2::ActionEditUndo: {
                 //to avoid operation on deleted entities, Undo action invalid all suspended
                 //actions
+                const auto view = ctx->getGraphicView();
                 view->killAllActions();
                 return new LC_ActionEditUndoRedo(true, ctx);
             }
@@ -404,14 +388,6 @@ namespace InnerFactory{
             case RS2::ActionOrderTop: {
                 return new LC_ActionOrder(ctx, RS2::ActionOrderTop);
             }
-            case RS2::ActionSelectSingle: {
-                // fixme - sand - files - that's suspicious implementation, check it again for plugins
-                RS_ActionInterface* currentAction = ctx->getCurrentAction();
-                if (currentAction->rtti() != RS2::ActionSelectSingle) {
-                    return new LC_ActionSelectSingle(ctx, currentAction);
-                }
-                break;
-            }
             case RS2::ActionSelectContour: {
                 return new LC_ActionSelectContour(ctx);
             }
@@ -420,9 +396,6 @@ namespace InnerFactory{
             }
             case RS2::ActionDeselectAll: {
                 return new LC_ActionSelectAll(ctx, false);
-            }
-            case RS2::ActionSelectWindow: {
-                return new LC_ActionSelectWindow(view->getTypeToSelect(), ctx);
             }
             case RS2::ActionSelectPoints: {
                 return new LC_ActionSelectPoints(ctx);
@@ -568,10 +541,6 @@ namespace InnerFactory{
             case RS2::ActionDrawLineRelAngle: {
                 return new LC_ActionDrawLineRelAngle(ctx, M_PI_2, false);
             }
-            case RS2::ActionDrawPolyline: {
-                const auto* startInLineMode = static_cast<const bool*>(data);
-                return new LC_ActionDrawPolyline(ctx, startInLineMode != nullptr && *startInLineMode);
-            }
             case RS2::ActionDrawLineOrthogonalRel: {
                 return new LC_ActionDrawLineAngleRel(ctx, 90.0, true);
             }
@@ -610,12 +579,6 @@ namespace InnerFactory{
             }
             case RS2::ActionPolylineEquidistant: {
                 return new LC_ActionPolylineEquidistant(ctx);
-            }
-            case RS2::ActionPolylineSegment: {
-                if (data == nullptr) {
-                    return new LC_ActionPolylineFromSegment(ctx);
-                }
-                return new LC_ActionPolylineFromSegment(ctx, static_cast<RS_Entity*>(data));
             }
             case RS2::ActionPolylineArcsToLines: {
                 return new LC_ActionPolylineArcsToLines(ctx);
@@ -979,34 +942,6 @@ namespace InnerFactory{
             case RS2::ActionLayersEdit: {
                 return new RS_ActionLayersEdit(ctx);
             }
-            case RS2::ActionLayersToggleView: {
-                const auto a_layer = obtainLayer(ctx, data);
-                if (a_layer != nullptr) {
-                    return new RS_ActionLayersToggleView(ctx, a_layer);
-                }
-                break;
-            }
-            case RS2::ActionLayersToggleLock: {
-                const auto a_layer = obtainLayer(ctx, data);
-                if (a_layer != nullptr) {
-                    return new RS_ActionLayersToggleLock(ctx, a_layer);
-                }
-                break;
-            }
-            case RS2::ActionLayersTogglePrint: {
-                const auto a_layer = obtainLayer(ctx, data);
-                if (a_layer != nullptr) {
-                    return new RS_ActionLayersTogglePrint(ctx, a_layer);
-                }
-                break;
-            }
-            case RS2::ActionLayersToggleConstruction: {
-                const auto a_layer = obtainLayer(ctx, data);
-                if (a_layer != nullptr) {
-                    return new LC_ActionLayersToggleConstruction(ctx, a_layer);
-                }
-                break;
-            }
             case RS2::ActionLayersExportSelected: {
                 return new LC_ActionLayersExport(ctx, LC_ActionLayersExport::SelectedMode);
             }
@@ -1066,17 +1001,6 @@ namespace InnerFactory{
             }
             case RS2::ActionFileExportMakerCam: {
                 return new LC_ActionFileExportMakerCam(ctx);
-            }
-            case RS2::ActionSnapMiddleManual: {
-                const auto currentAction = ctx->getCurrentAction();
-                if (currentAction != nullptr) {
-                    if (currentAction->rtti() == RS2::ActionSnapMiddleManual) {
-                        currentAction->init(-1);
-                        return nullptr;
-                    }
-                    return new LC_ActionSnapMiddleManual(ctx);
-                }
-                break;
             }
             case RS2::ActionLayerEntityActivate:
                 [[fallthrough]];
