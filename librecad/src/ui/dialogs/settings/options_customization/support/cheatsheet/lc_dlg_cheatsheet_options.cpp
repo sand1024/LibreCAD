@@ -19,35 +19,12 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  ******************************************************************************/
-
 #include "lc_dlg_cheatsheet_options.h"
 #include "ui_lc_dlg_cheatsheet_options.h"
 
-#include <QFileDialog>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QRegularExpression>
-#include <QStandardPaths>
+#include <QFileInfo>
 
-#include "lc_filenameselectionservice.h"
-
-const QString LC_DlgCheatsheetOptions::getDefaultFileName(const LC_CheatsheetOptions& options) {
-    // Clean scheme name of any filesystem-illegal characters (\ / : * ? " < > |)
-    QString cleanScheme = !m_options.schemeName.isEmpty() ? m_options.schemeName : tr("Default");
-    cleanScheme.replace(QRegularExpression(R"([\\/:*?"<>|])"), " ");
-    cleanScheme = cleanScheme.simplified();
-
-    QString typeStr;
-    if (options.type == CheatsheetType::Keymap) {
-        typeStr = tr("Keymap");
-    }
-    else {
-        typeStr = tr("Commands (%1)").arg(options.commandsLanguageName);
-    }
-
-    const QString defaultFileName = tr("LibreCAD - %1 Cheatsheet - %2.pdf").arg(typeStr, cleanScheme);
-    return defaultFileName;
-}
+#include "lc_help_font_picker_helper.h"
 
 LC_DlgCheatsheetOptions::LC_DlgCheatsheetOptions(QWidget* parent, LC_CheatsheetOptions& options)
     : LC_Dialog(parent, "CheatsheetOptions")
@@ -55,88 +32,172 @@ LC_DlgCheatsheetOptions::LC_DlgCheatsheetOptions(QWidget* parent, LC_CheatsheetO
     , m_options(options) {
     ui->setupUi(this);
 
-    if (options.type == CheatsheetType::Keymap) {
+    m_options.load();
+
+    if (m_options.type == CheatsheetType::Keymap) {
         setWindowTitle(tr("Export Keymap Sheet"));
     }
     else {
         setWindowTitle(tr("Export Command Aliases Sheet"));
     }
 
-    const QString defaultDocs = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-
-    const QString defaultFileName = getDefaultFileName(options);
-    ui->lePdfPath->setText(defaultDocs + "/" + defaultFileName);
-
     ui->cbOnlyAssigned->setVisible(m_options.type == CheatsheetType::Keymap);
     ui->cbIncludeKeywords->setVisible(m_options.type == CheatsheetType::CommandAliases);
-
-    connect(ui->rbPdf, &QRadioButton::toggled, this, &LC_DlgCheatsheetOptions::onDestinationChanged);
-    connect(ui->rbPrinter, &QRadioButton::toggled, this, &LC_DlgCheatsheetOptions::onDestinationChanged);
-    connect(ui->tbBrowsePdf, &QToolButton::clicked, this, &LC_DlgCheatsheetOptions::onBrowsePdfClicked);
-    connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &LC_DlgCheatsheetOptions::validateAndAccept);
-    connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
-
-    const bool isImperial = (QLocale().measurementSystem() == QLocale::ImperialSystem);
-    m_options.paperSize = isImperial ? CheatsheetPaperSize::Letter : CheatsheetPaperSize::A4;
-    ui->rbLetter->setChecked(isImperial);
-    ui->rbA4->setChecked(!isImperial);
-
+    ui->cbOnlyAssigned->setChecked(m_options.onlyAssignedShortcuts);
+    ui->cbIncludeKeywords->setChecked(m_options.includeKeywords);
     ui->cbIncludeDescriptions->setChecked(m_options.includeDescriptions);
-    connect(ui->rbPdf, &QRadioButton::toggled, this, &LC_DlgCheatsheetOptions::onDestinationChanged);
+
+    const bool isLetter = (m_options.paperSize == CheatsheetPaperSize::Letter);
+    ui->rbLetter->setChecked(isLetter);
+    ui->rbA4->setChecked(!isLetter);
+
+    ui->rbLandscape->setChecked(m_options.isLandscape);
+    ui->rbPortrait->setChecked(!m_options.isLandscape);
 
     const QString filterLabel = (m_options.type == CheatsheetType::Keymap)
-       ? tr("Include filtered shortcuts only")
-       : tr("Include filtered commands only");
-
+                                    ? tr("Include filtered shortcuts only")
+                                    : tr("Include filtered commands only");
     ui->cbOnlyFiltered->setText(filterLabel);
     ui->cbOnlyFiltered->setVisible(m_options.isModelFiltered);
     ui->cbOnlyFiltered->setChecked(m_options.isModelFiltered && m_options.onlyFilteredItems);
 
     ui->gbFlatMode->setChecked(!m_options.groupByCategory);
+    ui->cbIncludeToc->setChecked(m_options.m_includeToc);
+    ui->cbIncludeToc->setEnabled(m_options.groupByCategory);
 
-    onDestinationChanged();
+    ui->sbFontSize->setValue(m_options.m_bodyFontPt);
+    LC_FontPickerHelper::setup(ui->cbOverridePrimaryFont, ui->fcbPrimaryFont, false, m_options.m_primaryFontFamily);
+    LC_FontPickerHelper::setup(ui->cbOverrideMonospaceFont, ui->fcbMonospaceFont, true, m_options.m_monospaceFontFamily);
+
+    LC_ExportDestinationWidgets destWidgets;
+    destWidgets.m_rbPdf = ui->rbPdf;
+    destWidgets.m_rbPrinter = ui->rbPrinter;
+    destWidgets.m_rbSingleHtml = ui->rbSingleHtml;
+    destWidgets.m_rbMultiHtml = ui->rbMultiHtml;
+    destWidgets.m_lblDestPath = ui->lblDestPath;
+    destWidgets.m_lePath = ui->lePdfPath;
+    destWidgets.m_tbBrowse = ui->tbBrowsePdf;
+    destWidgets.m_buttonBox = ui->buttonBox;
+    destWidgets.m_printOnlyWidgets = {ui->gbPaperSize, ui->gbOrientation};
+
+    LC_ExportPathSpec pathSpec;
+    pathSpec.m_pdfFilePath = m_options.pdfFilePath;
+    pathSpec.m_htmlFilePath = m_options.m_htmlFilePath;
+    pathSpec.m_htmlDirPath = m_options.m_htmlDirPath;
+    pathSpec.m_pdfBrowseTitle = tr("Save Cheatsheet PDF");
+    pathSpec.m_htmlBrowseTitle = tr("Save Cheatsheet HTML");
+    pathSpec.m_htmlDirBrowseTitle = tr("Select HTML Output Folder");
+    pathSpec.m_defaultLeafBuilder = [this](LC_ExportDestination dest) {
+        return defaultLeafName(dest);
+    };
+    pathSpec.m_isAutoLeafChecker = [this](LC_ExportDestination dest, const QString& leafName) {
+        return isAutoGeneratedLeafName(dest, leafName);
+    };
+
+    m_destController.initialize(this, destWidgets, m_options.destination, pathSpec);
+
+    connect(ui->gbFlatMode, &QCheckBox::toggled, this, &LC_DlgCheatsheetOptions::onFlatModeToggled);
+    connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &LC_DlgCheatsheetOptions::validateAndAccept);
+    connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
 
 LC_DlgCheatsheetOptions::~LC_DlgCheatsheetOptions() = default;
 
-void LC_DlgCheatsheetOptions::onDestinationChanged() {
-    const bool isPdf = ui->rbPdf->isChecked();
-    ui->lePdfPath->setEnabled(isPdf);
-    ui->tbBrowsePdf->setEnabled(isPdf);
-
-    auto* okBtn = ui->buttonBox->button(QDialogButtonBox::Ok);
-    if (okBtn != nullptr) {
-        okBtn->setText(isPdf ? tr("Export PDF") : tr("Print..."));
+QString LC_DlgCheatsheetOptions::defaultBaseName(const LC_CheatsheetOptions& options) const {
+    const QString rawScheme = !options.schemeName.isEmpty() ? options.schemeName : tr("Default");
+    QString cleanScheme = LC_ExportDestinationController::sanitizeFileNamePart(rawScheme);
+    if (cleanScheme.isEmpty()) {
+        cleanScheme = tr("Default");
     }
+
+    QString typeStr;
+    if (options.type == CheatsheetType::Keymap) {
+        typeStr = tr("Keymap");
+    }
+    else if (!options.commandsLanguageName.isEmpty()) {
+        typeStr = tr("Commands (%1)").arg(LC_ExportDestinationController::sanitizeFileNamePart(options.commandsLanguageName));
+    }
+    else {
+        typeStr = tr("Commands");
+    }
+
+    return tr("LibreCAD - %1 Cheatsheet - %2").arg(typeStr, cleanScheme);
 }
 
-void LC_DlgCheatsheetOptions::onBrowsePdfClicked() {
-    const QString filter = tr("PDF Documents (*.pdf);;All Files (*.*)");
-
-    QString path = ui->lePdfPath->text();
-    LC_FileNameSelectionService::doObtainFileName(this, path, false, "pdf", getDefaultFileName(m_options), "",
-                                                        tr("Save Cheatsheet PDF"), filter);
-    // const QString path = QFileDialog::getSaveFileName(this, tr("Save Cheatsheet PDF"), , filter);
-    if (!path.isEmpty()) {
-        ui->lePdfPath->setText(path);
+QString LC_DlgCheatsheetOptions::defaultLeafName(LC_ExportDestination dest) const {
+    const QString base = defaultBaseName(m_options);
+    switch (dest) {
+        case LC_ExportDestination::PdfFile: {
+            return base + QStringLiteral(".pdf");
+        }
+        case LC_ExportDestination::SingleHtmlFile: {
+            return base + QStringLiteral(".html");
+        }
+        case LC_ExportDestination::MultiPageHtmlDir: {
+            return tr("%1 HTML").arg(base);
+        }
+        case LC_ExportDestination::Printer: {
+            break;
+        }
     }
+    return QString();
+}
+
+bool LC_DlgCheatsheetOptions::isAutoGeneratedLeafName(LC_ExportDestination dest, const QString& leafName) const {
+    if (leafName.isEmpty()) {
+        return true;
+    }
+
+    const QString expected = defaultLeafName(dest);
+    if (leafName.compare(expected, Qt::CaseInsensitive) == 0) {
+        return true;
+    }
+
+    const QString prefix = tr("LibreCAD - ");
+    const QFileInfo fi(leafName);
+    if (dest == LC_ExportDestination::PdfFile) {
+        return fi.suffix().compare(QStringLiteral("pdf"), Qt::CaseInsensitive) == 0
+               && leafName.startsWith(prefix, Qt::CaseInsensitive);
+    }
+    if (dest == LC_ExportDestination::SingleHtmlFile) {
+        return (fi.suffix().compare(QStringLiteral("html"), Qt::CaseInsensitive) == 0
+                || fi.suffix().compare(QStringLiteral("htm"), Qt::CaseInsensitive) == 0)
+               && leafName.startsWith(prefix, Qt::CaseInsensitive);
+    }
+    if (dest == LC_ExportDestination::MultiPageHtmlDir) {
+        return leafName.startsWith(prefix, Qt::CaseInsensitive)
+               && leafName.endsWith(QStringLiteral(" HTML"), Qt::CaseInsensitive);
+    }
+    return false;
+}
+
+void LC_DlgCheatsheetOptions::onFlatModeToggled(bool checked) {
+    ui->cbIncludeToc->setEnabled(!checked);
 }
 
 void LC_DlgCheatsheetOptions::validateAndAccept() {
-    if (ui->rbPdf->isChecked() && ui->lePdfPath->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, tr("Invalid Destination"), tr("Please choose a destination file path for the PDF document."));
+    if (!m_destController.validateDestinationPath()) {
         return;
     }
 
-    m_options.destination = ui->rbPdf->isChecked() ? CheatsheetDestination::PdfFile : CheatsheetDestination::Printer;
+    m_destController.saveCurrentPath();
+    m_options.destination = m_destController.selectedDestination();
+    m_options.pdfFilePath = m_destController.pathForDestination(LC_ExportDestination::PdfFile);
+    m_options.m_htmlFilePath = m_destController.pathForDestination(LC_ExportDestination::SingleHtmlFile);
+    m_options.m_htmlDirPath = m_destController.pathForDestination(LC_ExportDestination::MultiPageHtmlDir);
+
     m_options.paperSize = ui->rbLetter->isChecked() ? CheatsheetPaperSize::Letter : CheatsheetPaperSize::A4;
-    m_options.pdfFilePath = ui->lePdfPath->text().trimmed();
     m_options.onlyFilteredItems = m_options.isModelFiltered && ui->cbOnlyFiltered->isChecked();
     m_options.onlyAssignedShortcuts = ui->cbOnlyAssigned->isChecked();
     m_options.includeKeywords = ui->cbIncludeKeywords->isChecked();
     m_options.includeDescriptions = ui->cbIncludeDescriptions->isChecked();
     m_options.isLandscape = ui->rbLandscape->isChecked();
     m_options.groupByCategory = !ui->gbFlatMode->isChecked();
+    m_options.m_includeToc = ui->cbIncludeToc->isChecked();
+    m_options.m_bodyFontPt = ui->sbFontSize->value();
+    m_options.m_primaryFontFamily = LC_FontPickerHelper::selectedFamily(ui->cbOverridePrimaryFont, ui->fcbPrimaryFont);
+    m_options.m_monospaceFontFamily = LC_FontPickerHelper::selectedFamily(ui->cbOverrideMonospaceFont, ui->fcbMonospaceFont);
 
+    m_options.save();
     accept();
 }

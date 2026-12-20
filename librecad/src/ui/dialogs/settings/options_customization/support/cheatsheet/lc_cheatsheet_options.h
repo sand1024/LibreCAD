@@ -25,28 +25,52 @@
 #define LC_CHEATSHEET_OPTIONS_H
 
 #include <QString>
+#include "lc_print_export_helper.h"
+#include "lc_setting.h"
 
 enum class CheatsheetType {
     Keymap,
     CommandAliases
 };
 
-enum class CheatsheetDestination {
-    PdfFile,
-    Printer
-};
+using CheatsheetDestination = LC_ExportDestination;
 
 enum class CheatsheetPaperSize {
     A4,
     Letter
 };
 
+namespace CFG_CheatsheetExport {
+    inline const LC_SettingsGroupBase Group("Export.Cheatsheet");
+
+    inline const LC_Setting<int> o_destination(&Group, "Destination", 0);
+    inline const LC_Setting<int> o_paperSize(&Group, "PaperSize", -1);
+    inline const LC_Setting<bool> o_isLandscape(&Group, "IsLandscape", false);
+    inline const LC_Setting<bool> o_includeDescriptions(&Group, "IncludeDescriptions", true);
+    inline const LC_Setting<bool> o_groupByCategory(&Group, "GroupByCategory", true);
+    inline const LC_Setting<bool> o_includeToc(&Group, "IncludeToc", true);
+    inline const LC_Setting<int> o_bodyFontPt(&Group, "BodyFontPt", 8);
+    inline const LC_Setting<QString> o_primaryFontFamily(&Group, "PrimaryFontFamily", QString());
+    inline const LC_Setting<QString> o_monospaceFontFamily(&Group, "MonospaceFontFamily", QString());
+
+    inline const LC_Setting<bool> o_keymapOnlyAssigned(&Group, "KeymapOnlyAssigned", true);
+    inline const LC_Setting<QString> o_keymapPdfFilePath(&Group, "KeymapPdfFilePath", QString());
+    inline const LC_Setting<QString> o_keymapHtmlFilePath(&Group, "KeymapHtmlFilePath", QString());
+    inline const LC_Setting<QString> o_keymapHtmlDirPath(&Group, "KeymapHtmlDirPath", QString());
+
+    inline const LC_Setting<bool> o_commandsIncludeKeywords(&Group, "CommandsIncludeKeywords", true);
+    inline const LC_Setting<QString> o_commandsPdfFilePath(&Group, "CommandsPdfFilePath", QString());
+    inline const LC_Setting<QString> o_commandsHtmlFilePath(&Group, "CommandsHtmlFilePath", QString());
+    inline const LC_Setting<QString> o_commandsHtmlDirPath(&Group, "CommandsHtmlDirPath", QString());
+}
 
 struct LC_CheatsheetOptions {
     CheatsheetType type{CheatsheetType::Keymap};
     CheatsheetDestination destination{CheatsheetDestination::PdfFile};
     CheatsheetPaperSize paperSize{CheatsheetPaperSize::A4};
     QString pdfFilePath;
+    QString m_htmlFilePath;
+    QString m_htmlDirPath;
     QString schemeName;
     bool onlyAssignedShortcuts{true};
     bool includeKeywords{true};
@@ -56,7 +80,14 @@ struct LC_CheatsheetOptions {
     bool onlyFilteredItems{true};
     bool groupByCategory{true};
     bool sortByName{true};
+    bool m_includeToc{true};
+    int m_bodyFontPt{8};
+    QString m_primaryFontFamily;
+    QString m_monospaceFontFamily;
     QString commandsLanguageName;
+
+    void save() const;
+    void load();
 };
 
 #endif

@@ -222,10 +222,10 @@ void LC_HelpPagesProviderActions::addGroupSubtree(const LC_ActionGroupDescriptor
 
     const QString pageId = groupPageId(group->id());
 
-    const QIcon resolvedIcon(group->icon());
-    LC_ERR << "[GROUP_ICON]" << group->id()
-           << "| iconPath:" << group->icon()
-           << "| iconIsNull:" << resolvedIcon.isNull();
+    // const QIcon resolvedIcon(group->icon());
+    // LC_ERR << "[GROUP_ICON]" << group->id()
+    //        << "| iconPath:" << group->icon()
+    //        << "| iconIsNull:" << resolvedIcon.isNull();
 
     auto page = std::make_unique<LC_HelpPage>(pageId, parentPageId, group->title(), browser()->textBrowser());
     page->setSortWeight(siblingWeight);

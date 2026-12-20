@@ -350,58 +350,21 @@ void LC_HelpPagesExporter::collectExportPageIds(const QString& pageId, QStringLi
 
 std::unique_ptr<LC_ProgressDialog> LC_HelpPagesExporter::createProgressDialog(const QString& dlgName, const QString& initialLabel,
                                                                               int maximum) const {
-    auto progress = std::make_unique<LC_ProgressDialog>(m_context.m_parentWidget, dlgName, initialLabel, tr("Cancel"), 0, maximum);
-    progress->setWindowTitle(tr("Export Reference Manual"));
-    progress->setWindowModality(Qt::WindowModal);
-    progress->setMinimumDuration(250);
-    progress->setCancelButtonVisible(true);
-    progress->setValue(0);
-    return progress;
+    return LC_PrintExportHelper::createProgressDialog(m_context.m_parentWidget, dlgName, tr("Export Reference Manual"), initialLabel,
+                                                      maximum);
 }
 
 bool LC_HelpPagesExporter::updateProgress(LC_ProgressDialog* progress, int value, const QString& label) {
-    if (progress == nullptr) {
-        return true;
-    }
-    if (!label.isEmpty()) {
-        progress->setLabelText(label);
-    }
-    progress->setValue(value);
-    QApplication::processEvents();
-    return !progress->wasCanceled();
+    return LC_PrintExportHelper::updateProgress(progress, value, label);
 }
 
 bool LC_HelpPagesExporter::writeHtmlFile(const QString& filePath, const QString& content, QStringList& createdFiles) const {
-    QFile file(filePath);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        QMessageBox::warning(m_context.m_parentWidget, tr("Export Failed"), tr("Could not write HTML file:\n%1").arg(filePath));
-        return false;
-    }
-    const QByteArray bytes = content.toUtf8();
-    const qint64 written = file.write(bytes);
-    file.close();
-    if (written != bytes.size()) {
-        QFile::remove(filePath);
-        QMessageBox::warning(m_context.m_parentWidget, tr("Export Failed"), tr("Could not write HTML file:\n%1").arg(filePath));
-        return false;
-    }
-    createdFiles.append(filePath);
-    return true;
+    return LC_PrintExportHelper::writeHtmlFile(m_context.m_parentWidget, filePath, content, createdFiles);
 }
 
 void LC_HelpPagesExporter::cleanupHtmlExportArtifacts(const QStringList& createdFiles, const QString& createdAssetsDir,
                                                       const QString& createdOutDir) {
-    for (const QString& filePath : createdFiles) {
-        if (!filePath.isEmpty() && QFile::exists(filePath)) {
-            QFile::remove(filePath);
-        }
-    }
-    if (!createdAssetsDir.isEmpty()) {
-        QDir().rmdir(createdAssetsDir);
-    }
-    if (!createdOutDir.isEmpty()) {
-        QDir().rmdir(createdOutDir);
-    }
+    LC_PrintExportHelper::cleanupHtmlExportArtifacts(createdFiles, createdAssetsDir, createdOutDir);
 }
 
 bool LC_HelpPagesExporter::exportSingleHtmlManual(const LC_HelpExportOptions& options, const QString& versionText,
@@ -487,13 +450,12 @@ bool LC_HelpPagesExporter::exportSingleHtmlManual(const LC_HelpExportOptions& op
     const QFileInfo fileInfo(options.m_htmlFilePath);
     const QString absFile = fileInfo.absoluteFilePath();
     LC_PrintExportHelper::showExportCompletionConfirmation(
-        m_context.m_parentWidget,
-        tr("Reference Manual HTML exported successfully."),
-        absFile,
-        fileInfo.absolutePath(),
-        absFile,
-        tr("Open in Browser"));
-    return true;
+          m_context.m_parentWidget,
+          tr("Reference Manual HTML exported successfully."),
+          absFile,
+          fileInfo.absolutePath(),
+          absFile,
+          tr("Open in Browser"));
     return true;
 }
 

@@ -22,10 +22,15 @@
 
 #include "lc_defaultactioncontext.h"
 
+#include <QTimer>
+
+#include "lc_action_group_manager.h"
 #include "lc_action_options_manager.h"
 #include "lc_command_manager.h"
 #include "lc_coordinates_widget.h"
+#include "lc_help_browser_widget.h"
 #include "lc_qtstatusbarmanager.h"
+#include "qc_applicationwindow.h"
 #include "qg_actionhandler.h"
 #include "qg_commandwidget.h"
 #include "qg_mousewidget.h"
@@ -132,4 +137,28 @@ QString LC_DefaultActionContext::msgAvailableCommands() const {
         return m_commandManager->msgAvailableCommands();
     }
     return QObject::tr("Available commands:");
+}
+
+void LC_DefaultActionContext::doShowHelpForActionType(RS2::ActionType actionType) const {
+    QTimer::singleShot(30, [this, actionType]() {
+        m_helpBrowserWidget->showAction(actionType);
+    });
+}
+
+void LC_DefaultActionContext::updateHelpBrowserWidgetForCommand(RS2::ActionType actionType) {
+    if (m_helpBrowserWidget != nullptr) {
+        if (m_helpBrowserWidget->getShowToolHelpWhenToolInvoked()) {
+            if (actionType == RS2::ActionEditKillAllActions) {
+                actionType = RS2::ActionDefault;
+            }
+            doShowHelpForActionType(actionType);
+        }
+    }
+}
+
+void LC_DefaultActionContext::updateHelpBrowserWidgetForCurrentCommand() {
+    auto currentAction =  m_actionHandler->getCurrentAction();
+    if (currentAction != nullptr) {
+        doShowHelpForActionType(currentAction->rtti());
+    }
 }

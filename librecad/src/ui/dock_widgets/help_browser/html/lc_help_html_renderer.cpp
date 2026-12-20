@@ -23,35 +23,18 @@
 #include "lc_help_html_renderer.h"
 
 #include <algorithm>
-#include <QBuffer>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QIcon>
 #include <QImageReader>
 #include <QPixmap>
 #include <QRegularExpression>
 #include <QSvgRenderer>
 #include <QBuffer>
 #include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QIcon>
-#include <QPixmap>
-#include <QRegularExpression>
 #include "rs_debug.h"
 
 namespace {
-    QString buildCssFontFamilyList(const QString& customFamily, const QString& defaultStack) {
-        const QString trimmed = customFamily.trimmed();
-        if (trimmed.isEmpty()) {
-            return defaultStack;
-        }
-        QString escaped = trimmed;
-        escaped.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
-        escaped.replace(QLatin1Char('"'), QStringLiteral("\\\""));
-        return QStringLiteral("\"%1\", %2").arg(escaped, defaultStack);
-    }
 
     QString replaceImgSrcAttr(QString attrs, const QString& newSrc) {
         static const QRegularExpression reSrc(QStringLiteral("(\\bsrc\\s*=\\s*\")([^\"]*)(\")"), QRegularExpression::CaseInsensitiveOption);
@@ -79,65 +62,7 @@ namespace {
         return src;
     }
 
-    bool loadExportResourceBytes(const QString& resourcePath, QByteArray& outBytes, QString& outMimeType, QString& outExtension) {
-        QFile file(resourcePath);
-        if (file.open(QIODevice::ReadOnly)) {
-            const QByteArray raw = file.readAll();
-            file.close();
 
-            const QString lower = resourcePath.toLower();
-            if (lower.endsWith(QStringLiteral(".lci")) || lower.endsWith(QStringLiteral(".svg"))) {
-                const QString text = QString::fromUtf8(raw);
-                if (text.contains(QStringLiteral("<svg"), Qt::CaseInsensitive)) {
-                    outBytes = raw;
-                    outMimeType = QStringLiteral("image/svg+xml");
-                    outExtension = QStringLiteral("svg");
-                    return true;
-                }
-            }
-            if (lower.endsWith(QStringLiteral(".png"))) {
-                outBytes = raw;
-                outMimeType = QStringLiteral("image/png");
-                outExtension = QStringLiteral("png");
-                return true;
-            }
-            if (lower.endsWith(QStringLiteral(".jpg")) || lower.endsWith(QStringLiteral(".jpeg"))) {
-                outBytes = raw;
-                outMimeType = QStringLiteral("image/jpeg");
-                outExtension = QStringLiteral("jpg");
-                return true;
-            }
-            if (lower.endsWith(QStringLiteral(".gif"))) {
-                outBytes = raw;
-                outMimeType = QStringLiteral("image/gif");
-                outExtension = QStringLiteral("gif");
-                return true;
-            }
-            if (lower.endsWith(QStringLiteral(".webp"))) {
-                outBytes = raw;
-                outMimeType = QStringLiteral("image/webp");
-                outExtension = QStringLiteral("webp");
-                return true;
-            }
-        }
-
-        const QIcon icon(resourcePath);
-        if (!icon.isNull()) {
-            const QPixmap pixmap = icon.pixmap(96, 96);
-            if (!pixmap.isNull()) {
-                QByteArray pngBytes;
-                QBuffer buf(&pngBytes);
-                buf.open(QIODevice::WriteOnly);
-                if (pixmap.save(&buf, "PNG")) {
-                    outBytes = pngBytes;
-                    outMimeType = QStringLiteral("image/png");
-                    outExtension = QStringLiteral("png");
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
 
     QString extractHtmlAttr(const QString& attrs, const QString& attrName) {
         const QRegularExpression re(
@@ -234,6 +159,110 @@ namespace {
         }
         return html;
     }
+
+
+    bool pixmapToPngBytes(const QPixmap& pixmap, QByteArray& outBytes, QString& outMimeType, QString& outExtension) {
+        if (pixmap.isNull()) {
+            return false;
+        }
+        QByteArray pngBytes;
+        QBuffer buf(&pngBytes);
+        buf.open(QIODevice::WriteOnly);
+        if (!pixmap.save(&buf, "PNG")) {
+            return false;
+        }
+        outBytes = pngBytes;
+        outMimeType = QStringLiteral("image/png");
+        outExtension = QStringLiteral("png");
+        return true;
+    }
+
+    bool loadExportResourceBytes(const QString& resourcePath, QByteArray& outBytes, QString& outMimeType, QString& outExtension) {
+        QFile file(resourcePath);
+        if (file.open(QIODevice::ReadOnly)) {
+            const QByteArray raw = file.readAll();
+            file.close();
+
+            const QString lower = resourcePath.toLower();
+            if (lower.endsWith(QStringLiteral(".lci")) || lower.endsWith(QStringLiteral(".svg"))) {
+                const QString text = QString::fromUtf8(raw);
+                if (text.contains(QStringLiteral("<svg"), Qt::CaseInsensitive)) {
+                    outBytes = raw;
+                    outMimeType = QStringLiteral("image/svg+xml");
+                    outExtension = QStringLiteral("svg");
+                    return true;
+                }
+            }
+            if (lower.endsWith(QStringLiteral(".png"))) {
+                outBytes = raw;
+                outMimeType = QStringLiteral("image/png");
+                outExtension = QStringLiteral("png");
+                return true;
+            }
+            if (lower.endsWith(QStringLiteral(".jpg")) || lower.endsWith(QStringLiteral(".jpeg"))) {
+                outBytes = raw;
+                outMimeType = QStringLiteral("image/jpeg");
+                outExtension = QStringLiteral("jpg");
+                return true;
+            }
+            if (lower.endsWith(QStringLiteral(".gif"))) {
+                outBytes = raw;
+                outMimeType = QStringLiteral("image/gif");
+                outExtension = QStringLiteral("gif");
+                return true;
+            }
+            if (lower.endsWith(QStringLiteral(".webp"))) {
+                outBytes = raw;
+                outMimeType = QStringLiteral("image/webp");
+                outExtension = QStringLiteral("webp");
+                return true;
+            }
+        }
+
+        const QIcon icon(resourcePath);
+        if (!icon.isNull()) {
+            return pixmapToPngBytes(icon.pixmap(96, 96), outBytes, outMimeType, outExtension);
+        }
+        return false;
+    }
+
+    QString assetHintFromSource(const QString& rawSrc) {
+        const QUrl url(rawSrc);
+        if (!url.scheme().isEmpty() && !rawSrc.startsWith(QStringLiteral("qrc:/"))) {
+            const QString combined = url.host() + url.path();
+            if (!combined.isEmpty()) {
+                return combined;
+            }
+        }
+        return rawSrc;
+    }
+
+    bool resolveResourceBytes(const QString& rawSrc,
+                              const QMap<QUrl, QPixmap>& preloadedResources,
+                              QString& outCacheKey,
+                              QByteArray& outBytes,
+                              QString& outMimeType,
+                              QString& outExtension) {
+        if (!preloadedResources.isEmpty()) {
+            const auto preIt = preloadedResources.constFind(QUrl(rawSrc));
+            if (preIt != preloadedResources.constEnd()) {
+                if (pixmapToPngBytes(preIt.value(), outBytes, outMimeType, outExtension)) {
+                    outCacheKey = rawSrc;
+                    return true;
+                }
+            }
+        }
+
+        const QString resourcePath = normalizeResourcePath(rawSrc);
+        if (!resourcePath.startsWith(QStringLiteral(":/"))) {
+            return false;
+        }
+        if (!loadExportResourceBytes(resourcePath, outBytes, outMimeType, outExtension)) {
+            return false;
+        }
+        outCacheKey = resourcePath;
+        return true;
+    }
 }
 
 QString LC_HelpHtmlRenderer::renderPageAnchor(const QString& anchorId) {
@@ -267,7 +296,20 @@ QString LC_HelpHtmlRenderer::renderPdfTreeBackLinks(const LC_HelpHtmlOptions& ht
     return renderPdfBackLinksHtml(htmlOptions.m_includePdfNavLinks, includeToc, parentAnchor, parentTitle);
 }
 
-QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html, QString& outExtraCss) {
+QString LC_HelpHtmlRenderer::buildCssFontFamilyList(const QString& customFamily, const QString& defaultStack) {
+    const QString trimmed = customFamily.trimmed();
+    if (trimmed.isEmpty()) {
+        return defaultStack;
+    }
+    QString escaped = trimmed;
+    escaped.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\\\""));
+    return QStringLiteral("\"%1\", %2").arg(escaped, defaultStack);
+}
+
+QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html,
+                                                          QString& outExtraCss,
+                                                          const QMap<QUrl, QPixmap>& preloadedResources) {
     outExtraCss.clear();
     static const QRegularExpression reImg(QStringLiteral("<img\\b([^>]*)>"), QRegularExpression::CaseInsensitiveOption);
 
@@ -291,29 +333,28 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html, QSt
 
         const QString attrs = m.captured(1);
         const QString rawSrc = unescapeHtmlSimple(extractHtmlAttr(attrs, QStringLiteral("src")));
-        const QString resourcePath = normalizeResourcePath(rawSrc);
-
-        if (!resourcePath.startsWith(QStringLiteral(":/"))) {
-            result.append(m.captured(0));
-            continue;
-        }
+        const QString normalizedSrc = normalizeResourcePath(rawSrc);
+        const QString lookupKey = (!preloadedResources.isEmpty() && preloadedResources.contains(QUrl(rawSrc)))
+                                      ? rawSrc
+                                      : normalizedSrc;
 
         CachedResource entry;
-        const auto found = cache.constFind(resourcePath);
+        const auto found = cache.constFind(lookupKey);
         if (found != cache.constEnd()) {
             entry = found.value();
         }
         else {
+            QString resolvedKey;
             QByteArray bytes;
             QString mimeType;
             QString ext;
-            if (!loadExportResourceBytes(resourcePath, bytes, mimeType, ext)) {
+            if (!resolveResourceBytes(rawSrc, preloadedResources, resolvedKey, bytes, mimeType, ext)) {
                 result.append(m.captured(0));
                 continue;
             }
             entry.m_className = QStringLiteral("doc-res-%1").arg(nextClassIndex++);
             entry.m_dataUri = QStringLiteral("data:%1;base64,%2").arg(mimeType, QString::fromLatin1(bytes.toBase64()));
-            cache.insert(resourcePath, entry);
+            cache.insert(resolvedKey, entry);
             outExtraCss += QStringLiteral(".%1 { background-image: url(\"%2\"); }").arg(entry.m_className, entry.m_dataUri);
         }
 
@@ -327,8 +368,10 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html, QSt
         if (wOk && hOk && wPx > 0 && hPx > 0) {
             const QString altText = unescapeHtmlSimple(extractHtmlAttr(attrs, QStringLiteral("alt")));
             const QString titleText = unescapeHtmlSimple(extractHtmlAttr(attrs, QStringLiteral("title")));
-            QString span = QStringLiteral("<span class=\"doc-ico %1\" style=\"width: %2px; height: %3px;\" role=\"img\"").
-                           arg(entry.m_className).arg(wPx).arg(hPx);
+            QString span = QStringLiteral("<span class=\"doc-ico %1\" style=\"width: %2px; height: %3px;\" role=\"img\"")
+                               .arg(entry.m_className)
+                               .arg(wPx)
+                               .arg(hPx);
             if (!altText.isEmpty()) {
                 span += QStringLiteral(" aria-label=\"%1\"").arg(altText.toHtmlEscaped());
             }
@@ -339,11 +382,7 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html, QSt
             result.append(span);
         }
         else {
-            QString updatedAttrs = attrs;
-            static const QRegularExpression reSrc(
-                QStringLiteral("(\\bsrc\\s*=\\s*\")([^\"]*)(\")"), QRegularExpression::CaseInsensitiveOption);
-            updatedAttrs.replace(reSrc, QStringLiteral("\\1") + entry.m_dataUri + QStringLiteral("\\3"));
-            result.append(QStringLiteral("<img") + updatedAttrs + QStringLiteral(">"));
+            result.append(replaceImgSrcAttr(attrs, entry.m_dataUri));
         }
     }
 
@@ -351,9 +390,11 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesInline(const QString& html, QSt
     return result;
 }
 
-QString LC_HelpHtmlRenderer::rewriteHtmlResourcesToAssetsDir(const QString& html, const QString& assetsDirPath,
-                                                             const QString& assetsRelPrefix,
-                                                             QHash<QString, QString>& resourceToAssetRelPath) {
+QString LC_HelpHtmlRenderer::rewriteHtmlResourcesToAssetsDir(const QString& html,
+                                                                 const QString& assetsDirPath,
+                                                                 const QString& assetsRelPrefix,
+                                                                 QHash<QString, QString>& resourceToAssetRelPath,
+                                                                 const QMap<QUrl, QPixmap>& preloadedResources) {
     QDir().mkpath(assetsDirPath);
 
     QSet<QString> usedFilenames;
@@ -375,23 +416,22 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesToAssetsDir(const QString& html
 
         const QString attrs = m.captured(1);
         const QString rawSrc = unescapeHtmlSimple(extractHtmlAttr(attrs, QStringLiteral("src")));
-        const QString resourcePath = normalizeResourcePath(rawSrc);
+        const QString normalizedSrc = normalizeResourcePath(rawSrc);
+        const QString lookupKey = (!preloadedResources.isEmpty() && preloadedResources.contains(QUrl(rawSrc)))
+                                      ? rawSrc
+                                      : normalizedSrc;
 
-        if (!resourcePath.startsWith(QStringLiteral(":/"))) {
-            result.append(m.captured(0));
-            continue;
-        }
-
-        QString relPath = resourceToAssetRelPath.value(resourcePath);
+        QString relPath = resourceToAssetRelPath.value(lookupKey);
         if (relPath.isEmpty()) {
+            QString resolvedKey;
             QByteArray bytes;
             QString mimeType;
             QString ext;
-            if (!loadExportResourceBytes(resourcePath, bytes, mimeType, ext)) {
+            if (!resolveResourceBytes(rawSrc, preloadedResources, resolvedKey, bytes, mimeType, ext)) {
                 result.append(m.captured(0));
                 continue;
             }
-            const QString fileName = uniqueAssetFilename(resourcePath, ext, usedFilenames);
+            const QString fileName = uniqueAssetFilename(assetHintFromSource(resolvedKey), ext, usedFilenames);
             usedFilenames.insert(fileName);
 
             QFile outFile(QDir(assetsDirPath).filePath(fileName));
@@ -403,18 +443,17 @@ QString LC_HelpHtmlRenderer::rewriteHtmlResourcesToAssetsDir(const QString& html
             outFile.close();
 
             relPath = assetsRelPrefix + fileName;
-            resourceToAssetRelPath.insert(resourcePath, relPath);
+            resourceToAssetRelPath.insert(resolvedKey, relPath);
         }
 
-        QString updatedAttrs = attrs;
-        static const QRegularExpression reSrc(QStringLiteral("(\\bsrc\\s*=\\s*\")([^\"]*)(\")"), QRegularExpression::CaseInsensitiveOption);
-        updatedAttrs.replace(reSrc, QStringLiteral("\\1") + relPath.toHtmlEscaped() + QStringLiteral("\\3"));
-        result.append(QStringLiteral("<img") + updatedAttrs + QStringLiteral(">"));
+        result.append(replaceImgSrcAttr(attrs, relPath.toHtmlEscaped()));
     }
 
     result.append(html.mid(lastPos));
     return result;
 }
+
+
 
 QString LC_HelpHtmlRenderer::unlinkMissingAnchorsInSingleHtml(const QString& html) {
     const QSet<QString> definedAnchors = collectHtmlAnchors(html);

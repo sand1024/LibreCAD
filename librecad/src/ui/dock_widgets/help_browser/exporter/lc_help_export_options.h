@@ -24,13 +24,9 @@
 #define LC_HELP_EXPORT_OPTIONS_H
 
 #include <QString>
+#include "lc_print_export_helper.h"
 
-enum class LC_HelpExportDestination {
-    PdfFile,
-    Printer,
-    SingleHtmlFile,
-    MultiPageHtmlDir
-};
+using LC_HelpExportDestination = LC_ExportDestination;
 
 enum class LC_HelpPrintPaperSize {
     A4,

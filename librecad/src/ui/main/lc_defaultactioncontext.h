@@ -25,6 +25,7 @@
 #include "lc_actioncontext.h"
 #include "lc_propertysheetwidget.h"
 
+class LC_HelpBrowserWidget;
 class LC_CoordinatesWidget;
 class QG_ActionHandler;
 class LC_QTStatusbarManager;
@@ -47,6 +48,9 @@ public:
     void commandPrompt(const QString &message) override;
     void updateCoordinateWidget(const RS_Vector &abs, const RS_Vector &rel, bool updateFormat) override;
     void setPropertySheetWidget(LC_PropertySheetWidget* widget);
+    void setHelpBrowserWidget(LC_HelpBrowserWidget* widget) {
+        m_helpBrowserWidget = widget;
+    };
 
     void setActionOptionsManager(LC_ActionOptionsManager *actionOptionsManager){
         m_actionOptionsManager = actionOptionsManager;
@@ -67,6 +71,7 @@ public:
     void setStatusBarManager(LC_QTStatusbarManager *statusBarManager){
         m_statusBarManager = statusBarManager;
     }
+
     void setDocumentAndView(RS_Document *document, RS_GraphicView *view) override;
     void setSnapMode(const RS_SnapMode& mode) override;
     void setCurrentAction(RS2::ActionType, void* data) override;
@@ -77,6 +82,11 @@ public:
     bool checkCommand(const QString& cmd, const QString& str, RS2::ActionType action = RS2::ActionNone) const override;
     QString command(const QString& cmd) const override;
     QString msgAvailableCommands() const override;
+    void doShowHelpForActionType(RS2::ActionType actionType) const;
+
+    void updateHelpBrowserWidgetForCommand(RS2::ActionType actionType) override;
+    void updateHelpBrowserWidgetForCurrentCommand() override;
+
 protected:
     void deleteActionHandler() const;
 private:
@@ -88,6 +98,7 @@ private:
     QG_ActionHandler* m_actionHandler{nullptr};
     LC_PropertySheetWidget* m_propertySheetWidget{nullptr};
     LC_CommandManager* m_commandManager{nullptr};
+    LC_HelpBrowserWidget* m_helpBrowserWidget {nullptr};
 };
 
 #endif

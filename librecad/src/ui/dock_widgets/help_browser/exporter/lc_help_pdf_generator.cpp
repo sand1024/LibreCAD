@@ -266,48 +266,21 @@ bool LC_HelpPdfGenerator::generate(QWidget* parent, const LC_HelpExportOptions& 
     preparePageOptions(options, versionText, footerLeftText, pageOptions);
 
     QPrinter printer(QPrinter::ScreenResolution);
-    LC_PrintableHtmlRenderer::configurePrinter(printer, pageOptions, toPdf, options.m_pdfFilePath);
-
-    if (!toPdf) {
-        QPrintDialog printDialog(&printer, parent);
-        printDialog.setWindowTitle(tr("Print Reference Manual"));
-        if (printDialog.exec() != QDialog::Accepted) {
-            return false;
-        }
-    }
-
-    // LC_ProgressDialog progress(parent, QStringLiteral("DocsExportProgress"), tr("Preparing reference manual..."), tr("Cancel"), 0, 100);
-    // progress.setWindowTitle(tr("Export Reference Manual"));
-    // progress.setWindowModality(Qt::WindowModal);
-    // progress.setMinimumDuration(250);
-    // progress.setValue(0);
-    // QApplication::processEvents();
+    if (!LC_PrintExportHelper::preparePrinter(parent, printer, pageOptions, toPdf, options.m_pdfFilePath,
+                                              tr("Print Reference Manual"))) {
+        return false;
+                                              }
 
     bool completed = false;
     {
-        QPrinter printer(QPrinter::ScreenResolution);
-        LC_PrintableHtmlRenderer::configurePrinter(printer, pageOptions, toPdf, options.m_pdfFilePath);
-
-        if (!toPdf) {
-            QPrintDialog printDialog(&printer, parent);
-            printDialog.setWindowTitle(tr("Print Reference Manual"));
-            if (printDialog.exec() != QDialog::Accepted) {
-                return false;
-            }
-        }
-
-        LC_ProgressDialog progress(parent, QStringLiteral("DocsExportProgress"), tr("Preparing reference manual..."), tr("Cancel"), 0, 100);
-        progress.setWindowTitle(tr("Export Reference Manual"));
-        progress.setWindowModality(Qt::WindowModal);
-        progress.setMinimumDuration(250);
-        progress.setCancelButtonVisible(true);
-        progress.setValue(0);
+        auto progress = LC_PrintExportHelper::createProgressDialog(
+            parent, QStringLiteral("DocsExportProgress"), tr("Export Reference Manual"), tr("Preparing reference manual..."), 100);
         QApplication::processEvents();
 
-        completed = doGenerate(options, pureCss, chunkBuilder, toPdf, pageOptions, printer, progress);
+        completed = doGenerate(options, pureCss, chunkBuilder, toPdf, pageOptions, printer, *progress);
 
         if (completed) {
-            progress.setValue(100);
+            progress->setValue(100);
         }
     }
 

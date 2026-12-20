@@ -27,9 +27,11 @@
 #include <QCoreApplication>
 #include <QList>
 #include <QSet>
+#include <QMap>
 #include <QPalette>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 
 #include "lc_msg_text.h"
 
@@ -205,6 +207,7 @@ public:
     static int subgroupIconSizePx(const LC_HelpHtmlOptions& options);
     static int headerIconSizePx(const LC_HelpHtmlOptions& options);
 
+    static QString buildCssFontFamilyList(const QString& customFamily, const QString& defaultStack);
     static QString buildInAppStylesheet(const QPalette& palette, const LC_HelpHtmlOptions& options);
     static QString buildPdfCssRules(int bodyFontPt = 10,
                                     const QString& primaryFontFamily = QString(),
@@ -217,6 +220,7 @@ public:
                                              const QString& extraCss = QString(),
                                              const QString& primaryFontFamily = QString(),
                                              const QString& monospaceFontFamily = QString());
+
 
     static QString wrapHtmlDocument(const QString& title,
                                     const QString& css,
@@ -312,11 +316,15 @@ public:
                                           const QString& parentPageId,
                                           const QString& parentTitle,
                                           QString& outUpHref);
-    static QString rewriteHtmlResourcesInline(const QString& html, QString& outExtraCss);
+    
+    static QString rewriteHtmlResourcesInline(const QString& html,
+                                              QString& outExtraCss,
+                                              const QMap<QUrl, QPixmap>& preloadedResources = {});
     static QString rewriteHtmlResourcesToAssetsDir(const QString& html,
                                                    const QString& assetsDirPath,
                                                    const QString& assetsRelPrefix,
-                                                   QHash<QString, QString>& resourceToAssetRelPath);
+                                                   QHash<QString, QString>& resourceToAssetRelPath,
+                                                   const QMap<QUrl, QPixmap>& preloadedResources = {});
     static QString unlinkMissingAnchorsInSingleHtml(const QString& html);
     static QString rewriteLinksForMultiPageHtml(const QString& html,
                                                 const QHash<QString, QString>& pageIdToFilename,

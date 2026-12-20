@@ -323,8 +323,8 @@ void LC_HelpBrowserWidget::finalizePages() {
 
         const QString parentId = page->parentId();
         if (!parentId.isEmpty() && ui->categoryBrowser->pageById(parentId) == nullptr) {
-            LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Missing parentId "
-                   << parentId << " for page " << page->id() << " - resetting to root.";
+            LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Missing parentId ["
+                   << parentId << "] for page [" << page->id() << "]. Resetting to root.";
             page->setParentId(QString());
         }
     });
@@ -474,8 +474,8 @@ void LC_HelpBrowserWidget::validatePageLinks() const {
 
             if (ui->categoryBrowser->pageById(targetPageId) == nullptr) {
                 reported.insert(reportKey);
-                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): page " << source
-                       << " - missing page " << targetPageId << " for link " << href;
+                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): MISSING_PAGE. Source page [" << source
+                       << "] Target [" << targetPageId << "] link [" << href << "]";
                 continue;
             }
 
@@ -494,8 +494,8 @@ void LC_HelpBrowserWidget::validatePageLinks() const {
             }
             if (!targetAnchorIds.contains(anchorToCheck)) {
                 reported.insert(reportKey);
-                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): page " << source
-                       << " - missing anchor " << anchorToCheck << " in " << targetPageId << " for link " << href;
+                LC_ERR << "LC_HelpBrowserWidget::finalizePages(): MISSING ANCHOR. Source Page [" << source
+                       << "] Anchor [" << anchorToCheck << "] Target [" << targetPageId << "] For link [" << href << "]";
             }
         }
     });
