@@ -82,6 +82,8 @@ public:
     static void collectKeywordDefaults(const QString& key, QString& outKw, QStringList& outAliases);
 
     void migrateLegacyAliasIfNeeded(const LC_ActionTypeMapper* mapper);
+
+    QString getActiveLoadedConfigName() const {return m_activeConfig.name;}
 private:
     void populateFactoryDefaults();
     void registerCommandTrigger(const QString& trigger, RS2::ActionType action);

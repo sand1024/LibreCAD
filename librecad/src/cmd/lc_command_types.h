@@ -27,6 +27,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "lc_settings_app_state.h"
+
 struct CommandDefinition {
     QString actionName;               // Canonical action name (e.g. "DrawLine")
     QString customCommand;        // User override for full command (empty = inherit default, "-" = suppress)
@@ -41,7 +43,7 @@ struct KeywordDefinition {
 };
 
 struct CommandsConfig {
-    QString name;
+    QString name = CFG_AppState::DEFAULT_THEME_KEY;
     QList<CommandDefinition> commands;
     QList<KeywordDefinition> keywords;
 };
