@@ -444,5 +444,6 @@
         <file alias="docs_home.lci">docs_home.svg</file>
         <file alias="widget_help.lci">widget_help.svg</file>
         <file alias="ui_whats_this.lci">ui_whats_this.svg</file>
+        <file alias="cheatsheets.lci">cheatsheets.svg</file>
     </qresource>
 </RCC>
