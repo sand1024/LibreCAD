@@ -167,11 +167,11 @@ namespace {
         }
 
         html += QStringLiteral("<table class=\"data-table\" width=\"100%\"><thead><tr>");
-        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1</th>").arg(
+        html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>").arg(
             LC_HelpHtmlFormatterActions::tr("Tool").toHtmlEscaped());
-        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1</th>").arg(
+        html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>").arg(
             LC_HelpHtmlFormatterActions::tr("Shortcut").toHtmlEscaped());
-        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1</th>").arg(
+        html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>").arg(
             LC_HelpHtmlFormatterActions::tr("Command line").toHtmlEscaped());
         html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>").arg(
             LC_HelpHtmlFormatterActions::tr("Description").toHtmlEscaped());
@@ -181,11 +181,11 @@ namespace {
             const QString iconHtml = LC_HelpHtmlRenderer::renderInlineIcon(row.m_iconPath, iconPx);
             html += QStringLiteral("<tr>");
             html += QStringLiteral(
-                    "<td class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1<a href=\"action-help:%2\"><strong>%3</strong></a></td>")
+                    "<td align=\"left\" valign=\"top\">%1<a href=\"action-help:%2\"><strong>%3</strong></a></td>")
                .arg(iconHtml, row.m_id.toHtmlEscaped(), row.m_title.toHtmlEscaped());
-            html += QStringLiteral("<td class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1</td>").arg(
+            html += QStringLiteral("<td align=\"left\" valign=\"top\">%1</td>").arg(
                 shortcutFormatter(row.m_invocation));
-            html += QStringLiteral("<td class=\"col-compact\" width=\"1%\" align=\"left\" valign=\"top\">%1</td>").arg(
+            html += QStringLiteral("<td align=\"left\" valign=\"top\">%1</td>").arg(
                 commandFormatter(row.m_invocation));
             html += QStringLiteral("<td align=\"left\" valign=\"top\">%1</td>").arg(row.m_description.toHtmlEscaped());
             html += QStringLiteral("</tr>");

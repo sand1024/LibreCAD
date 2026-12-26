@@ -23,6 +23,7 @@
 #include "lc_cheatsheet_generator.h"
 
 #include <algorithm>
+#include <functional>
 #include <QAbstractTextDocumentLayout>
 #include <QApplication>
 #include <QCollator>
@@ -64,8 +65,7 @@ namespace {
             }
 
             QString text = raw;
-            static const QRegularExpression htmlTagOrEntityRe(
-                QStringLiteral("<[^>]+>|&(?:#\\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);"));
+            static const QRegularExpression htmlTagOrEntityRe(QStringLiteral("<[^>]+>|&(?:#\\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);"));
             if (htmlTagOrEntityRe.match(text).hasMatch()) {
                 if (scratchDoc != nullptr) {
                     scratchDoc->setHtml(text);
@@ -85,9 +85,7 @@ namespace {
             return text.simplified();
         }
 
-        static QString cleanDescription(const QString& rawDesc,
-                                        const QString& actionName,
-                                        const QString& shortcut = QString(),
+        static QString cleanDescription(const QString& rawDesc, const QString& actionName, const QString& shortcut = QString(),
                                         QTextDocument* scratchDoc = nullptr) {
             QString desc = cleanPlainText(rawDesc, scratchDoc);
             const QString cleanName = cleanPlainText(actionName, scratchDoc);
@@ -126,19 +124,18 @@ namespace {
                 return QStringLiteral("<td class=\"icon-col\" width=\"22\" valign=\"middle\"></td>");
             }
             return QStringLiteral(
-                       "<td class=\"icon-col\" width=\"22\" valign=\"middle\">"
-                       "<img src=\"%1\" width=\"18\" height=\"18\" style=\"vertical-align: middle;\"></td>")
-                .arg(iconUrl.toHtmlEscaped());
+                "<td class=\"icon-col\" width=\"22\" valign=\"middle\">"
+                "<img src=\"%1\" width=\"18\" height=\"18\" style=\"vertical-align: middle;\"></td>").arg(iconUrl.toHtmlEscaped());
         }
 
         static QString actionCell(const QString& rawName, const QString& groupNameSuffix = QString()) {
             const QString name = cleanPlainText(rawName);
-            QString cellContent = QStringLiteral("<span class=\"action-name\" style=\"vertical-align: middle;\">%1</span>")
-                                      .arg(name.toHtmlEscaped());
+            QString cellContent = QStringLiteral("<span class=\"action-name\" style=\"vertical-align: middle;\">%1</span>").arg(
+                name.toHtmlEscaped());
 
             if (!groupNameSuffix.isEmpty()) {
-                cellContent += QStringLiteral("&nbsp;<span class=\"continued-text\">(%1)</span>")
-                                   .arg(cleanPlainText(groupNameSuffix).toHtmlEscaped());
+                cellContent += QStringLiteral("&nbsp;<span class=\"continued-text\">(%1)</span>").arg(
+                    cleanPlainText(groupNameSuffix).toHtmlEscaped());
             }
 
             return QStringLiteral("<td class=\"action-cell\" width=\"100%\" valign=\"middle\">%1</td>").arg(cellContent);
@@ -152,21 +149,15 @@ namespace {
                     "<span class=\"empty-badge\">—</span></td>");
             }
             return QStringLiteral(
-                       "<td align=\"right\" valign=\"middle\" class=\"trigger-cell\" width=\"1%\" nowrap>"
-                       "<span class=\"keycap\" style=\"vertical-align: middle;\">%1</span></td>")
-                .arg(clean.toHtmlEscaped());
+                "<td align=\"right\" valign=\"middle\" class=\"trigger-cell\" width=\"1%\" nowrap>"
+                "<span class=\"keycap\" style=\"vertical-align: middle;\">%1</span></td>").arg(clean.toHtmlEscaped());
         }
 
-        static QString itemRow(const QString& iconCellHtml,
-                               const QString& actionCellHtml,
-                               const QString& triggerCellHtml,
-                               const QString& aliasSubRowHtml,
-                               const QString& descSubRowHtml) {
+        static QString itemRow(const QString& iconCellHtml, const QString& actionCellHtml, const QString& triggerCellHtml,
+                               const QString& aliasSubRowHtml, const QString& descSubRowHtml) {
             const bool hasAlias = !aliasSubRowHtml.isEmpty();
             const bool hasDesc = !descSubRowHtml.isEmpty();
-            const QString row1Class = (!hasAlias && !hasDesc)
-                                          ? QStringLiteral("item-row item-end")
-                                          : QStringLiteral("item-row");
+            const QString row1Class = (!hasAlias && !hasDesc) ? QStringLiteral("item-row item-end") : QStringLiteral("item-row");
 
             QString rowHtml;
             rowHtml += QStringLiteral("<tr class=\"%1\">").arg(row1Class);
@@ -194,24 +185,19 @@ namespace {
                     "<span class=\"empty-badge\">—</span></td>");
             }
             return QStringLiteral(
-                       "<td align=\"right\" valign=\"middle\" class=\"trigger-cell\" width=\"1%\" nowrap>"
-                       "<span class=\"cmd-trigger\" style=\"vertical-align: middle;\">%1</span></td>")
-                .arg(clean.toHtmlEscaped());
+                "<td align=\"right\" valign=\"middle\" class=\"trigger-cell\" width=\"1%\" nowrap>"
+                "<span class=\"cmd-trigger\" style=\"vertical-align: middle;\">%1</span></td>").arg(clean.toHtmlEscaped());
         }
 
         static QString cmdAliasSubRow(const QStringList& aliases, int colSpan, bool isEnd) {
             if (aliases.isEmpty()) {
                 return QString();
             }
-            const QString rowClass = isEnd
-                                         ? QStringLiteral("cmd-alias-row item-end")
-                                         : QStringLiteral("cmd-alias-row");
+            const QString rowClass = isEnd ? QStringLiteral("cmd-alias-row item-end") : QStringLiteral("cmd-alias-row");
             return QStringLiteral(
-                       "<tr class=\"%1\"><td></td><td colspan=\"%2\" align=\"right\" class=\"cmd-alias-cell\">"
-                       "<span class=\"cmd-alias-text\">%3</span></td></tr>")
-                .arg(rowClass)
-                .arg(colSpan)
-                .arg(aliases.join(QStringLiteral(", ")).toHtmlEscaped());
+                "<tr class=\"%1\"><td></td><td colspan=\"%2\" align=\"right\" class=\"cmd-alias-cell\">"
+                "<span class=\"cmd-alias-text\">%3</span></td></tr>").arg(rowClass).arg(colSpan).arg(
+                aliases.join(QStringLiteral(", ")).toHtmlEscaped());
         }
 
         static QString descSubRow(const QString& desc, int colSpan) {
@@ -219,16 +205,11 @@ namespace {
                 return QString();
             }
             return QStringLiteral(
-                       "<tr class=\"desc-row item-end\"><td></td><td colspan=\"%1\" class=\"action-desc\" valign=\"top\">%2</td></tr>")
-                .arg(colSpan)
-                .arg(desc.toHtmlEscaped());
+                    "<tr class=\"desc-row item-end\"><td></td><td colspan=\"%1\" class=\"action-desc\" valign=\"top\">%2</td></tr>").
+                   arg(colSpan).arg(desc.toHtmlEscaped());
         }
 
-
-        static QString categoryHeaderRow(const QString& title,
-                                         const QString& iconUrl,
-                                         int colSpan,
-                                         bool isContinuation,
+        static QString categoryHeaderRow(const QString& title, const QString& iconUrl, int colSpan, bool isContinuation,
                                          const QString& anchorId = QString()) {
             if (title.isEmpty()) {
                 return QString();
@@ -236,8 +217,8 @@ namespace {
 
             QString iconHtml;
             if (!iconUrl.isEmpty()) {
-                iconHtml = QStringLiteral("<img src=\"%1\" width=\"12\" height=\"12\" style=\"vertical-align: middle;\">&nbsp;")
-                               .arg(iconUrl.toHtmlEscaped());
+                iconHtml = QStringLiteral("<img src=\"%1\" width=\"12\" height=\"12\" style=\"vertical-align: middle;\">&nbsp;").arg(
+                    iconUrl.toHtmlEscaped());
             }
 
             QString titleHtml = cleanPlainText(title).toHtmlEscaped();
@@ -245,14 +226,12 @@ namespace {
                 titleHtml = QStringLiteral("<a name=\"%1\">%2</a>").arg(anchorId.toHtmlEscaped(), titleHtml);
             }
             if (isContinuation) {
-                titleHtml += QStringLiteral("&nbsp;<span class=\"continued-text\">%1</span>")
-                                 .arg(LC_CheatsheetGenerator::tr("(Continued)").toHtmlEscaped());
+                titleHtml += QStringLiteral("&nbsp;<span class=\"continued-text\">%1</span>").arg(
+                    LC_CheatsheetGenerator::tr("(Continued)").toHtmlEscaped());
             }
 
-            return QStringLiteral(
-                       "<tr class=\"category-header-row\"><td colspan=\"%1\" class=\"category-header-cell\">%2%3</td></tr>")
-                .arg(colSpan)
-                .arg(iconHtml, titleHtml);
+            return QStringLiteral("<tr class=\"category-header-row\"><td colspan=\"%1\" class=\"category-header-cell\">%2%3</td></tr>").
+                   arg(colSpan).arg(iconHtml, titleHtml);
         }
     };
 
@@ -291,59 +270,51 @@ namespace {
         const qreal badgePt = qMax(5.0, basePt - 1.5);
         const qreal emptyPt = qMax(5.5, basePt - 0.7);
 
-        const QString primaryCss = LC_HelpHtmlRenderer::buildCssFontFamilyList(
-            options.m_primaryFontFamily,
-            QStringLiteral("\"Segoe UI\", \"Noto Sans\", Arial, sans-serif"));
-        const QString monoCss = LC_HelpHtmlRenderer::buildCssFontFamilyList(
-            options.m_monospaceFontFamily,
-            QStringLiteral("\"Consolas\", \"DejaVu Sans Mono\", monospace"));
+        const QString primaryCss = LC_HelpHtmlRenderer::buildCssFontFamilyList(options.m_primaryFontFamily,
+                                                                               QStringLiteral(
+                                                                                   "\"Segoe UI\", \"Noto Sans\", Arial, sans-serif"));
+        const QString monoCss = LC_HelpHtmlRenderer::buildCssFontFamilyList(options.m_monospaceFontFamily,
+                                                                            QStringLiteral(
+                                                                                "\"Consolas\", \"DejaVu Sans Mono\", monospace"));
 
         QString css = QStringLiteral(
-            "body { font-family: %6; font-size: %1pt; color: #1f2328; margin: 0; padding: 0; }"
-            "table.cs-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; background-color: #ffffff; border: %8; }"
-            "table.cs-table th, table.cs-table td { border: none; }"
-            ".category-header-cell { font-size: %2pt; font-weight: bold; color: #1d3557; text-transform: uppercase; letter-spacing: 0.5px; "
-            "   background-color: #f7f9fc; padding: 3px 5px; border-bottom: 1px solid #c8d3e0; border-top: 1px solid #e6eaef; vertical-align: middle; }"
-            ".category-header-cell a { color: #1d3557; text-decoration: none; }"
-            "table.cs-table tr.item-row td { padding: 2px 3px; vertical-align: middle; background-color: #ffffff; }"
-            "table.cs-table tr.cmd-alias-row td { padding: 0px 3px 2.5px 3px; vertical-align: top; background-color: #ffffff; }"
-            "table.cs-table tr.desc-row td { padding: 0px 3px 2.5px 3px; vertical-align: top; background-color: #ffffff; }"
-            "table.cs-table tr.item-end td { border-bottom: %9; }"
-            "table.cs-table td.icon-col { width: 22px; text-align: center; vertical-align: middle; padding: 2px 2px; }"
-            "table.cs-table td.action-cell { vertical-align: middle; padding: 2px 3px; text-align: left; }"
-            ".action-name { font-weight: normal; color: #111827; font-size: %1pt; }"
-            ".action-desc { font-size: %3pt; color: #57606a; line-height: 1.15; }"
-            "table.cs-table td.trigger-cell { vertical-align: middle; padding: 2px 4px; text-align: right; white-space: nowrap; }"
-            "table.cs-table td.cmd-alias-cell { vertical-align: top; padding: 0px 4px 2.5px 3px; text-align: right; }"
-            ".cmd-trigger { font-family: %7; font-size: %4pt; font-weight: bold; color: #0550ae; letter-spacing: 0.3px; }"
-            ".cmd-alias-text { font-family: %7; font-size: %4pt; font-weight: normal; color: #57606a; letter-spacing: 0.3px; }"
-            ".keycap { font-family: %7; font-size: %4pt; font-weight: bold; color: #1f2328; letter-spacing: 0.3px; "
-            "          background-color: #f6f8fa; border: 1px solid #d0d7de; border-radius: 2px; padding: 0.5px 3px; }"
-            ".empty-badge { color: #6e7781; font-size: %5pt; font-family: %7; }"
-            ".continued-text { font-size: %4pt; font-weight: normal; color: #57606a; text-transform: none; letter-spacing: normal; }")
-            .arg(basePt)
-            .arg(catHeaderPt, 0, 'f', 1)
-            .arg(descPt, 0, 'f', 1)
-            .arg(badgePt, 0, 'f', 1)
-            .arg(emptyPt, 0, 'f', 1)
-            .arg(primaryCss, monoCss,
-                 forHtmlExport ? QStringLiteral("1px solid #e4e8ed") : QStringLiteral("none"),
-                 forHtmlExport ? QStringLiteral("1px solid #e6eaef") : QStringLiteral("0.5pt solid #e6eaef"));
+                "body { font-family: %6; font-size: %1pt; color: #1f2328; margin: 0; padding: 0; }"
+                "table.cs-table { width: 100%; border-collapse: collapse; margin-bottom: 6px; background-color: #ffffff; border: %8; }"
+                "table.cs-table th, table.cs-table td { border: none; }"
+                ".category-header-cell { font-size: %2pt; font-weight: bold; color: #1d3557; text-transform: uppercase; letter-spacing: 0.5px; "
+                "   background-color: #f7f9fc; padding: 3px 5px; border-bottom: 1px solid #c8d3e0; border-top: 1px solid #e6eaef; vertical-align: middle; }"
+                ".category-header-cell a { color: #1d3557; text-decoration: none; }"
+                "table.cs-table tr.item-row td { padding: 2px 3px; vertical-align: middle; background-color: #ffffff; }"
+                "table.cs-table tr.cmd-alias-row td { padding: 0px 3px 2.5px 3px; vertical-align: top; background-color: #ffffff; }"
+                "table.cs-table tr.desc-row td { padding: 0px 3px 2.5px 3px; vertical-align: top; background-color: #ffffff; }"
+                "table.cs-table tr.item-end td { border-bottom: %9; }"
+                "table.cs-table td.icon-col { width: 22px; text-align: center; vertical-align: middle; padding: 2px 2px; }"
+                "table.cs-table td.action-cell { vertical-align: middle; padding: 2px 3px; text-align: left; }"
+                ".action-name { font-weight: normal; color: #111827; font-size: %1pt; }"
+                ".action-desc { font-size: %3pt; color: #57606a; line-height: 1.15; }"
+                "table.cs-table td.trigger-cell { vertical-align: middle; padding: 2px 4px; text-align: right; white-space: nowrap; }"
+                "table.cs-table td.cmd-alias-cell { vertical-align: top; padding: 0px 4px 2.5px 3px; text-align: right; }"
+                ".cmd-trigger { font-family: %7; font-size: %4pt; font-weight: bold; color: #0550ae; letter-spacing: 0.3px; }"
+                ".cmd-alias-text { font-family: %7; font-size: %4pt; font-weight: normal; color: #57606a; letter-spacing: 0.3px; }"
+                ".keycap { font-family: %7; font-size: %4pt; font-weight: bold; color: #1f2328; letter-spacing: 0.3px; "
+                "          background-color: #f6f8fa; border: 1px solid #d0d7de; border-radius: 2px; padding: 0.5px 3px; }"
+                ".empty-badge { color: #6e7781; font-size: %5pt; font-family: %7; }"
+                ".continued-text { font-size: %4pt; font-weight: normal; color: #57606a; text-transform: none; letter-spacing: normal; }").
+                      arg(basePt).arg(catHeaderPt, 0, 'f', 1).arg(descPt, 0, 'f', 1).arg(badgePt, 0, 'f', 1).arg(emptyPt, 0, 'f', 1).arg(
+                          primaryCss, monoCss, forHtmlExport ? QStringLiteral("1px solid #e4e8ed") : QStringLiteral("none"),
+                          forHtmlExport ? QStringLiteral("1px solid #e6eaef") : QStringLiteral("0.5pt solid #e6eaef"));
 
         if (forHtmlExport) {
             css += QStringLiteral(
                 ".cs-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px 18px; align-items: start; }"
-                ".cs-category-card { min-width: 0; }"
-                ".cs-flat-columns { column-width: 340px; column-gap: 18px; }"
+                ".cs-category-card { min-width: 0; }" ".cs-flat-columns { column-width: 340px; column-gap: 18px; }"
                 ".cs-flat-item { break-inside: avoid; -webkit-column-break-inside: avoid; border-bottom: 1px solid #e6eaef; }"
                 "table.cs-table.cs-flat-table { margin-bottom: 0; border: none; }"
                 "table.cs-table.cs-flat-table tr.item-end td { border-bottom: none; }"
                 ".cs-overview-table th, .cs-overview-table td { vertical-align: middle; }"
-                ".cs-overview-icon { width: 22px; text-align: center; }"
-                "@media print { "
+                ".cs-overview-icon { width: 22px; text-align: center; }" "@media print { "
                 ".cs-columns { grid-template-columns: repeat(2, 1fr); gap: 10px 14px; } "
-                ".cs-flat-columns { column-width: 240px; column-gap: 14px; } "
-                "}");
+                ".cs-flat-columns { column-width: 240px; column-gap: 14px; } " "}");
         }
 
         return css;
@@ -374,13 +345,88 @@ namespace {
         return html;
     }
 
-    QList<LC_CategoryData> extractRawCategories(const QAbstractItemModel* model,
-                                                const LC_CheatsheetOptions& options,
-                                                QMap<QUrl, QPixmap>& docResources,
-                                                LC_ProgressDialog* progress,
-                                                int progressStart,
-                                                int progressSpan,
-                                                bool& outCanceled) {
+    using CategoryExtractorFn = std::function<QList<LC_CategoryData>(QMap<QUrl, QPixmap>& docResources, LC_ProgressDialog* progress,
+                                                                     int progressStart, int progressSpan, bool& outCanceled)>;
+
+    bool buildItemData(int categoryIdx, int itemIdx, const LC_CheatsheetEntry& entry, const QString& groupTitle,
+                       const LC_CheatsheetOptions& options, QMap<QUrl, QPixmap>& docResources, QTextDocument& scratchDoc,
+                       LC_CheatsheetItemData& outItem) {
+        if (options.type == CheatsheetType::Keymap) {
+            if (options.onlyAssignedShortcuts && entry.m_shortcutText.trimmed().isEmpty()) {
+                return false;
+            }
+
+            const QString resUrl = QStringLiteral("icon://act_%1_%2").arg(categoryIdx).arg(itemIdx);
+            if (!entry.m_icon.isNull()) {
+                docResources.insert(QUrl(resUrl), entry.m_icon.pixmap(48, 48));
+            }
+
+            QString desc;
+            if (options.includeDescriptions) {
+                desc = LC_CheatsheetHtmlHelper::cleanDescription(entry.m_description, entry.m_name, entry.m_shortcutText, &scratchDoc);
+            }
+
+            outItem = LC_CheatsheetItemData{};
+            outItem.m_name = entry.m_name;
+            outItem.m_groupTitle = groupTitle;
+            outItem.m_iconResUrl = !entry.m_icon.isNull() ? resUrl : QString();
+            outItem.m_triggerCellHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(entry.m_shortcutText);
+            outItem.m_desc = desc;
+            return true;
+        }
+
+        if (entry.m_isKeyword && !options.includeKeywords) {
+            return false;
+        }
+
+        const QString resUrl = QStringLiteral("icon://cmd_%1_%2").arg(categoryIdx).arg(itemIdx);
+        if (!entry.m_icon.isNull()) {
+            docResources.insert(QUrl(resUrl), entry.m_icon.pixmap(48, 48));
+        }
+
+        QString desc;
+        if (options.includeDescriptions) {
+            desc = LC_CheatsheetHtmlHelper::cleanDescription(entry.m_description, entry.m_name, QString(), &scratchDoc);
+        }
+
+        const QString cleanKey = LC_CheatsheetHtmlHelper::cleanPlainText(entry.m_keycode, &scratchDoc);
+        const bool hasKeycode = (!cleanKey.isEmpty() && cleanKey != QStringLiteral("—"));
+
+        QString row1TriggerHtml;
+        QStringList remainingTriggers;
+
+        if (hasKeycode) {
+            row1TriggerHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(cleanKey);
+            for (const QString& trig : entry.m_triggers) {
+                if (trig.compare(cleanKey, Qt::CaseInsensitive) != 0) {
+                    remainingTriggers.append(trig);
+                }
+            }
+        }
+        else if (!entry.m_triggers.isEmpty()) {
+            row1TriggerHtml = LC_CheatsheetHtmlHelper::plainTriggerCell(entry.m_triggers.first());
+            for (int i = 1; i < entry.m_triggers.size(); ++i) {
+                remainingTriggers.append(entry.m_triggers.at(i));
+            }
+        }
+        else {
+            row1TriggerHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(QString());
+        }
+
+        outItem = LC_CheatsheetItemData{};
+        outItem.m_name = entry.m_name;
+        outItem.m_groupTitle = groupTitle;
+        outItem.m_iconResUrl = !entry.m_icon.isNull() ? resUrl : QString();
+        outItem.m_triggerCellHtml = row1TriggerHtml;
+        outItem.m_aliasSubRowHtml = LC_CheatsheetHtmlHelper::cmdAliasSubRow(remainingTriggers, 2, desc.isEmpty());
+        outItem.m_desc = desc;
+        outItem.m_isKeyword = entry.m_isKeyword;
+        return true;
+    }
+
+    QList<LC_CategoryData> extractRawCategoriesFromModel(const QAbstractItemModel* model, const LC_CheatsheetOptions& options,
+                                                         QMap<QUrl, QPixmap>& docResources, LC_ProgressDialog* progress, int progressStart,
+                                                         int progressSpan, bool& outCanceled) {
         outCanceled = false;
         QList<LC_CategoryData> categories;
         const int categoriesCount = model->rowCount();
@@ -413,6 +459,7 @@ namespace {
             const int childCount = model->rowCount(groupIdx);
             for (int child = 0; child < childCount; ++child) {
                 const QModelIndex itemIdx = model->index(child, 0, groupIdx);
+                LC_CheatsheetEntry entry;
 
                 if (options.type == CheatsheetType::Keymap) {
                     const auto* sModel = qobject_cast<const LC_ShortcutsTreeModel*>(model);
@@ -420,33 +467,10 @@ namespace {
                     if (item == nullptr) {
                         continue;
                     }
-
-                    const QString shortcutText = item->getShortcutViewString();
-                    if (options.onlyAssignedShortcuts && shortcutText.isEmpty()) {
-                        continue;
-                    }
-
-                    const QString actionName = item->getName();
-                    const QIcon icon = item->getIcon();
-                    const QString resUrl = QStringLiteral("icon://act_%1_%2").arg(category).arg(child);
-                    if (!icon.isNull()) {
-                        docResources.insert(QUrl(resUrl), icon.pixmap(48, 48));
-                    }
-
-                    QString desc;
-                    if (options.includeDescriptions) {
-                        desc = LC_CheatsheetHtmlHelper::cleanDescription(
-                            item->getDescription(), actionName, shortcutText, &scratchDoc);
-                    }
-
-                    LC_CheatsheetItemData itemData;
-                    itemData.m_name = actionName;
-                    itemData.m_groupTitle = groupTitle;
-                    itemData.m_iconResUrl = !icon.isNull() ? resUrl : QString();
-                    itemData.m_triggerCellHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(shortcutText);
-                    itemData.m_desc = desc;
-
-                    catData.m_items.append(itemData);
+                    entry.m_name = item->getName();
+                    entry.m_description = item->getDescription();
+                    entry.m_icon = item->getIcon();
+                    entry.m_shortcutText = item->getShortcutViewString();
                 }
                 else {
                     const auto* cModel = qobject_cast<const LC_CommandsTreeModel*>(model);
@@ -454,64 +478,68 @@ namespace {
                     if (item == nullptr) {
                         continue;
                     }
+                    entry.m_name = item->name();
+                    entry.m_description = item->description();
+                    entry.m_icon = item->icon();
+                    entry.m_keycode = item->getKeyCode();
+                    entry.m_triggers = item->effectiveTriggers();
+                    entry.m_isKeyword = item->isKeyword();
+                }
 
-                    if (item->isKeyword() && !options.includeKeywords) {
-                        continue;
-                    }
-
-                    const QString name = item->name();
-                    const QIcon icon = item->icon();
-                    const QString resUrl = QStringLiteral("icon://cmd_%1_%2").arg(category).arg(child);
-                    if (!icon.isNull()) {
-                        docResources.insert(QUrl(resUrl), icon.pixmap(48, 48));
-                    }
-
-                    QString desc;
-                    if (options.includeDescriptions) {
-                        desc = LC_CheatsheetHtmlHelper::cleanDescription(
-                            item->description(), name, QString(), &scratchDoc);
-                    }
-
-                    const QString cleanKey = LC_CheatsheetHtmlHelper::cleanPlainText(item->getKeyCode(), &scratchDoc);
-                    const bool hasKeycode = (!cleanKey.isEmpty() && cleanKey != QStringLiteral("—"));
-                    const QStringList& allTriggers = item->effectiveTriggers();
-
-                    QString row1TriggerHtml;
-                    QStringList remainingTriggers;
-
-                    if (hasKeycode) {
-                        row1TriggerHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(cleanKey);
-                        for (const auto& trig : allTriggers) {
-                            if (trig.compare(cleanKey, Qt::CaseInsensitive) != 0) {
-                                remainingTriggers.append(trig);
-                            }
-                        }
-                    }
-                    else if (!allTriggers.isEmpty()) {
-                        row1TriggerHtml = LC_CheatsheetHtmlHelper::plainTriggerCell(allTriggers.first());
-                        for (int i = 1; i < allTriggers.size(); ++i) {
-                            remainingTriggers.append(allTriggers.at(i));
-                        }
-                    }
-                    else {
-                        row1TriggerHtml = LC_CheatsheetHtmlHelper::shortcutBadgeCell(QString());
-                    }
-
-                    LC_CheatsheetItemData itemData;
-                    itemData.m_name = name;
-                    itemData.m_groupTitle = groupTitle;
-                    itemData.m_iconResUrl = !icon.isNull() ? resUrl : QString();
-                    itemData.m_triggerCellHtml = row1TriggerHtml;
-                    itemData.m_aliasSubRowHtml = LC_CheatsheetHtmlHelper::cmdAliasSubRow(remainingTriggers, 2, desc.isEmpty());
-                    itemData.m_desc = desc;
-                    itemData.m_isKeyword = item->isKeyword();
-
-                    catData.m_items.append(itemData);
+                LC_CheatsheetItemData itemData;
+                if (buildItemData(category, child, entry, groupTitle, options, docResources, scratchDoc, itemData)) {
+                    catData.m_items.append(std::move(itemData));
                 }
             }
 
             if (!catData.m_items.isEmpty()) {
-                categories.append(catData);
+                categories.append(std::move(catData));
+            }
+        }
+
+        return categories;
+    }
+
+    QList<LC_CategoryData> extractRawCategoriesFromList(const QList<LC_CheatsheetCategory>& inputCategories,
+                                                        const LC_CheatsheetOptions& options, QMap<QUrl, QPixmap>& docResources,
+                                                        LC_ProgressDialog* progress, int progressStart, int progressSpan,
+                                                        bool& outCanceled) {
+        outCanceled = false;
+        QList<LC_CategoryData> categories;
+        const int categoriesCount = static_cast<int>(inputCategories.size());
+        QTextDocument scratchDoc;
+
+        for (int category = 0; category < categoriesCount; ++category) {
+            if (progress != nullptr) {
+                const int pct = progressStart + ((category * progressSpan) / qMax(1, categoriesCount));
+                if (!LC_PrintExportHelper::updateProgress(progress, pct, LC_CheatsheetGenerator::tr("Collecting items..."))) {
+                    outCanceled = true;
+                    return {};
+                }
+            }
+
+            const LC_CheatsheetCategory& srcCat = inputCategories.at(category);
+            const QString groupResUrl = QStringLiteral("icon://group_%1").arg(category);
+            if (!srcCat.m_icon.isNull()) {
+                docResources.insert(QUrl(groupResUrl), srcCat.m_icon.pixmap(32, 32));
+            }
+
+            LC_CategoryData catData;
+            catData.m_title = srcCat.m_title;
+            catData.m_anchorId = QStringLiteral("cat_%1").arg(category);
+            catData.m_iconResUrl = !srcCat.m_icon.isNull() ? groupResUrl : QString();
+
+            const int entryCount = static_cast<int>(srcCat.m_entries.size());
+            for (int child = 0; child < entryCount; ++child) {
+                LC_CheatsheetItemData itemData;
+                if (buildItemData(category, child, srcCat.m_entries.at(child), srcCat.m_title, options, docResources, scratchDoc,
+                                  itemData)) {
+                    catData.m_items.append(std::move(itemData));
+                }
+            }
+
+            if (!catData.m_items.isEmpty()) {
+                categories.append(std::move(catData));
             }
         }
 
@@ -571,7 +599,6 @@ namespace {
         return result;
     }
 
-
     QList<LC_CategoryData> prepareCategoriesForLayout(const QList<LC_CategoryData>& rawCategories, const LC_CheatsheetOptions& options) {
         if (!options.groupByCategory) {
             return prepareFlatLayout(rawCategories, options);
@@ -592,17 +619,9 @@ namespace {
         return categories;
     }
 
-    QList<LC_PageData> packPages(const QList<LC_CategoryData>& categories,
-                                 int numCols,
-                                 qreal colWidth,
-                                 qreal maxColHeight,
-                                 const QString& cssTag,
-                                 QTextDocument& probeDoc,
-                                 QHash<QString, int>& outCategoryFirstPageIndex,
-                                 LC_ProgressDialog* progress,
-                                 int progressStart,
-                                 int progressSpan,
-                                 bool& outCanceled) {
+    QList<LC_PageData> packPages(const QList<LC_CategoryData>& categories, int numCols, qreal colWidth, qreal maxColHeight,
+                                 const QString& cssTag, QTextDocument& probeDoc, QHash<QString, int>& outCategoryFirstPageIndex,
+                                 LC_ProgressDialog* progress, int progressStart, int progressSpan, bool& outCanceled) {
         outCanceled = false;
         QList<LC_PageData> pages;
         pages.append(LC_PageData(numCols));
@@ -653,8 +672,8 @@ namespace {
                     }
                     const QString headerHtml = LC_CheatsheetHtmlHelper::categoryHeaderRow(
                         cat.m_title, cat.m_iconResUrl, 3, isContinuation, cat.m_anchorId);
-                    const QString testTable = QStringLiteral("<table class=\"cs-table\" width=\"100%\">")
-                                              + headerHtml + testRows + QStringLiteral("</table>");
+                    const QString testTable = QStringLiteral("<table class=\"cs-table\" width=\"100%\">") + headerHtml + testRows +
+                        QStringLiteral("</table>");
 
                     const qreal h = measureBlockHeight(testTable, colWidth, cssTag, probeDoc);
                     if (h <= availHeight) {
@@ -675,8 +694,8 @@ namespace {
                     fitCount = 1;
                     const QString headerHtml = LC_CheatsheetHtmlHelper::categoryHeaderRow(
                         cat.m_title, cat.m_iconResUrl, 3, isContinuation, cat.m_anchorId);
-                    bestTableHtml = QStringLiteral("<table class=\"cs-table\" width=\"100%\">")
-                                    + headerHtml + cat.m_itemRows[itemIdx] + QStringLiteral("</table>");
+                    bestTableHtml = QStringLiteral("<table class=\"cs-table\" width=\"100%\">") + headerHtml + cat.m_itemRows[itemIdx] +
+                        QStringLiteral("</table>");
                     bestTableHeight = measureBlockHeight(bestTableHtml, colWidth, cssTag, probeDoc);
                 }
 
@@ -706,9 +725,7 @@ namespace {
     }
 
     QString buildSchemeSubtitle(const LC_CheatsheetOptions& options) {
-        QString schemeName = !options.schemeName.isEmpty()
-                                 ? options.schemeName
-                                 : LC_CheatsheetGenerator::tr("Default");
+        QString schemeName = !options.schemeName.isEmpty() ? options.schemeName : LC_CheatsheetGenerator::tr("Default");
         if (options.type == CheatsheetType::CommandAliases && !options.commandsLanguageName.isEmpty()) {
             schemeName = schemeName + QStringLiteral(" (") + options.commandsLanguageName + QStringLiteral(")");
         }
@@ -717,9 +734,7 @@ namespace {
 
     LC_PrintablePageOptions buildPrintablePageOptions(const LC_CheatsheetOptions& options) {
         LC_PrintablePageOptions pageOptions;
-        pageOptions.m_paperSize = (options.paperSize == CheatsheetPaperSize::Letter)
-                                      ? QPageSize::Letter
-                                      : QPageSize::A4;
+        pageOptions.m_paperSize = (options.paperSize == CheatsheetPaperSize::Letter) ? QPageSize::Letter : QPageSize::A4;
         pageOptions.m_isLandscape = options.isLandscape;
         pageOptions.m_marginsMm = QMarginsF(10.0, 10.0, 10.0, 10.0);
         pageOptions.m_resolutionDpi = 96;
@@ -745,8 +760,7 @@ namespace {
         return entries;
     }
 
-    QString renderCheatsheetPdfTocHtml(const QList<LC_CategoryData>& categories,
-                                       const QHash<QString, int>& anchorPages,
+    QString renderCheatsheetPdfTocHtml(const QList<LC_CategoryData>& categories, const QHash<QString, int>& anchorPages,
                                        bool isMeasurePass) {
         const QList<LC_HelpPdfTocEntry> tocEntries = buildCategoryTocEntries(categories);
         if (tocEntries.isEmpty()) {
@@ -755,18 +769,15 @@ namespace {
 
         QString html = QStringLiteral(
             "<table class=\"pdf-chapter-header\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
-            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">"
-            "<div class=\"chapter-title\">%1</div>"
-            "</td></tr></table>")
-            .arg(LC_CheatsheetGenerator::tr("Table of Contents").toHtmlEscaped());
+            "<tr><td class=\"pdf-chapter-cell\" align=\"left\" valign=\"middle\">" "<div class=\"chapter-title\">%1</div>"
+            "</td></tr></table>").arg(LC_CheatsheetGenerator::tr("Table of Contents").toHtmlEscaped());
 
         html += QStringLiteral("<table class=\"toc-table\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><thead><tr>");
-        html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>")
-                    .arg(LC_CheatsheetGenerator::tr("Category").toHtmlEscaped());
-        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</th>")
-                    .arg(LC_CheatsheetGenerator::tr("Items").toHtmlEscaped());
-        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</th>")
-                    .arg(LC_CheatsheetGenerator::tr("Page").toHtmlEscaped());
+        html += QStringLiteral("<th align=\"left\" valign=\"top\">%1</th>").arg(LC_CheatsheetGenerator::tr("Category").toHtmlEscaped());
+        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</th>").arg(
+            LC_CheatsheetGenerator::tr("Items").toHtmlEscaped());
+        html += QStringLiteral("<th class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%1</th>").arg(
+            LC_CheatsheetGenerator::tr("Page").toHtmlEscaped());
         html += QStringLiteral("</tr></thead><tbody>");
 
         for (int i = 0; i < categories.size(); ++i) {
@@ -781,14 +792,10 @@ namespace {
                                                 : QStringLiteral("-"));
             const QString cleanTitle = LC_CheatsheetHtmlHelper::cleanPlainText(cat.m_title).toHtmlEscaped();
             html += QStringLiteral(
-                        "<tr>"
-                        "<td align=\"left\" valign=\"top\"><a href=\"#%1\">%2</a></td>"
-                        "<td class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%3</td>"
-                        "<td class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%4</td>"
-                        "</tr>")
-                        .arg(cat.m_anchorId.toHtmlEscaped(), cleanTitle)
-                        .arg(cat.m_itemRows.size())
-                        .arg(pageText.toHtmlEscaped());
+                "<tr>" "<td align=\"left\" valign=\"top\"><a href=\"#%1\">%2</a></td>"
+                "<td class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%3</td>"
+                "<td class=\"col-compact\" width=\"1%\" align=\"right\" valign=\"top\">%4</td>" "</tr>").arg(
+                cat.m_anchorId.toHtmlEscaped(), cleanTitle).arg(cat.m_itemRows.size()).arg(pageText.toHtmlEscaped());
         }
 
         html += QStringLiteral("</tbody></table>");
@@ -810,13 +817,13 @@ namespace {
         }
 
         const QString metaHtml = QStringLiteral("<div class=\"doc-action-id\">%1</div>").arg(metaText.toHtmlEscaped());
-        const QString subHtml = QStringLiteral("<p class=\"doc-summary\">%1 &bull; %2 &bull; %3</p>")
-                                    .arg(subtitle.toHtmlEscaped(), versionText.toHtmlEscaped(), dateText.toHtmlEscaped());
+        const QString subHtml = QStringLiteral("<p class=\"doc-summary\">%1 &bull; %2 &bull; %3</p>").arg(
+            subtitle.toHtmlEscaped(), versionText.toHtmlEscaped(), dateText.toHtmlEscaped());
 
-        return QStringLiteral("<a name=\"cs-top\"></a>")
-               + LC_HelpHtmlRenderer::renderHeader(QStringLiteral(":/images/librecad.png"), 32, title, metaHtml)
-               + subHtml;
+        return QStringLiteral("<a name=\"cs-top\"></a>") + LC_HelpHtmlRenderer::renderHeader(
+            QStringLiteral(":/images/librecad.png"), 32, title, metaHtml) + subHtml;
     }
+
     QString renderCategoryTableHtml(const LC_CategoryData& cat, bool includeHeader) {
         QString headerHtml;
         if (includeHeader && !cat.m_title.isEmpty()) {
@@ -833,8 +840,8 @@ namespace {
     QString renderFlatColumnsHtml(const LC_CategoryData& flatCat) {
         QString html = QStringLiteral("<div class=\"cs-flat-columns\">");
         for (const QString& rowHtml : flatCat.m_itemRows) {
-            html += QStringLiteral("<div class=\"cs-flat-item\"><table class=\"cs-table cs-flat-table\" width=\"100%\">")
-                    + rowHtml + QStringLiteral("</table></div>");
+            html += QStringLiteral("<div class=\"cs-flat-item\"><table class=\"cs-table cs-flat-table\" width=\"100%\">") + rowHtml +
+                QStringLiteral("</table></div>");
         }
         html += QStringLiteral("</div>");
         return html;
@@ -869,17 +876,14 @@ namespace {
         return total;
     }
 
-    bool generateSingleHtml(QWidget* parent,
-                            const LC_CheatsheetOptions& options,
-                            const QAbstractItemModel* model) {
+    bool generateSingleHtml(QWidget* parent, const LC_CheatsheetOptions& options, const CategoryExtractorFn& extractor) {
         if (options.m_htmlFilePath.isEmpty()) {
             return false;
         }
 
-        auto progress = LC_PrintExportHelper::createProgressDialog(
-            parent, QStringLiteral("CheatsheetSingleHtmlProgress"),
-            LC_CheatsheetGenerator::tr("Export Cheatsheet"),
-            LC_CheatsheetGenerator::tr("Preparing HTML cheatsheet..."), 100);
+        auto progress = LC_PrintExportHelper::createProgressDialog(parent, QStringLiteral("CheatsheetSingleHtmlProgress"),
+                                                                   LC_CheatsheetGenerator::tr("Export Cheatsheet"),
+                                                                   LC_CheatsheetGenerator::tr("Preparing HTML cheatsheet..."), 100);
         progress->setMinimumDuration(100);
         QApplication::processEvents();
 
@@ -889,8 +893,7 @@ namespace {
 
             QMap<QUrl, QPixmap> docResources;
             bool canceled = false;
-            const QList<LC_CategoryData> rawCategories = extractRawCategories(
-                model, options, docResources, progress.get(), 0, 25, canceled);
+            const QList<LC_CategoryData> rawCategories = extractor(docResources, progress.get(), 0, 25, canceled);
             if (canceled) {
                 return false;
             }
@@ -907,8 +910,7 @@ namespace {
                 rawBody += QStringLiteral("<div class=\"cs-columns\">");
                 for (int i = 0; i < categories.size(); ++i) {
                     const int pct = 25 + ((i * 45) / qMax(1, static_cast<int>(categories.size())));
-                    if (!LC_PrintExportHelper::updateProgress(progress.get(), pct,
-                                                              LC_CheatsheetGenerator::tr("Building sections..."))) {
+                    if (!LC_PrintExportHelper::updateProgress(progress.get(), pct, LC_CheatsheetGenerator::tr("Building sections..."))) {
                         return false;
                     }
                     rawBody += QStringLiteral("<div class=\"cs-category-card\">");
@@ -939,8 +941,8 @@ namespace {
                         false
                     });
                 }
-                sidebarHtml = LC_HelpHtmlRenderer::renderHtmlSidebarToc(
-                    LC_CheatsheetGenerator::tr("Table of Contents"), sidebarEntries, QStringLiteral("#cs-top"));
+                sidebarHtml = LC_HelpHtmlRenderer::renderHtmlSidebarToc(LC_CheatsheetGenerator::tr("Table of Contents"), sidebarEntries,
+                                                                        QStringLiteral("#cs-top"));
                 scriptHtml = LC_HelpHtmlRenderer::renderHtmlSidebarScript(true);
             }
 
@@ -949,10 +951,10 @@ namespace {
             }
 
             const QString extraCss = buildCheatsheetCssRules(options, true) + resourceCss;
-            const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(
-                options.m_bodyFontPt, extraCss, options.m_primaryFontFamily, options.m_monospaceFontFamily);
-            fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(
-                buildDocumentTitle(options), css, QStringLiteral("action-doc"), inlinedBody, sidebarHtml, scriptHtml);
+            const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(options.m_bodyFontPt, extraCss, options.m_primaryFontFamily,
+                                                                               options.m_monospaceFontFamily);
+            fullHtml = LC_HelpHtmlRenderer::wrapBrowserHtmlDocument(buildDocumentTitle(options), css, QStringLiteral("action-doc"),
+                                                                    inlinedBody, sidebarHtml, scriptHtml);
         }
 
         QStringList createdFiles;
@@ -965,19 +967,13 @@ namespace {
 
         const QFileInfo fileInfo(options.m_htmlFilePath);
         const QString absFile = fileInfo.absoluteFilePath();
-        LC_PrintExportHelper::showExportCompletionConfirmation(
-            parent,
-            LC_CheatsheetGenerator::tr("Cheatsheet HTML exported successfully."),
-            absFile,
-            fileInfo.absolutePath(),
-            absFile,
-            LC_CheatsheetGenerator::tr("Open in Browser"));
+        LC_PrintExportHelper::showExportCompletionConfirmation(parent, LC_CheatsheetGenerator::tr("Cheatsheet HTML exported successfully."),
+                                                               absFile, fileInfo.absolutePath(), absFile,
+                                                               LC_CheatsheetGenerator::tr("Open in Browser"));
         return true;
     }
 
-    bool generateMultiPageHtml(QWidget* parent,
-                               const LC_CheatsheetOptions& options,
-                               const QAbstractItemModel* model) {
+    bool generateMultiPageHtml(QWidget* parent, const LC_CheatsheetOptions& options, const CategoryExtractorFn& extractor) {
         if (options.m_htmlDirPath.isEmpty()) {
             return false;
         }
@@ -1004,10 +1000,9 @@ namespace {
             LC_PrintExportHelper::cleanupHtmlExportArtifacts(createdFiles, createdAssetsDir, createdOutDir);
         };
 
-        auto progress = LC_PrintExportHelper::createProgressDialog(
-            parent, QStringLiteral("CheatsheetMultiHtmlProgress"),
-            LC_CheatsheetGenerator::tr("Export Cheatsheet"),
-            LC_CheatsheetGenerator::tr("Exporting HTML cheatsheet..."), 100);
+        auto progress = LC_PrintExportHelper::createProgressDialog(parent, QStringLiteral("CheatsheetMultiHtmlProgress"),
+                                                                   LC_CheatsheetGenerator::tr("Export Cheatsheet"),
+                                                                   LC_CheatsheetGenerator::tr("Exporting HTML cheatsheet..."), 100);
         progress->setMinimumDuration(100);
         QApplication::processEvents();
 
@@ -1017,8 +1012,7 @@ namespace {
 
             QMap<QUrl, QPixmap> docResources;
             bool canceled = false;
-            const QList<LC_CategoryData> rawCategories = extractRawCategories(
-                model, options, docResources, progress.get(), 0, 20, canceled);
+            const QList<LC_CategoryData> rawCategories = extractor(docResources, progress.get(), 0, 20, canceled);
             if (canceled) {
                 cleanup();
                 return false;
@@ -1026,8 +1020,8 @@ namespace {
             const QList<LC_CategoryData> categories = prepareCategoriesForLayout(rawCategories, options);
 
             const QString extraCss = buildCheatsheetCssRules(options, true);
-            const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(
-                options.m_bodyFontPt, extraCss, options.m_primaryFontFamily, options.m_monospaceFontFamily);
+            const QString css = LC_HelpHtmlRenderer::buildHtmlExportStylesheet(options.m_bodyFontPt, extraCss, options.m_primaryFontFamily,
+                                                                               options.m_monospaceFontFamily);
             const QString docTitle = buildDocumentTitle(options);
             const int totalItems = countTotalItems(categories);
 
@@ -1088,12 +1082,9 @@ namespace {
                     QString indexBody = renderCheatsheetHtmlHeader(options, totalItems, static_cast<int>(categories.size()));
                     indexBody += QStringLiteral(
                         "<table class=\"data-table cs-overview-table\" width=\"100%\"><thead><tr>"
-                        "<th class=\"col-compact\" width=\"1%\" align=\"left\"></th>"
-                        "<th align=\"left\">%1</th>"
-                        "<th class=\"col-compact\" width=\"1%\" align=\"right\">%2</th>"
-                        "</tr></thead><tbody>")
-                        .arg(LC_CheatsheetGenerator::tr("Category").toHtmlEscaped(),
-                             LC_CheatsheetGenerator::tr("Items").toHtmlEscaped());
+                        "<th class=\"col-compact\" width=\"1%\" align=\"left\"></th>" "<th align=\"left\">%1</th>"
+                        "<th class=\"col-compact\" width=\"1%\" align=\"right\">%2</th>" "</tr></thead><tbody>").arg(
+                        LC_CheatsheetGenerator::tr("Category").toHtmlEscaped(), LC_CheatsheetGenerator::tr("Items").toHtmlEscaped());
 
                     for (int i = 0; i < categories.size(); ++i) {
                         const LC_CategoryData& cat = categories.at(i);
@@ -1103,13 +1094,9 @@ namespace {
                                                          cat.m_iconResUrl.toHtmlEscaped())
                                                      : QString();
                         indexBody += QStringLiteral(
-                                         "<tr>"
-                                         "<td class=\"cs-overview-icon\" align=\"center\">%1</td>"
-                                         "<td align=\"left\"><a href=\"%2\">%3</a></td>"
-                                         "<td class=\"col-compact\" width=\"1%\" align=\"right\">%4</td>"
-                                         "</tr>")
-                                         .arg(iconHtml, categoryFiles.at(i).toHtmlEscaped(), cleanTitle)
-                                         .arg(cat.m_itemRows.size());
+                            "<tr>" "<td class=\"cs-overview-icon\" align=\"center\">%1</td>" "<td align=\"left\"><a href=\"%2\">%3</a></td>"
+                            "<td class=\"col-compact\" width=\"1%\" align=\"right\">%4</td>" "</tr>").arg(
+                            iconHtml, categoryFiles.at(i).toHtmlEscaped(), cleanTitle).arg(cat.m_itemRows.size());
                     }
                     indexBody += QStringLiteral("</tbody></table>");
 
@@ -1122,12 +1109,9 @@ namespace {
                     const LC_CategoryData& cat = categories.at(i);
                     const QString cleanTitle = LC_CheatsheetHtmlHelper::cleanPlainText(cat.m_title);
                     const int pct = 25 + ((i * 75) / qMax(1, static_cast<int>(categories.size())));
-                    if (!LC_PrintExportHelper::updateProgress(
-                            progress.get(), pct,
-                            LC_CheatsheetGenerator::tr("Exporting %1 / %2: %3...")
-                                .arg(i + 1)
-                                .arg(categories.size())
-                                .arg(cleanTitle))) {
+                    if (!LC_PrintExportHelper::updateProgress(progress.get(), pct,
+                                                              LC_CheatsheetGenerator::tr("Exporting %1 / %2: %3...").arg(i + 1).arg(
+                                                                  categories.size()).arg(cleanTitle))) {
                         failedOrCanceled = true;
                         break;
                     }
@@ -1146,12 +1130,13 @@ namespace {
                         navLinks.m_nextTooltip = LC_CheatsheetHtmlHelper::cleanPlainText(categories.at(i + 1).m_title);
                     }
 
-                    QString catBody = LC_HelpHtmlRenderer::renderHeader(
-                        cat.m_iconResUrl, 24, cleanTitle,
-                        QStringLiteral("<div class=\"doc-action-id\">%1</div>")
-                            .arg(LC_CheatsheetGenerator::tr("%1 items").arg(cat.m_itemRows.size()).toHtmlEscaped()),
-                        QString(),
-                        LC_HelpHtmlRenderer::renderBacklinkHtml(QStringLiteral("index.html"), LC_CheatsheetGenerator::tr("Overview")));
+                    QString catBody = LC_HelpHtmlRenderer::renderHeader(cat.m_iconResUrl, 24, cleanTitle,
+                                                                        QStringLiteral("<div class=\"doc-action-id\">%1</div>").arg(
+                                                                            LC_CheatsheetGenerator::tr("%1 items").
+                                                                            arg(cat.m_itemRows.size()).toHtmlEscaped()), QString(),
+                                                                        LC_HelpHtmlRenderer::renderBacklinkHtml(
+                                                                            QStringLiteral("index.html"),
+                                                                            LC_CheatsheetGenerator::tr("Overview")));
                     catBody += renderCategoryTableHtml(cat, false);
                     catBody += LC_HelpHtmlRenderer::renderBottomNav(navLinks);
 
@@ -1178,21 +1163,13 @@ namespace {
         const QString openFilePath = QFile::exists(indexFile) ? QFileInfo(indexFile).absoluteFilePath() : QString();
 
         LC_PrintExportHelper::showExportCompletionConfirmation(
-            parent,
-            LC_CheatsheetGenerator::tr("Multi-page HTML cheatsheet exported successfully."),
-            absDir,
-            absDir,
-            openFilePath,
+            parent, LC_CheatsheetGenerator::tr("Multi-page HTML cheatsheet exported successfully."), absDir, absDir, openFilePath,
             LC_CheatsheetGenerator::tr("Open in Browser"));
         return true;
     }
 
-    void configureDocForCheatsheet(LC_PrintableIconDocument& doc,
-                                   QPrinter& printer,
-                                   const QMap<QUrl, QPixmap>& docResources,
-                                   const QString& pureCss,
-                                   qreal contentWidth,
-                                   qreal maxColHeight) {
+    void configureDocForCheatsheet(LC_PrintableIconDocument& doc, QPrinter& printer, const QMap<QUrl, QPixmap>& docResources,
+                                   const QString& pureCss, qreal contentWidth, qreal maxColHeight) {
         doc.setPreloadedResources(docResources);
         if (doc.documentLayout() != nullptr) {
             doc.documentLayout()->setPaintDevice(&printer);
@@ -1202,9 +1179,7 @@ namespace {
         doc.setPageSize(QSizeF(contentWidth, maxColHeight));
     }
 
-    bool generatePdfOrPrint(QWidget* parent,
-                            const LC_CheatsheetOptions& options,
-                            const QAbstractItemModel* model) {
+    bool generatePdfOrPrint(QWidget* parent, const LC_CheatsheetOptions& options, const CategoryExtractorFn& extractor) {
         const bool toPdf = (options.destination == CheatsheetDestination::PdfFile);
         if (toPdf && options.pdfFilePath.isEmpty()) {
             return false;
@@ -1219,10 +1194,9 @@ namespace {
 
         bool completed = false;
         {
-            auto progress = LC_PrintExportHelper::createProgressDialog(
-                parent, QStringLiteral("CheatsheetExportProgress"),
-                LC_CheatsheetGenerator::tr("Export Cheatsheet"),
-                LC_CheatsheetGenerator::tr("Preparing cheatsheet..."), 100);
+            auto progress = LC_PrintExportHelper::createProgressDialog(parent, QStringLiteral("CheatsheetExportProgress"),
+                                                                       LC_CheatsheetGenerator::tr("Export Cheatsheet"),
+                                                                       LC_CheatsheetGenerator::tr("Preparing cheatsheet..."), 100);
             progress->setMinimumDuration(100);
             QApplication::processEvents();
 
@@ -1230,8 +1204,7 @@ namespace {
 
             QMap<QUrl, QPixmap> docResources;
             bool canceled = false;
-            const QList<LC_CategoryData> rawCategories = extractRawCategories(
-                model, options, docResources, progress.get(), 0, 25, canceled);
+            const QList<LC_CategoryData> rawCategories = extractor(docResources, progress.get(), 0, 25, canceled);
             if (canceled) {
                 if (toPdf) {
                     QFile::remove(options.pdfFilePath);
@@ -1262,9 +1235,8 @@ namespace {
             probeDoc.setDocumentMargin(0.0);
 
             QHash<QString, int> categoryFirstPageIndex;
-            const QList<LC_PageData> pages = packPages(
-                preparedCategories, numCols, colWidth, packHeight, cssTag, probeDoc,
-                categoryFirstPageIndex, progress.get(), 25, 35, canceled);
+            const QList<LC_PageData> pages = packPages(preparedCategories, numCols, colWidth, packHeight, cssTag, probeDoc,
+                                                       categoryFirstPageIndex, progress.get(), 25, 35, canceled);
 
             if (canceled) {
                 if (toPdf) {
@@ -1290,9 +1262,9 @@ namespace {
 
             auto renderProgress = [&progress](int currentPage, int totalPages) -> bool {
                 const int pct = 60 + (totalPages > 0 ? ((currentPage + 1) * 40) / totalPages : 40);
-                return LC_PrintExportHelper::updateProgress(
-                    progress.get(), pct,
-                    LC_CheatsheetGenerator::tr("Rendering page %1 of %2...").arg(currentPage + 1).arg(totalPages));
+                return LC_PrintExportHelper::updateProgress(progress.get(), pct,
+                                                            LC_CheatsheetGenerator::tr("Rendering page %1 of %2...").arg(currentPage + 1).
+                                                            arg(totalPages));
             };
 
             if (!includeToc) {
@@ -1301,13 +1273,12 @@ namespace {
                 for (const QString& body : pageHtmls) {
                     styledPages.append(cssTag + body);
                 }
-                completed = LC_PrintableHtmlRenderer::renderPrepackedPages(
-                    painter, printer, styledPages, docResources, pageOptions, renderProgress);
+                completed = LC_PrintableHtmlRenderer::renderPrepackedPages(painter, printer, styledPages, docResources, pageOptions,
+                                                                           renderProgress);
             }
             else {
-                const QString pureCss = LC_HelpHtmlRenderer::buildPdfCssRules(
-                                            options.m_bodyFontPt, options.m_primaryFontFamily, options.m_monospaceFontFamily)
-                                        + cheatsheetCssRules;
+                const QString pureCss = LC_HelpHtmlRenderer::buildPdfCssRules(options.m_bodyFontPt, options.m_primaryFontFamily,
+                                                                              options.m_monospaceFontFamily) + cheatsheetCssRules;
 
                 LC_PrintableIconDocument tocMeasureDoc;
                 configureDocForCheatsheet(tocMeasureDoc, printer, docResources, pureCss, contentWidth, maxColHeight);
@@ -1333,8 +1304,7 @@ namespace {
                     cursor.insertHtml(pageBody);
                 }
 
-                completed = LC_PrintableHtmlRenderer::renderContinuousDocument(
-                    painter, printer, document, pageOptions, renderProgress);
+                completed = LC_PrintableHtmlRenderer::renderContinuousDocument(painter, printer, document, pageOptions, renderProgress);
             }
 
             if (!completed && !toPdf) {
@@ -1356,14 +1326,22 @@ namespace {
             return false;
         }
 
-        LC_PrintExportHelper::showCompletionConfirmation(
-            parent,
-            toPdf,
-            options.pdfFilePath,
-            LC_CheatsheetGenerator::tr("Cheatsheet PDF generated successfully."),
-            LC_CheatsheetGenerator::tr("Cheatsheet was sent to the printer successfully."));
+        LC_PrintExportHelper::showCompletionConfirmation(parent, toPdf, options.pdfFilePath,
+                                                         LC_CheatsheetGenerator::tr("Cheatsheet PDF generated successfully."),
+                                                         LC_CheatsheetGenerator::tr("Cheatsheet was sent to the printer successfully."));
 
         return true;
+    }
+
+    bool generateWithExtractor(QWidget* parent, const LC_CheatsheetOptions& options, const CategoryExtractorFn& extractor) {
+        if (options.destination == CheatsheetDestination::SingleHtmlFile) {
+            return generateSingleHtml(parent, options, extractor);
+        }
+        if (options.destination == CheatsheetDestination::MultiPageHtmlDir) {
+            return generateMultiPageHtml(parent, options, extractor);
+        }
+
+        return generatePdfOrPrint(parent, options, extractor);
     }
 }
 
@@ -1372,12 +1350,20 @@ bool LC_CheatsheetGenerator::generate(QWidget* parent, const LC_CheatsheetOption
         return false;
     }
 
-    if (options.destination == CheatsheetDestination::SingleHtmlFile) {
-        return generateSingleHtml(parent, options, model);
-    }
-    if (options.destination == CheatsheetDestination::MultiPageHtmlDir) {
-        return generateMultiPageHtml(parent, options, model);
-    }
+    return generateWithExtractor(parent, options,
+                                 [model, &options](QMap<QUrl, QPixmap>& docResources, LC_ProgressDialog* progress, int progressStart,
+                                                   int progressSpan, bool& outCanceled) {
+                                     return extractRawCategoriesFromModel(model, options, docResources, progress, progressStart,
+                                                                          progressSpan, outCanceled);
+                                 });
+}
 
-    return generatePdfOrPrint(parent, options, model);
+bool LC_CheatsheetGenerator::generate(QWidget* parent, const LC_CheatsheetOptions& options,
+                                      const QList<LC_CheatsheetCategory>& categories) {
+    return generateWithExtractor(parent, options,
+                                 [&categories, &options](QMap<QUrl, QPixmap>& docResources, LC_ProgressDialog* progress, int progressStart,
+                                                         int progressSpan, bool& outCanceled) {
+                                     return extractRawCategoriesFromList(categories, options, docResources, progress, progressStart,
+                                                                         progressSpan, outCanceled);
+                                 });
 }

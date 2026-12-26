@@ -33,6 +33,7 @@
 
 class QTextBlock;
 class QTextCursor;
+class QWidget;
 class LC_HelpPage;
 class LC_CategoryPageInterface;
 class LC_HelpBrowserWidget;
@@ -194,6 +195,15 @@ public:
                                                       [[maybe_unused]] const LC_HelpHtmlOptions& htmlOptions,
                                                       [[maybe_unused]] const LC_HelpNavLinks& navLinks) const {
         return QString();
+    }
+
+    virtual bool supportsCustomExport([[maybe_unused]] const QString& pageId) const {
+        return false;
+    }
+
+    virtual bool exportCustomPage([[maybe_unused]] QWidget* parent,
+                                  [[maybe_unused]] const QString& pageId) const {
+        return false;
     }
 
 protected:

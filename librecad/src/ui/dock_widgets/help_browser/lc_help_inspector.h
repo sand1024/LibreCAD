@@ -1,4 +1,3 @@
-
 /*******************************************************************************
  *
  * This file is part of the LibreCAD project, a 2D CAD program
@@ -32,6 +31,11 @@
 #include <QRect>
 #include <QString>
 
+class QMdiSubWindow;
+class QMdiArea;
+class QTabBar;
+class QToolBar;
+class QMenuBar;
 class QAction;
 class QEvent;
 class QMenu;
@@ -79,7 +83,10 @@ public:
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 
-    static void setWidgetHelpTopic(QWidget* w, QString topic);
+    static void setWidgetHelpTopic(QWidget* w, QString topic, bool group = false);
+    static void setActionHelpTopic(QAction* w, QString topic, bool group = false);
+    static void setSameWidgetHelpTopic(QWidget* target, QWidget* src);
+    static bool hasWidgetHelpTopic(QWidget* w);
 
 signals:
     void activeChanged(bool active);
@@ -118,12 +125,22 @@ private:
 
     ResolvedTarget resolveTargetAt(const QPoint& globalPos) const;
     ResolvedTarget resolveMenuTarget(QMenu* menu, const QPoint& globalPos) const;
+    ResolvedTarget resolveMenuBarTarget(QMenuBar* menuBar, const QPoint& globalPos) const;
+    ResolvedTarget resolveDockTabBarWidget(QTabBar* tabBar) const;
+    ResolvedTarget resolveDocumentTabBarTarget(QTabBar* tabBar) const;
+    ResolvedTarget resolveToolBarTarget(QToolBar* toolBar, const QPoint& globalPos) const;
     ResolvedTarget resolveToolButtonTarget(QToolButton* button, const QPoint& globalPos) const;
+    ResolvedTarget resolveMdiAreaTarget(QMdiArea* mdiArea) const;
     ResolvedTarget resolveActionData(const QAction* action,
                                      QWidget* highlightWidget,
                                      const QRect& highlightRect,
                                      bool closePopup) const;
+    ResolvedTarget resolveSingleWidgetTarget(QWidget* widget) const;
     ResolvedTarget resolveWidgetHierarchy(QWidget* startWidget) const;
+    ResolvedTarget resolveTopicTarget(QWidget* highlightWidget,
+                                      const QRect& highlightRect,
+                                      const QString& topicId,
+                                      bool closePopup) const;
 
     bool isExcludedWidget(const QWidget* widget) const;
     bool isToggleAction(const QAction* action) const;
@@ -131,6 +148,12 @@ private:
     bool isInsideHelpBrowser(const QWidget* widget) const;
     bool isOverDocumentLink(const QWidget* widget, const QPoint& globalPos) const;
     bool isPointOnToolButtonMenuArrow(const QToolButton* button, const QPoint& localPos) const;
+
+    static QTabBar* findTargetTabBar(QWidget* widget);
+    static bool isDockTabBar(const QTabBar* tabBar);
+    static bool isDocumentTabBar(const QTabBar* tabBar);
+    static QMdiArea* findDirectMdiArea(QWidget* widget);
+    static QMdiSubWindow* findEnclosingMdiSubWindow(QWidget* widget);
 
     void dispatchTarget(const ResolvedTarget& target);
     static void splitTopicAndAnchor(const QString& rawValue, QString& pageId, QString& anchor);

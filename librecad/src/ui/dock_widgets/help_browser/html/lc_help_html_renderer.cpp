@@ -754,7 +754,8 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
             "body.action-doc { background-color: %3; margin: %4px %5px; }"
             "div.doc-title { font-family: %25; font-size: %6pt; font-weight: bold; line-height: 1.2; color: %7; margin-top: 0px; margin-bottom: 0px; }"
             "div.section-title { font-family: %25; font-size: %8pt; font-weight: bold; color: %9; border-bottom: 1px solid %15; padding-bottom: 3px; margin-top: 16px; margin-bottom: 4px; }"
-            "p.section-intro { font-size: %11pt; color: %12; font-style: italic; margin: 0 0 8px 0; }" "p { margin: 0 0 8px 0; }"
+            "p.section-intro { font-size: %11pt; color: %12; font-style: italic; margin: 0 0 8px 0; }"
+            "p { margin: 0 0 8px 0; }"
             "a { color: %13; text-decoration: none; }"
             "table.doc-header { width: 100%; border-collapse: collapse; margin-bottom: 10px; }"
             "table.doc-header td { border: none; padding: 0px; }"
@@ -783,7 +784,8 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
             "table.icon-list-table td { border: none; padding-top: 3px; padding-bottom: 3px; }"
             "table.doc-bottom-nav { width: 100%; border-collapse: collapse; margin-top: 18px; }"
             "table.doc-bottom-nav td { border: none; border-top: 1px solid %15; padding-top: 8px; padding-bottom: 4px; font-size: %11pt; }"
-            "table.doc-bottom-nav a { font-size: %11pt; }" ".doc-nav-disabled { font-size: %11pt; color: %12; }"
+            "table.doc-bottom-nav a { font-size: %11pt; }"
+            ".doc-nav-disabled { font-size: %11pt; color: %12; }"
             "table.doc-toc { width: 100%; border-collapse: collapse; background-color: %16; border: 1px solid %10; margin-bottom: 14px; }"
             "table.doc-toc td { padding: 8px 12px; border: none; background-color: %16; }"
             ".toc-title { font-size: %1pt; font-weight: bold; color: %9; margin: 0 0 4px 0; }"
@@ -791,18 +793,22 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
             "ul.toc-list li { margin: 2px 0; }" "div.about-list { margin: 4px 0 10px 0; }" "div.about-item { margin-bottom: 5px; }"
             "ol.howto-list, ul.tips-list, ul.related-list, ul.stacked-list { margin: 4px 0 10px 0; padding-left: 20px; }"
             "ol.howto-list li, ul.tips-list li, ul.related-list li, ul.stacked-list li { margin-bottom: 5px; }"
-            "ul.statuses-list { margin: 4px 0 12px 0; padding-left: 20px; }" "li.status-item { margin-bottom: 12px; }"
+            "ul.statuses-list { margin: 4px 0 12px 0; padding-left: 20px; }"
+            "li.status-item { margin-bottom: 12px; }"
             ".status-controls { font-size: %11pt; margin: 0 0 6px 0; }"
             ".status-toggle { font-family: %26; font-size: %1pt; font-weight: bold; }"
-            ".status-name { font-weight: bold; font-size: %1pt; color: %7; }" ".status-description { margin: 2px 0 6px 0; color: %2; }"
+            ".status-name { font-weight: bold; font-size: %1pt; color: %7; }"
+            ".status-description { margin: 2px 0 6px 0; color: %2; }"
             "table.data-table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 12px; }"
             "table.status-detail-table { margin-top: 4px; margin-bottom: 4px; }"
             "table.data-table th, table.data-table td { text-align: left; vertical-align: top; border: 1px solid %10; padding: 5px 7px; }"
             "table.data-table thead th { background-color: %17; color: %2; font-weight: bold; }"
             "table.status-detail-table tbody th { background-color: %14; color: %2; font-weight: bold; }"
-            ".col-compact { white-space: nowrap; }" "ul.cell-list { margin: 0; padding-left: 16px; }"
+            ".col-compact { white-space: nowrap; }"
+            "ul.cell-list { margin: 0; padding-left: 16px; }"
             "ul.cell-list li { margin-bottom: 3px; }"
-            "div.stacked-block { margin: 2px 0 6px 0; }" "div.stacked-meta { font-size: %11pt; color: %12; margin: 1px 0 3px 0; }"
+            "div.stacked-block { margin: 2px 0 6px 0; }"
+            "div.stacked-meta { font-size: %11pt; color: %12; margin: 1px 0 3px 0; }"
             ".option-choices { margin-top: 4px; color: %12; }"
             ".doc-notice { background-color: %14; border: 1px solid %10; padding: 8px 10px; font-style: italic; color: %12; margin-bottom: 12px; }"
             "div.subsection-title { font-family: %25; font-size: %1pt; font-weight: bold; color: %9; margin-top: 14px; margin-bottom: 4px; }"
@@ -812,19 +818,25 @@ QString LC_HelpHtmlRenderer::buildInAppStylesheet(const QPalette& palette, const
             "pre.doc-code-pre { font-family: %26; font-size: %1pt; color: %2; margin-top: 0px; margin-bottom: 0px; }"
             "table.doc-notice-box { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; }"
             "td.doc-notice-cell { background-color: %14; border: 1px solid %10; padding-top: 6px; padding-bottom: 6px; padding-left: 10px; padding-right: 10px; }"
-            "td.notice-note { border-left: 3px solid %13; }" "td.notice-tip { border-left: 3px solid %23; }"
+            "td.notice-note { border-left: 3px solid %13; }"
+            "td.notice-tip { border-left: 3px solid %23; }"
             "td.notice-important { border-left: 3px solid %21; }" "td.notice-warning { border-left: 3px solid %24; }"
-            ".notice-label { font-weight: bold; }" "div.doc-figure { margin-top: 8px; margin-bottom: 10px; }"
+            ".notice-label { font-weight: bold; }"
+            "div.doc-figure { margin-top: 8px; margin-bottom: 10px; }"
             "div.doc-figure-image { line-height: 1.0; margin-top: 0px; margin-bottom: 4px; }"
             "div.doc-figure-caption { font-size: %11pt; color: %12; font-style: italic; margin-top: 2px; margin-bottom: 8px; }"
             "table.doc-media { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 10px; }"
             "table.doc-media td { border: none; padding-top: 0px; padding-bottom: 0px; }"
-            "div.doc-media { margin-top: 6px; margin-bottom: 10px; }" "div.doc-media-image { margin-top: 0px; margin-bottom: 6px; }"
-            "div.doc-media-text { margin-top: 0px; margin-bottom: 0px; }" ".ph-none { font-style: italic; color: %12; }"
+            "div.doc-media { margin-top: 6px; margin-bottom: 10px; }"
+            "div.doc-media-image { margin-top: 0px; margin-bottom: 6px; }"
+            "div.doc-media-text { margin-top: 0px; margin-bottom: 0px; }"
+            ".ph-none { font-style: italic; color: %12; }"
             ".ph-key { font-family: %26; font-size: %1pt; font-weight: bold; font-style: normal; color: %18; }"
             ".ph-command { font-family: %26; font-size: %1pt; font-style: bold; color: %19; }"
             ".ph-action { font-weight: bold; color: %2; }"
-            ".ph-ui { font-style: italic; font-weight: bold; color: %20; }" ".ph-prompt { font-style: italic; color: %21; }"
+            ".ph-ui { font-style: italic; font-weight: normal;}"
+            "a[href] .ph-ui { color: %13; }"
+            ".ph-prompt { font-style: italic; color: %21; }"
             ".ph-option { font-weight: bold; color: %22; }"
             ".ph-choice { font-family: %26; font-size: %1pt; font-style: italic; font-weight: bold; color: %23; }" "</style>")
     .arg(bodyPt)
@@ -879,11 +891,14 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             "table.pdf-subgroup-header { width: 100%; border-collapse: collapse; margin: 10px 0 6px 0; page-break-inside: avoid; page-break-after: avoid; }"
             "td.pdf-subgroup-cell { border: none; border-bottom: 1px solid #e2e7ed; padding: 3px 0 4px 0; }"
             "p.section-intro { font-size: %2pt; color: #57606a; font-style: italic; margin: 0 0 6px 0; page-break-after: avoid; }"
-            "p { margin: 0 0 6px 0; }" "a { color: #0969da; text-decoration: none; }" ".pdf-page-break { page-break-before: always; }"
+            "p { margin: 0 0 6px 0; }"
+            "a { color: #0969da; text-decoration: none; }"
+            ".pdf-page-break { page-break-before: always; }"
             ".pdf-anchor-block { margin: 0; padding: 0; font-size: 1pt; line-height: 1pt; page-break-after: avoid; }"
             ".pdf-back-links { font-size: %2pt; color: #57606a; margin-top: 8px; margin-bottom: 12px; }"
             ".pdf-cover-title { font-size: %6pt; font-weight: bold; color: #1d3557; margin: 24px 0 6px 0; }"
-            ".pdf-cover-meta { font-size: %1pt; color: #57606a; margin: 0 0 18px 0; }" "div.section-title a { color: #334e68; }"
+            ".pdf-cover-meta { font-size: %1pt; color: #57606a; margin: 0 0 18px 0; }"
+            "div.section-title a { color: #334e68; }"
             "table.doc-header { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 8px; page-break-inside: avoid; }"
             "table.doc-header td { border: none; padding: 0px; }"
             "table.doc-header td.doc-header-bottom { border-bottom: 1px solid #e6eaef; padding-bottom: 4px; }"
@@ -906,10 +921,12 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             "table.doc-toc { width: 100%; border-collapse: collapse; background-color: #fafbfd; border: 1px solid #e6eaef; margin-bottom: 12px; page-break-inside: avoid; }"
             "table.doc-toc td { padding: 6px 10px; border: none; background-color: #fafbfd; }"
             ".toc-title { font-size: %1pt; font-weight: bold; color: #1d3557; margin: 0 0 4px 0; }"
-            "ul.toc-list { margin: 0; padding-left: 18px; }" "ul.toc-list li { margin: 2px 0; }"
+            "ul.toc-list { margin: 0; padding-left: 18px; }"
+            "ul.toc-list li { margin: 2px 0; }"
             "table.toc-table { width: 100%; border-collapse: collapse; margin-top: 4px; margin-bottom: 12px; }"
             "table.toc-table th, table.toc-table td { border: none; padding: 3px 6px; text-align: left; vertical-align: top; }"
-            "table.toc-table thead th { font-weight: bold; color: #475569; padding-bottom: 5px; }" "div.about-list { margin: 4px 0 8px 0; }"
+            "table.toc-table thead th { font-weight: bold; color: #475569; padding-bottom: 5px; }"
+            "div.about-list { margin: 4px 0 8px 0; }"
             "div.about-item { margin-bottom: 3px; }"
             "ol.howto-list, ul.tips-list, ul.related-list { margin: 4px 0 8px 0; padding-left: 20px; }"
             "ol.howto-list li, ul.tips-list li, ul.related-list li { margin-bottom: 3px; }"
@@ -922,7 +939,8 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             "table.data-table th, table.data-table td { text-align: left; vertical-align: top; border: 1px solid #e4e8ed; padding: 4px 6px; }"
             "table.data-table thead th { background-color: #f6f8fa; color: #1f2328; font-weight: bold; }"
             "table.status-detail-table tbody th { background-color: #fafbfc; color: #24292f; font-weight: bold; }"
-            ".col-compact { white-space: nowrap; }" "ul.cell-list { margin: 0; padding-left: 16px; }"
+            ".col-compact { white-space: nowrap; }"
+            "ul.cell-list { margin: 0; padding-left: 16px; }"
             "ul.cell-list li { margin-bottom: 2px; }"
             ".option-choices { margin-top: 3px; color: #57606a; }"
             ".doc-notice { background-color: #fafbfc; border: 1px solid #e4e8ed; padding: 6px 8px; font-style: italic; color: #57606a; margin-bottom: 10px; }"
@@ -933,18 +951,25 @@ QString LC_HelpHtmlRenderer::buildPdfCssRules(int bodyFontPt, const QString& pri
             "td.doc-code-cell { background-color: #fafbfc; border: 1px solid #e4e8ed; padding-top: 5px; padding-bottom: 5px; padding-left: 7px; padding-right: 7px; }"
             "table.doc-notice-box { width: 100%; border-collapse: collapse; margin-top: 5px; margin-bottom: 8px; page-break-inside: avoid; }"
             "td.doc-notice-cell { background-color: #fafbfc; border: 1px solid #e4e8ed; padding-top: 5px; padding-bottom: 5px; padding-left: 8px; padding-right: 8px; }"
-            "td.notice-note { border-left: 3px solid #0969da; }" "td.notice-tip { border-left: 3px solid #17592c; }"
-            "td.notice-important { border-left: 3px solid #6e4710; }" "td.notice-warning { border-left: 3px solid #cf222e; }"
-            ".notice-label { font-weight: bold; }" "div.doc-figure { margin-top: 6px; margin-bottom: 8px; page-break-inside: avoid; }"
+            "td.notice-note { border-left: 3px solid #0969da; }"
+            "td.notice-tip { border-left: 3px solid #17592c; }"
+            "td.notice-important { border-left: 3px solid #6e4710; }"
+            "td.notice-warning { border-left: 3px solid #cf222e; }"
+            ".notice-label { font-weight: bold; }"
+            "div.doc-figure { margin-top: 6px; margin-bottom: 8px; page-break-inside: avoid; }"
             "div.doc-figure-image {line-height: 1.0; margin-top: 0px; margin-bottom: 4px; }"
             "div.doc-figure-caption { font-size: %2pt; color: #57606a; font-style: italic; margin-top: 2px; margin-bottom: 6px; }"
             "table.doc-media { width: 100%; border-collapse: collapse; margin-top: 5px; margin-bottom: 8px; }"
             "table.doc-media td { border: none; padding-top: 0px; padding-bottom: 0px; }"
-            "div.doc-media { margin-top: 5px; margin-bottom: 8px; }" "div.doc-media-image { margin-top: 0px; margin-bottom: 4px; }"
-            "div.doc-media-text { margin-top: 0px; margin-bottom: 0px; }" ".ph-none { font-style: italic; color: #6e7781; }"
+            "div.doc-media { margin-top: 5px; margin-bottom: 8px; }"
+            "div.doc-media-image { margin-top: 0px; margin-bottom: 4px; }"
+            "div.doc-media-text { margin-top: 0px; margin-bottom: 0px; }"
+            ".ph-none { font-style: italic; color: #6e7781; }"
             ".ph-key { font-family: %9; font-weight: bold; font-style: italic; color: #1f2328; }"
-            ".ph-command { font-family: %9; font-style: normal; color: #0550ae; }" ".ph-action { font-weight: bold; color: #1f2328; }"
-            ".ph-ui { font-style: italic; font-weight: bold; color: #374151; }" ".ph-prompt { font-style: italic; color: #6e4710; }"
+            ".ph-command { font-family: %9; font-style: normal; color: #0550ae; }"
+            ".ph-action { font-weight: bold; color: #1f2328; }"
+            ".ph-ui { font-style: italic; font-weight: no; color: #374151; }"
+            ".ph-prompt { font-style: italic; color: #6e4710; }"
             ".ph-option { font-weight: normal; color: #1a56db; }"
             ".ph-choice { font-family: %9; font-style: italic; font-weight: normal; color: #17592c; }")
     .arg(basePt)
@@ -1126,8 +1151,8 @@ QString LC_HelpHtmlRenderer::renderToc(const QString& title, const QList<LC_Help
     }
 
     QString html = QStringLiteral(
-        "<table class=\"doc-toc\" width=\"100%\"><tr><td>" "<div class=\"toc-title\">%1</div><ul class=\"toc-list\">").arg(
-        title.toHtmlEscaped());
+        "<table class=\"doc-toc\" width=\"100%\"><tr><td>"
+        "<div class=\"toc-title\">%1</div><ul class=\"toc-list\">").arg(title.toHtmlEscaped());
     for (const LC_HelpTocEntry& entry : entries) {
         /*
          * Nested entries are indented instead of nested in a second list: a flat
@@ -1135,7 +1160,8 @@ QString LC_HelpHtmlRenderer::renderToc(const QString& title, const QList<LC_Help
          * in a browser, and keeps the anchor map of the PDF generator intact.
          */
         if (entry.m_level > 2) {
-            html += QStringLiteral("<li class=\"toc-level-%1\" style=\"margin-left: %2px;\">" "<a href=\"#%3\">%4</a></li>").
+            html += QStringLiteral("<li class=\"toc-level-%1\" style=\"margin-left: %2px;\">"
+                      "<a href=\"#%3\">%4</a></li>").
                     arg(entry.m_level).arg((entry.m_level - 2) * 16).arg(entry.m_anchor.toHtmlEscaped(), entry.m_label.toHtmlEscaped());
         }
         else {
@@ -1333,9 +1359,12 @@ QString LC_HelpHtmlRenderer::renderBottomNav(const LC_HelpNavLinks& navLinks) {
     const QString nextHtml = renderNavLink(navLinks.m_nextHref, tr("Next >"), navLinks.m_nextTooltip);
 
     return QStringLiteral(
-        "<table class=\"doc-bottom-nav\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">" "<tr>"
-        "<td width=\"33%\" align=\"left\" valign=\"middle\">%1</td>" "<td width=\"34%\" align=\"center\" valign=\"middle\">%2</td>"
-        "<td width=\"33%\" align=\"right\" valign=\"middle\">%3</td>" "</tr>" "</table>").arg(prevHtml, upHtml, nextHtml);
+        "<table class=\"doc-bottom-nav\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\">"
+        "<tr>"
+        "<td width=\"33%\" align=\"left\" valign=\"middle\">%1</td>"
+        "<td width=\"34%\" align=\"center\" valign=\"middle\">%2</td>"
+        "<td width=\"33%\" align=\"right\" valign=\"middle\">%3</td>"
+        "</tr>" "</table>").arg(prevHtml, upHtml, nextHtml);
 }
 
 QString LC_HelpHtmlRenderer::renderDataTable(const QString& cssClass, const QList<LC_HelpTableColumn>& columns,

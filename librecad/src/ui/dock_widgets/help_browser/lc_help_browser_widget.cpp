@@ -321,6 +321,8 @@ void LC_HelpBrowserWidget::finalizePages() {
             return;
         }
 
+        LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Page [" << page->id() << "]";
+
         const QString parentId = page->parentId();
         if (!parentId.isEmpty() && ui->categoryBrowser->pageById(parentId) == nullptr) {
             LC_ERR << "LC_DocsBrowserWidget::finalizePages(): Missing parentId ["

@@ -21,10 +21,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  ******************************************************************************/
 
-#ifndef LC_CHEATSHEET_GENERATOR_H
-#define LC_CHEATSHEET_GENERATOR_H
-
 #include <QCoreApplication>
+#include <QIcon>
+#include <QList>
+#include <QString>
+#include <QStringList>
 #include "lc_cheatsheet_options.h"
 
 class QPrinter;
@@ -32,9 +33,25 @@ class QPainter;
 class QAbstractItemModel;
 class QWidget;
 
+struct LC_CheatsheetEntry {
+    QString m_name;
+    QString m_description;
+    QIcon m_icon;
+    QString m_shortcutText;
+    QString m_keycode;
+    QStringList m_triggers;
+    bool m_isKeyword{false};
+};
+
+struct LC_CheatsheetCategory {
+    QString m_title;
+    QIcon m_icon;
+    QList<LC_CheatsheetEntry> m_entries;
+};
+
 class LC_CheatsheetGenerator {
     Q_DECLARE_TR_FUNCTIONS(LC_CheatsheetGenerator)
 public:
     static bool generate(QWidget* parent, const LC_CheatsheetOptions& options, const QAbstractItemModel* model);
+    static bool generate(QWidget* parent, const LC_CheatsheetOptions& options, const QList<LC_CheatsheetCategory>& categories);
 };
-#endif

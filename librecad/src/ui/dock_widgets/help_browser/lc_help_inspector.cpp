@@ -33,6 +33,7 @@
 #include <QHoverEvent>
 #include <QKeyEvent>
 #include <QMainWindow>
+#include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QMenu>
 #include <QMenuBar>
@@ -448,15 +449,10 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveTargetAt(const QPoint&
     }
 
     if (auto* menuBar = qobject_cast<QMenuBar*>(rawWidget); menuBar != nullptr) {
-        const QAction* action = menuBar->actionAt(menuBar->mapFromGlobal(globalPos));
-        if (action != nullptr) {
-            ResolvedTarget result;
-            result.m_kind = TargetKind::PassThrough;
-            return result;
-        }
+        return resolveMenuBarTarget(menuBar, globalPos);
     }
 
-    if (isInsideHelpBrowser(rawWidget)) {
+   if (isInsideHelpBrowser(rawWidget)) {
         if (m_helpBrowserPolicy == HelpBrowserPolicy::ExcludeHelpBrowser) {
             ResolvedTarget result;
             result.m_kind = TargetKind::PassThrough;
@@ -471,35 +467,104 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveTargetAt(const QPoint&
         }
     }
 
+    if (QTabBar* tabBar = findTargetTabBar(rawWidget); tabBar != nullptr) {
+        if (isDockTabBar(tabBar)) {
+            return resolveDockTabBarWidget(tabBar);
+        }
+        if (isDocumentTabBar(tabBar)) {
+            return resolveDocumentTabBarTarget(tabBar);
+        }
+    }
+
     if (auto* toolButton = qobject_cast<QToolButton*>(rawWidget); toolButton != nullptr) {
         return resolveToolButtonTarget(toolButton, globalPos);
     }
 
     if (auto* toolBar = qobject_cast<QToolBar*>(rawWidget); toolBar != nullptr) {
-        const QAction* tbAction = toolBar->actionAt(toolBar->mapFromGlobal(globalPos));
-        if (isToggleAction(tbAction)) {
-            ResolvedTarget result;
-            result.m_kind = TargetKind::PassThrough;
-            return result;
-        }
-        if (tbAction != nullptr) {
-            ResolvedTarget actionResult = resolveActionData(
-                tbAction,
-                toolBar,
-                toolBar->actionGeometry(const_cast<QAction*>(tbAction)),
-                false);
-            if (actionResult.m_kind != TargetKind::NoHelp) {
-                return actionResult;
-            }
-        }
+        return resolveToolBarTarget(toolBar, globalPos);
     }
 
-    return resolveWidgetHierarchy(rawWidget);
+    if (QMdiArea* mdiArea = findDirectMdiArea(rawWidget); mdiArea != nullptr) {
+        return resolveMdiAreaTarget(mdiArea);
+    }
+
+    if (const auto* mainWindow = qobject_cast<const QMainWindow*>(rawWidget->parentWidget());
+        mainWindow != nullptr && mainWindow->centralWidget() == rawWidget) {
+        ResolvedTarget singleResult = resolveSingleWidgetTarget(rawWidget);
+        if (singleResult.m_kind != TargetKind::NoHelp) {
+            return singleResult;
+        }
+        return resolveTopicTarget(rawWidget, rawWidget->rect(), QStringLiteral("topic:mdi-central-widget"), false);
+    }
+
+    ResolvedTarget hierarchyResult = resolveWidgetHierarchy(rawWidget);
+    if (hierarchyResult.m_kind != TargetKind::NoHelp) {
+        return hierarchyResult;
+    }
+
+    if (QMdiSubWindow* mdiSubWindow = findEnclosingMdiSubWindow(rawWidget); mdiSubWindow != nullptr) {
+        return resolveTopicTarget(mdiSubWindow, mdiSubWindow->rect(), QStringLiteral("topic:mdi-window"), false);
+    }
+
+    return hierarchyResult;
+}
+namespace {
+    QRect tearOffItemRect(const QMenu* menu) {
+        if (menu == nullptr || !menu->isTearOffEnabled()) {
+            return QRect();
+        }
+
+        const QStyle* style = menu->style();
+        if (style == nullptr) {
+            return QRect();
+        }
+
+        const int tearOffHeight = style->pixelMetric(QStyle::PM_MenuTearoffHeight, nullptr, menu);
+        if (tearOffHeight <= 0) {
+            return QRect();
+        }
+
+        for (QAction* act : menu->actions()) {
+            if (act != nullptr && act->isVisible()) {
+                const QRect firstRect = menu->actionGeometry(act);
+                if (firstRect.isValid()) {
+                    return QRect(firstRect.left(),
+                                 firstRect.top() - tearOffHeight,
+                                 firstRect.width(),
+                                 tearOffHeight);
+                }
+                break;
+            }
+        }
+
+        const QRect contents = menu->contentsRect();
+        if (contents.isValid()) {
+            return QRect(contents.left(),
+                         contents.top(),
+                         contents.width(),
+                         qMin(tearOffHeight, contents.height()));
+        }
+
+        return QRect();
+    }
 }
 
 LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveMenuTarget(QMenu* menu, const QPoint& globalPos) const {
+    if (menu == nullptr) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
     const QPoint localPos = menu->mapFromGlobal(globalPos);
     QAction* action = menu->actionAt(localPos);
+
+    if (action == nullptr) {
+        const QRect tearOffRect = tearOffItemRect(menu);
+        if (tearOffRect.isValid() && tearOffRect.contains(localPos)) {
+            return resolveTopicTarget(menu, tearOffRect, QStringLiteral("topic:detach-menu"), true);
+        }
+    }
 
     if (isToggleAction(action)) {
         ResolvedTarget result;
@@ -513,16 +578,85 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveMenuTarget(QMenu* menu
         return result;
     }
 
-    if (action == nullptr || action->isSeparator()) {
+    if (action != nullptr && !action->isSeparator()) {
+        ResolvedTarget actionResult = resolveActionData(action, menu, menu->actionGeometry(action), true);
+        if (actionResult.m_kind != TargetKind::NoHelp) {
+            return actionResult;
+        }
+    }
+
+    ResolvedTarget menuResult = resolveSingleWidgetTarget(menu);
+    if (menuResult.m_kind != TargetKind::NoHelp) {
+        menuResult.m_closeActivePopupOnDispatch = true;
+        return menuResult;
+    }
+
+    ResolvedTarget result;
+    result.m_kind = TargetKind::NoHelp;
+    result.m_highlightWidget = menu;
+    result.m_highlightLocalRect = (action != nullptr) ? menu->actionGeometry(action) : menu->rect();
+    result.m_closeActivePopupOnDispatch = true;
+    return result;
+}
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveMenuBarTarget(QMenuBar* menuBar,
+                                                                        const QPoint& globalPos) const {
+    if (menuBar == nullptr) {
         ResolvedTarget result;
-        result.m_kind = TargetKind::NoHelp;
-        result.m_highlightWidget = menu;
-        result.m_highlightLocalRect = (action != nullptr) ? menu->actionGeometry(action) : menu->rect();
-        result.m_closeActivePopupOnDispatch = true;
+        result.m_kind = TargetKind::PassThrough;
         return result;
     }
 
-    return resolveActionData(action, menu, menu->actionGeometry(action), true);
+    const QPoint localPos = menuBar->mapFromGlobal(globalPos);
+    QAction* action = menuBar->actionAt(localPos);
+
+    if (action != nullptr) {
+        if (isToggleAction(action) || action->menu() != nullptr) {
+            ResolvedTarget result;
+            result.m_kind = TargetKind::PassThrough;
+            return result;
+        }
+        return resolveActionData(action, menuBar, menuBar->actionGeometry(action), false);
+    }
+
+    ResolvedTarget hierarchyResult = resolveWidgetHierarchy(menuBar);
+    if (hierarchyResult.m_kind != TargetKind::NoHelp) {
+        return hierarchyResult;
+    }
+
+    return resolveTopicTarget(menuBar, menuBar->rect(), QStringLiteral("guide-group:menu-bar"), false);
+}
+
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveToolBarTarget(QToolBar* toolBar,
+                                                                        const QPoint& globalPos) const {
+    if (toolBar == nullptr) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
+    const QPoint localPos = toolBar->mapFromGlobal(globalPos);
+    QAction* tbAction = toolBar->actionAt(localPos);
+
+    if (isToggleAction(tbAction)) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
+    if (tbAction != nullptr && !tbAction->isSeparator()) {
+        ResolvedTarget actionResult = resolveActionData(
+            tbAction,
+            toolBar,
+            toolBar->actionGeometry(tbAction),
+            false);
+        if (actionResult.m_kind != TargetKind::NoHelp) {
+            return actionResult;
+        }
+    }
+
+    return resolveWidgetHierarchy(toolBar);
 }
 
 LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveToolButtonTarget(QToolButton* button,
@@ -607,6 +741,89 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveActionData(const QActi
     return result;
 }
 
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveDockTabBarWidget(QTabBar* tabBar) const {
+    if (tabBar == nullptr) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
+    return resolveTopicTarget(tabBar, tabBar->rect(), QStringLiteral("topic:dock-widgets-tabify"), false);
+}
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveDocumentTabBarTarget(QTabBar* tabBar) const {
+    if (tabBar == nullptr) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
+    return resolveTopicTarget(tabBar, tabBar->rect(), QStringLiteral("topic:mdi-windows-tabify"), false);
+}
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveMdiAreaTarget(QMdiArea* mdiArea) const {
+    if (mdiArea == nullptr) {
+        ResolvedTarget result;
+        result.m_kind = TargetKind::PassThrough;
+        return result;
+    }
+
+    ResolvedTarget singleResult = resolveSingleWidgetTarget(mdiArea);
+    if (singleResult.m_kind != TargetKind::NoHelp) {
+        return singleResult;
+    }
+
+    QWidget* parent = mdiArea->parentWidget();
+    if (const auto* mainWindow = (parent != nullptr) ? qobject_cast<const QMainWindow*>(parent->parentWidget()) : nullptr;
+        mainWindow != nullptr && mainWindow->centralWidget() == parent) {
+        ResolvedTarget centralResult = resolveSingleWidgetTarget(parent);
+        if (centralResult.m_kind != TargetKind::NoHelp) {
+            return centralResult;
+        }
+        }
+
+    return resolveTopicTarget(mdiArea, mdiArea->rect(), QStringLiteral("topic:mdi-central-widget"), false);
+}
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveSingleWidgetTarget(QWidget* widget) const {
+    ResolvedTarget result;
+    if (widget == nullptr || m_helpBrowser == nullptr) {
+        result.m_kind = TargetKind::NoHelp;
+        return result;
+    }
+
+    const QVariant propVal = widget->property(PROPERTY_NAME_HELP_TOPIC);
+    if (propVal.isValid()) {
+        const QString rawTopic = propVal.toString().trimmed();
+        if (!rawTopic.isEmpty()) {
+            QString pageId;
+            QString anchor;
+            splitTopicAndAnchor(rawTopic, pageId, anchor);
+            if (m_helpBrowser->hasTopic(pageId)) {
+                result.m_kind = TargetKind::Topic;
+                result.m_id = pageId;
+                result.m_anchor = anchor;
+                result.m_highlightWidget = widget;
+                result.m_highlightLocalRect = widget->rect();
+                return result;
+            }
+        }
+    }
+
+    const QString whatsThis = widget->whatsThis().trimmed();
+    if (!whatsThis.isEmpty()) {
+        result.m_kind = TargetKind::WhatsThis;
+        result.m_title = extractWidgetTitle(widget);
+        result.m_whatsThis = whatsThis;
+        result.m_highlightWidget = widget;
+        result.m_highlightLocalRect = widget->rect();
+        return result;
+    }
+
+    result.m_kind = TargetKind::NoHelp;
+    return result;
+}
+
 LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveWidgetHierarchy(QWidget* startWidget) const {
     ResolvedTarget result;
     if (startWidget == nullptr || m_helpBrowser == nullptr) {
@@ -616,32 +833,9 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveWidgetHierarchy(QWidge
 
     QWidget* current = startWidget;
     while (current != nullptr) {
-        const QVariant propVal = current->property(PROPERTY_NAME_HELP_TOPIC);
-        if (propVal.isValid()) {
-            const QString rawTopic = propVal.toString().trimmed();
-            if (!rawTopic.isEmpty()) {
-                QString pageId;
-                QString anchor;
-                splitTopicAndAnchor(rawTopic, pageId, anchor);
-                if (m_helpBrowser->hasTopic(pageId)) {
-                    result.m_kind = TargetKind::Topic;
-                    result.m_id = pageId;
-                    result.m_anchor = anchor;
-                    result.m_highlightWidget = current;
-                    result.m_highlightLocalRect = current->rect();
-                    return result;
-                }
-            }
-        }
-
-        const QString whatsThis = current->whatsThis().trimmed();
-        if (!whatsThis.isEmpty()) {
-            result.m_kind = TargetKind::WhatsThis;
-            result.m_title = extractWidgetTitle(current);
-            result.m_whatsThis = whatsThis;
-            result.m_highlightWidget = current;
-            result.m_highlightLocalRect = current->rect();
-            return result;
+        ResolvedTarget currentResult = resolveSingleWidgetTarget(current);
+        if (currentResult.m_kind != TargetKind::NoHelp) {
+            return currentResult;
         }
 
         if (isBoundaryWidget(current)) {
@@ -654,6 +848,26 @@ LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveWidgetHierarchy(QWidge
     result.m_kind = TargetKind::NoHelp;
     result.m_highlightWidget = startWidget;
     result.m_highlightLocalRect = startWidget->rect();
+    return result;
+}
+
+LC_HelpInspector::ResolvedTarget LC_HelpInspector::resolveTopicTarget(QWidget* highlightWidget,
+                                                                      const QRect& highlightRect,
+                                                                      const QString& topicId,
+                                                                      bool closePopup) const {
+    ResolvedTarget result;
+    result.m_highlightWidget = highlightWidget;
+    result.m_highlightLocalRect = highlightRect;
+    result.m_closeActivePopupOnDispatch = closePopup;
+
+    if (m_helpBrowser != nullptr && !topicId.isEmpty() && m_helpBrowser->hasTopic(topicId)) {
+        result.m_kind = TargetKind::Topic;
+        result.m_id = topicId;
+    }
+    else {
+        result.m_kind = TargetKind::NoHelp;
+    }
+
     return result;
 }
 
@@ -687,6 +901,7 @@ bool LC_HelpInspector::isBoundaryWidget(const QWidget* widget) const {
            || qobject_cast<const QMenuBar*>(widget) != nullptr
            || qobject_cast<const QStatusBar*>(widget) != nullptr
            || qobject_cast<const QMdiSubWindow*>(widget) != nullptr
+           || qobject_cast<const QMdiArea*>(widget) != nullptr
            || qobject_cast<const QMainWindow*>(widget) != nullptr;
 }
 
@@ -834,7 +1049,91 @@ QString LC_HelpInspector::stripMnemonic(const QString& text) {
     return result.trimmed();
 }
 
-void LC_HelpInspector::setWidgetHelpTopic(QWidget* w, QString topic) {
-    QString value = "topic:"+topic;
+bool LC_HelpInspector::hasWidgetHelpTopic(QWidget* w) {
+    auto topic = w->property(PROPERTY_NAME_HELP_TOPIC);
+    bool result = topic.isValid();
+    if (result) {
+        result = !topic.toString().isEmpty();
+    }
+    return result;
+}
+
+void LC_HelpInspector::setWidgetHelpTopic(QWidget* w, QString topic, bool group) {
+    QString value = (group ? "guide-group:" : "topic:") + topic;
     w->setProperty(PROPERTY_NAME_HELP_TOPIC, value);
+}
+
+void LC_HelpInspector::setActionHelpTopic(QAction* w, QString topic, bool group) {
+    QString value = (group ? "guide-group:" : "topic:") + topic;
+    w->setProperty(PROPERTY_NAME_HELP_TOPIC, value);
+}
+
+
+void LC_HelpInspector::setSameWidgetHelpTopic(QWidget* target, QWidget* src) {
+    auto topic = src->property(PROPERTY_NAME_HELP_TOPIC);
+    target->setProperty(PROPERTY_NAME_HELP_TOPIC, topic);
+}
+
+QTabBar* LC_HelpInspector::findTargetTabBar(QWidget* widget) {
+    if (widget == nullptr) {
+        return nullptr;
+    }
+    if (auto* tabBar = qobject_cast<QTabBar*>(widget); tabBar != nullptr) {
+        return tabBar;
+    }
+    if (auto* parentTabBar = qobject_cast<QTabBar*>(widget->parentWidget()); parentTabBar != nullptr) {
+        if (isDockTabBar(parentTabBar) || isDocumentTabBar(parentTabBar)) {
+            return parentTabBar;
+        }
+    }
+    return nullptr;
+}
+
+bool LC_HelpInspector::isDockTabBar(const QTabBar* tabBar) {
+    if (tabBar == nullptr) {
+        return false;
+    }
+    if (qobject_cast<const QTabWidget*>(tabBar->parentWidget()) != nullptr
+        || qobject_cast<const QMdiArea*>(tabBar->parentWidget()) != nullptr) {
+        return false;
+    }
+    return tabBar->inherits("QMainWindowTabBar")
+           || qobject_cast<const QMainWindow*>(tabBar->parentWidget()) != nullptr;
+}
+
+bool LC_HelpInspector::isDocumentTabBar(const QTabBar* tabBar) {
+    if (tabBar == nullptr) {
+        return false;
+    }
+    return qobject_cast<const QMdiArea*>(tabBar->parentWidget()) != nullptr
+           || tabBar->inherits("QMdiAreaTabBar");
+}
+
+QMdiArea* LC_HelpInspector::findDirectMdiArea(QWidget* widget) {
+    if (widget == nullptr) {
+        return nullptr;
+    }
+    if (auto* mdiArea = qobject_cast<QMdiArea*>(widget); mdiArea != nullptr) {
+        return mdiArea;
+    }
+    if (auto* parentMdiArea = qobject_cast<QMdiArea*>(widget->parentWidget());
+        parentMdiArea != nullptr && parentMdiArea->viewport() == widget) {
+        return parentMdiArea;
+    }
+    return nullptr;
+}
+
+QMdiSubWindow* LC_HelpInspector::findEnclosingMdiSubWindow(QWidget* widget) {
+    QWidget* current = widget;
+    while (current != nullptr) {
+        if (auto* subWindow = qobject_cast<QMdiSubWindow*>(current); subWindow != nullptr) {
+            return subWindow;
+        }
+        if (qobject_cast<const QMdiArea*>(current) != nullptr
+            || qobject_cast<const QMainWindow*>(current) != nullptr) {
+            break;
+        }
+        current = current->parentWidget();
+    }
+    return nullptr;
 }
