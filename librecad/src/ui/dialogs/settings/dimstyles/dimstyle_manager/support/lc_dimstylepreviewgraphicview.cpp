@@ -71,6 +71,9 @@ LC_DimStylePreviewGraphicView* LC_DimStylePreviewGraphicView::createAndSetupView
 
 
     auto* actionHandler = new QG_ActionHandler(nullptr);
+    auto actionDescriptorsRegistry = QC_ApplicationWindow::getAppWindow()->getActionDescriptorsRegistry();
+
+    actionHandler->setActionDescriptorsRegistry(actionDescriptorsRegistry);
     auto* actionContext = new LC_DefaultActionContext(actionHandler);
     actionHandler->setActionContext(actionContext);
     auto* result = new LC_DimStylePreviewGraphicView(parent, actionContext);
