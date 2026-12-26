@@ -119,6 +119,7 @@ private:
     bool m_wasDirectlyAccepted = false;
     bool m_saveModifiedPages = true;
     int m_customResultCode = 0;
+    bool m_closing = false;
 
     LC_PresetManagerInterface* m_currentBoundPresetManager = nullptr;
 };

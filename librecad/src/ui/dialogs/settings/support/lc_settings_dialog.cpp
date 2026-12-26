@@ -64,7 +64,9 @@ LC_SettingsDialog::LC_SettingsDialog(QWidget* parent, const QString& dialogId, b
 
     connect(m_presetBar, &LC_PresetManagementBar::presetSelected, this, &LC_SettingsDialog::onPresetSelected);
     connect(m_presetBar, &LC_PresetManagementBar::dirtyStateChanged, this, [this](bool) {
-        updateGatingState();
+        if (!m_closing) {
+            updateGatingState();
+        }
     });
 
     connect(ui->browserWidget, &LC_CategoryBrowserWidget::categoryChanged,
@@ -361,6 +363,7 @@ bool LC_SettingsDialog::confirmAndRollbackPresets() {
 }
 
 void LC_SettingsDialog::reject() {
+    m_closing = true;
     if (!confirmAndRollbackPresets()) {
         return;
     }
@@ -368,6 +371,7 @@ void LC_SettingsDialog::reject() {
 }
 
 void LC_SettingsDialog::closeEvent(QCloseEvent* event) {
+    m_closing = true;
     if (!confirmAndRollbackPresets()) {
         event->ignore();
         return;
