@@ -186,6 +186,7 @@ private:
     void ensureInitialized();
     void registerUnifiedHomePage();
     void registerDefaultPlaceholderHome();
+    QList<const LC_HelpPagesProvider*> providerList() const;
     QList<LC_HelpHomePageSection> collectUniqueHomeSections() const;
     QString buildHomeHtml(const QList<LC_HelpHomePageSection>& sections) const;
     bool doHasTopic(const QString& pageId) const;
@@ -229,9 +230,6 @@ private:
 
     void exportManualToPdf();
 
-    QString buildHomeBodyFragment(const QList<LC_HelpHomePageSection>& sections,
-                                  const LC_HelpHtmlOptions& htmlOpts,
-                                  bool includePlaceholderLegend) const;
     QString buildWhatsThisHtml(const QString& title, const QString& whatsThisText) const;
 
     std::unique_ptr<Ui::LC_HelpBrowserWidget> ui;

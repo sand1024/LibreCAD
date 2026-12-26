@@ -53,6 +53,7 @@
 #include "lc_category_browser_widget.h"
 #include "lc_category_filter_model.h"
 #include "lc_dlg_help_browser_widget_options.h"
+#include "lc_help_home_page_builder.h"
 #include "lc_help_inspector.h"
 #include "lc_help_page.h"
 #include "lc_help_pages_provider.h"
@@ -378,14 +379,12 @@ void LC_HelpBrowserWidget::validatePageLinks() const {
         bool known = false;
         if (pageId == QStringLiteral("home")) {
             /*
-             * The home page is assembled by this widget, not by a provider, so its anchors are the
-             * ones buildHomeBodyFragment() names after the sections it is handed. Asking here, and
-             * only when a link actually points into the home page, keeps the check off the common
-             * path where nothing does.
+             * The home page is assembled by LC_HelpHomePageBuilder, not by a provider, so its
+             * anchors are the ones that builder names after the sections it is handed. Asking here,
+             * and only when a link actually points into the home page, keeps the check off the
+             * common path where nothing does.
              */
-            for (const LC_HelpHomePageSection& section : collectUniqueHomeSections()) {
-                anchorIds.insert(QStringLiteral("home-sec-%1").arg(section.m_sectionId));
-            }
+            anchorIds = LC_HelpHomePageBuilder::anchorIds(collectUniqueHomeSections());
             known = true;
         }
         else {
@@ -945,9 +944,7 @@ void LC_HelpBrowserWidget::registerDefaultPlaceholderHome() {
         ui->textBrowser);
     homePage->setToolTip(tr("Documentation home"));
     homePage->setActivationCallback([this](LC_HelpPage*) {
-        setHtmlContent(QStringLiteral("<h1>%1</h1><p>%2</p>")
-                           .arg(tr("LibreCAD Documentation").toHtmlEscaped(),
-                                tr("Documentation content is not populated yet.").toHtmlEscaped()));
+        setHtmlContent(LC_HelpHomePageBuilder::buildPlaceholderBodyFragment());
     });
 
     registerPage(std::move(homePage));
@@ -1771,72 +1768,28 @@ void LC_HelpBrowserWidget::ensureInitialized() {
     finalizePages();
 }
 
-QList<LC_HelpHomePageSection> LC_HelpBrowserWidget::collectUniqueHomeSections() const {
-    QList<LC_HelpHomePageSection> sections;
-    QSet<QString> seenSectionIds;
-    int fallbackCounter = 1;
-
+QList<const LC_HelpPagesProvider*> LC_HelpBrowserWidget::providerList() const {
+    QList<const LC_HelpPagesProvider*> providers;
+    providers.reserve(static_cast<qsizetype>(m_providers.size()));
     for (const auto& provider : m_providers) {
-        if (provider == nullptr) {
-            continue;
-        }
-        for (LC_HelpHomePageSection section : provider->homeSections()) {
-            if (section.m_sectionId.isEmpty()) {
-                section.m_sectionId = QStringLiteral("section-%1").arg(fallbackCounter++);
-                LC_ERR << "LC_DocsBrowserWidget: Empty m_sectionId in homeSections(), assigned:"
-                       << section.m_sectionId;
-            }
-            if (seenSectionIds.contains(section.m_sectionId)) {
-                const QString originalId = section.m_sectionId;
-                int suffix = 2;
-                QString disambiguated;
-                do {
-                    disambiguated = QStringLiteral("%1-%2").arg(originalId).arg(suffix++);
-                } while (seenSectionIds.contains(disambiguated));
-                LC_ERR << "LC_DocsBrowserWidget: Duplicate home m_sectionId" << originalId
-                       << "- disambiguated to" << disambiguated;
-                section.m_sectionId = disambiguated;
-            }
-            seenSectionIds.insert(section.m_sectionId);
-
-            std::stable_sort(section.m_items.begin(), section.m_items.end(),
-                             [](const LC_HelpHomePageItem& a, const LC_HelpHomePageItem& b) {
-                                 return a.m_sortWeight < b.m_sortWeight;
-                             });
-            sections.append(std::move(section));
+        if (provider != nullptr) {
+            providers.append(provider.get());
         }
     }
+    return providers;
+}
 
-    std::stable_sort(sections.begin(), sections.end(),
-                     [](const LC_HelpHomePageSection& a, const LC_HelpHomePageSection& b) {
-                         return a.m_sortWeight < b.m_sortWeight;
-                     });
-    return sections;
+QList<LC_HelpHomePageSection> LC_HelpBrowserWidget::collectUniqueHomeSections() const {
+    return LC_HelpHomePageBuilder::collectSections(providerList());
 }
 
 void LC_HelpBrowserWidget::applyHomeHighlightFilter(LC_HelpPage* homePage) const {
-    if (homePage == nullptr) {
-        return;
-    }
-
-    if (m_options.m_searchFullContent) {
-        homePage->setHighlightMatchFilter(nullptr);
-        return;
-    }
-
-    homePage->setHighlightMatchFilter([this](const QTextCursor& match) {
-        const QTextBlock block = match.block();
-        if (!block.isValid()) {
-            return false;
-        }
-        QTextCursor probe(match.document());
-        probe.setPosition(qMin(match.selectionStart() + 1, match.selectionEnd()));
-        if (probe.charFormat().isAnchor()) {
-            return false;
-        }
-        const int minTitlePt = LC_HelpHtmlRenderer::titleFontPt(htmlOptions());
-        return probe.charFormat().fontPointSize() >= static_cast<qreal>(minTitlePt);
-    });
+    LC_HelpHomePageBuilder::applyHighlightFilter(
+        homePage,
+        m_options.m_searchFullContent,
+        [this] {
+            return LC_HelpHtmlRenderer::titleFontPt(htmlOptions());
+        });
 }
 
 void LC_HelpBrowserWidget::registerUnifiedHomePage() {
@@ -1870,12 +1823,7 @@ void LC_HelpBrowserWidget::exportManualToPdf() {
     context.m_parentWidget = this;
     context.m_docsOptions = m_options;
     context.m_hasTransientPage = hasTransientPage();
-    context.m_providers.reserve(static_cast<qsizetype>(m_providers.size()));
-    for (const auto& provider : m_providers) {
-        if (provider != nullptr) {
-            context.m_providers.append(provider.get());
-        }
-    }
+    context.m_providers = providerList();
 
     if (ui->categoryBrowser != nullptr) {
         if (const LC_CategoryPageInterface* activePage = ui->categoryBrowser->activePage();
@@ -1896,113 +1844,18 @@ void LC_HelpBrowserWidget::exportManualToPdf() {
         return navLinksForPage(pageId, upHref, upTargetTitle, true);
     };
     context.m_homeBodyBuilder = [this](const LC_HelpHtmlOptions& htmlOpts, bool includePlaceholderLegend) {
-        return buildHomeBodyFragment(collectUniqueHomeSections(), htmlOpts, includePlaceholderLegend);
+        return LC_HelpHomePageBuilder::buildBodyFragment(collectUniqueHomeSections(),
+                                                         htmlOpts,
+                                                         includePlaceholderLegend);
     };
 
     LC_HelpPagesExporter exporter(std::move(context));
     exporter.exportManual();
 }
 
-QString LC_HelpBrowserWidget::buildHomeBodyFragment(const QList<LC_HelpHomePageSection>& sections,
-                                                    const LC_HelpHtmlOptions& htmlOpts,
-                                                    bool includePlaceholderLegend) const {
-    const int titleIconPx = LC_HelpHtmlRenderer::titleIconSizePx(htmlOpts);
-    const int inlineIconPx = LC_HelpHtmlRenderer::inlineIconSizePx(htmlOpts);
-
-    int totalItems = 0;
-    for (const LC_HelpHomePageSection& section : sections) {
-        totalItems += static_cast<int>(section.m_items.size());
-    }
-
-    const QString subtitleText = (sections.size() == 1)
-                                     ? tr("%1 categories").arg(totalItems)
-                                     : tr("%1 entries across %2 sections")
-                                           .arg(totalItems)
-                                           .arg(static_cast<int>(sections.size()));
-
-    QString body;
-    body += LC_HelpHtmlRenderer::renderHeader(
-        QStringLiteral(":/icons/docs_home.lci"),
-        titleIconPx,
-        tr("LibreCAD Reference Manual"),
-        QStringLiteral("<div class=\"doc-action-id\">%1</div>").arg(subtitleText.toHtmlEscaped()));
-
-    body += QStringLiteral("<p class=\"doc-summary\">%1</p>")
-                .arg(tr("Browse tools and guides by category or search by name, command, option, or keyword.")
-                         .toHtmlEscaped());
-
-    for (const LC_HelpHomePageSection& section : sections) {
-        body += LC_HelpHtmlRenderer::renderSectionStart(
-            QStringLiteral("home-sec-%1").arg(section.m_sectionId),
-            section.m_title,
-            section.m_intro);
-
-        const bool hasMetaColumn = !section.m_metaColumnLabel.isEmpty();
-        QList<LC_HelpTableColumn> columns;
-        if (!htmlOpts.m_compactLayout) {
-            const QString itemLabel = section.m_itemColumnLabel.isEmpty()
-                                          ? tr("Topic")
-                                          : section.m_itemColumnLabel;
-            columns.append({itemLabel.toHtmlEscaped(), true, 0});
-            if (hasMetaColumn) {
-                columns.append({section.m_metaColumnLabel.toHtmlEscaped(), true, 0});
-            }
-            columns.append({tr("Description").toHtmlEscaped(), false, 0});
-        }
-
-        QList<LC_HelpTableRow> rows;
-        rows.reserve(section.m_items.size());
-        for (const LC_HelpHomePageItem& item : section.m_items) {
-            QString href = item.m_href;
-            if (href.isEmpty()) {
-                href = QStringLiteral("page:") + item.m_pageId;
-            }
-            LC_HelpTableRow row;
-            if (htmlOpts.m_compactLayout) {
-                row.m_stackedTitleHtml = QStringLiteral("<a href=\"%1\"><strong>%2</strong></a>")
-                                             .arg(href.toHtmlEscaped(), item.m_title.toHtmlEscaped());
-                if (!item.m_metaText.isEmpty()) {
-                    row.m_stackedTitleSuffixHtml = QStringLiteral(" <span class=\"doc-action-id\">(%1)</span>")
-                                                       .arg(item.m_metaText.toHtmlEscaped());
-                }
-                if (!item.m_description.isEmpty()) {
-                    row.m_stackedMetaHtml = QStringLiteral("<div class=\"stacked-meta\">%1</div>")
-                                                .arg(item.m_description.toHtmlEscaped());
-                }
-            }
-            else {
-                const QString iconPrefix = LC_HelpHtmlRenderer::renderInlineIcon(item.m_iconPath, inlineIconPx);
-                row.m_cellsHtml.append(QStringLiteral("%1<a href=\"%2\"><strong>%3</strong></a>")
-                                           .arg(iconPrefix, href.toHtmlEscaped(), item.m_title.toHtmlEscaped()));
-                if (hasMetaColumn) {
-                    row.m_cellsHtml.append(item.m_metaText.toHtmlEscaped());
-                }
-                row.m_cellsHtml.append(item.m_description.toHtmlEscaped());
-            }
-            rows.append(std::move(row));
-        }
-
-        body += LC_HelpHtmlRenderer::renderDataTable(
-            QStringLiteral("data-table"),
-            columns,
-            rows,
-            htmlOpts.m_compactLayout);
-    }
-
-    if (includePlaceholderLegend) {
-        body += LC_HelpHtmlRenderer::renderSectionStart(
-            QStringLiteral("home-sec-legend"),
-            tr("Formatting Legend"),
-            tr("Visual styles used throughout this manual for keys, commands, prompts, and options."));
-        body += LC_HelpHtmlRenderer::renderPlaceholderLegend();
-    }
-
-    return body;
-}
-
 QString LC_HelpBrowserWidget::buildHomeHtml(const QList<LC_HelpHomePageSection>& sections) const {
     const LC_HelpHtmlOptions htmlOpts = htmlOptions();
-    const QString body = buildHomeBodyFragment(sections, htmlOpts, false);
+    const QString body = LC_HelpHomePageBuilder::buildBodyFragment(sections, htmlOpts, false);
     const QPalette pal = (ui->textBrowser != nullptr) ? ui->textBrowser->palette() : QApplication::palette();
     return LC_HelpHtmlRenderer::wrapStyledInAppDocument(
         tr("LibreCAD Reference Manual"),

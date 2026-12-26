@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>946</width>
-    <height>282</height>
+    <height>310</height>
    </rect>
   </property>
   <layout class="QGridLayout" name="gridLayout_main">
@@ -28,7 +28,7 @@
      <property name="title">
       <string>Paths</string>
      </property>
-     <layout class="QGridLayout" name="gridLayout_paths" columnstretch="0,0,0,0">
+     <layout class="QGridLayout" name="gridLayout_paths" columnstretch="0,10,0,0">
       <item row="6" column="2">
        <widget class="QToolButton" name="btTemplate">
         <property name="toolTip">

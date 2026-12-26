@@ -428,6 +428,7 @@ set (SHARED_INCLUDES
      librecad/src/ui/dock_widgets/help_browser
      librecad/src/ui/dock_widgets/help_browser/exporter
      librecad/src/ui/dock_widgets/help_browser/html
+     librecad/src/ui/dock_widgets/help_browser/home
      librecad/src/ui/dock_widgets/help_browser/providers
      librecad/src/ui/dock_widgets/help_browser/providers/actions
      librecad/src/ui/dock_widgets/help_browser/providers/structured_doc
@@ -3064,6 +3065,8 @@ set (SHARED_SOURCES
      librecad/src/ui/dock_widgets/help_browser/lc_help_browser_widget_options.h
      librecad/src/ui/dock_widgets/help_browser/html/lc_help_html_renderer.h
      librecad/src/ui/dock_widgets/help_browser/html/lc_help_html_renderer.cpp
+     librecad/src/ui/dock_widgets/help_browser/home/lc_help_home_page_builder.h
+     librecad/src/ui/dock_widgets/help_browser/home/lc_help_home_page_builder.cpp
      librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_export_options.h
      librecad/src/ui/dock_widgets/help_browser/exporter/lc_help_export_options.cpp
      librecad/src/ui/dock_widgets/help_browser/exporter/lc_dlg_help_export_options.cpp
