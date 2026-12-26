@@ -114,6 +114,7 @@ void LC_ApplicationWindowInitializer::initApplication(){
     initActionGroupManager();
 
     m_appWin->m_commandManager = std::make_unique<LC_CommandManager>(customizationManager->getCommandsRepository());
+    m_appWin->m_shortcutsManager = std::make_unique<LC_ShortcutsManager>(customizationManager->getKeymapsRepository());
     m_appWin->m_specialMenuService = std::make_unique<LC_SpecialMenuService>(m_appWin);
 
     initSpecialMenus();
@@ -135,7 +136,7 @@ void LC_ApplicationWindowInitializer::initApplication(){
     m_appWin->m_contextMenuProvider = std::make_unique<LC_GraphicViewContextMenuProvider>(
         customizationManager->getGraphicViewContextMenusRepository(), m_appWin->m_actionFactory.get(), agm, specialMenuService);
 
-    m_appWin->m_shortcutsManager = std::make_unique<LC_ShortcutsManager>(customizationManager->getKeymapsRepository());
+
     auto shortcutsManager = m_appWin->m_shortcutsManager.get();
     connect(RS_SETTINGS, &RS_Settings::optionsChanged, [shortcutsManager, agm]() {
         shortcutsManager->updateActionTooltips(agm->getActionsMap());

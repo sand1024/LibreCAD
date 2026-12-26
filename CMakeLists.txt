@@ -432,6 +432,7 @@ set (SHARED_INCLUDES
      librecad/src/ui/dock_widgets/help_browser/providers/actions
      librecad/src/ui/dock_widgets/help_browser/providers/structured_doc
      librecad/src/ui/dock_widgets/help_browser/providers/builtin_shortcuts
+     librecad/src/ui/dock_widgets/help_browser/providers/cheatsheets
      librecad/src/ui/dock_widgets/help_browser/exporter
      librecad/src/ui/dock_widgets/help_browser/data/dock_widgets
      librecad/src/ui/dock_widgets/help_browser/data/dock_widgets/pages
@@ -3107,6 +3108,8 @@ set (SHARED_SOURCES
      librecad/src/ui/components/utils/lc_accelerator_manager.h
      librecad/src/actions/drawing/modify/meta/lc_action_modify_move_adjust_descriptor.h
      librecad/src/ui/dialogs/settings/options_customization/support/cheatsheet/lc_cheatsheet_options.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/cheatsheets/lc_help_pages_provider_cheatsheets.cpp
+     librecad/src/ui/dock_widgets/help_browser/providers/cheatsheets/lc_help_pages_provider_cheatsheets.h
 )
 
 set (MUPARSER_SOURCES
@@ -3431,28 +3434,34 @@ else()
 endif()
 
 set(HELP_RCC_FILES)
-foreach(_lang IN LISTS HELP_LANGS)
-    foreach(_book IN LISTS HELP_BOOKS)
-        set(_qrc_file "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/${_lang}/${_book}.qrc")
-        if(EXISTS "${_qrc_file}")
-            file(GLOB_RECURSE _book_deps CONFIGURE_DEPENDS
-                 "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/${_lang}/${_book}/*")
-            set(_staged_rcc "${_help_stage_dir}/${_lang}/${_book}.rcc")
-            add_custom_command(
-                    OUTPUT "${_staged_rcc}"
-                    COMMAND ${CMAKE_COMMAND} -E make_directory "${_help_stage_dir}/${_lang}"
-                    COMMAND $<TARGET_FILE:Qt6::rcc> --binary --compress-algo zlib --compress 9 --threshold 10
-                    -o "${_staged_rcc}" "${_qrc_file}"
-                    DEPENDS "${_qrc_file}" ${_book_deps}
-                    COMMENT "Building help pack ${_lang}/${_book}.rcc"
-                    VERBATIM
-            )
-            list(APPEND HELP_RCC_FILES "${_staged_rcc}")
-            install(FILES "${_staged_rcc}"
-                    DESTINATION "${LIBRECAD_DATA_INSTALL_DIR}/help/${_lang}"
-                    COMPONENT Resources)
-        endif()
-    endforeach()
+# Glob the book manifests with CONFIGURE_DEPENDS so that a .qrc added or removed
+# after a configure run triggers a reconfigure on the next build. A configure-time
+# EXISTS() check would silently drop a book whose .qrc was not there yet, leaving
+# its .rcc out of the build, out of the runtime sync and out of the install rules.
+file(GLOB _help_qrc_files CONFIGURE_DEPENDS
+     "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/*/*.qrc")
+foreach(_qrc_file IN LISTS _help_qrc_files)
+    get_filename_component(_lang_dir "${_qrc_file}" DIRECTORY)
+    get_filename_component(_lang "${_lang_dir}" NAME)
+    get_filename_component(_book "${_qrc_file}" NAME_WE)
+    if(_lang IN_LIST HELP_LANGS AND _book IN_LIST HELP_BOOKS)
+        file(GLOB_RECURSE _book_deps CONFIGURE_DEPENDS
+             "${CMAKE_CURRENT_SOURCE_DIR}/librecad/help/${_lang}/${_book}/*")
+        set(_staged_rcc "${_help_stage_dir}/${_lang}/${_book}.rcc")
+        add_custom_command(
+                OUTPUT "${_staged_rcc}"
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${_help_stage_dir}/${_lang}"
+                COMMAND $<TARGET_FILE:Qt6::rcc> --binary --compress-algo zlib --compress 9 --threshold 10
+                -o "${_staged_rcc}" "${_qrc_file}"
+                DEPENDS "${_qrc_file}" ${_book_deps}
+                COMMENT "Building help pack ${_lang}/${_book}.rcc"
+                VERBATIM
+        )
+        list(APPEND HELP_RCC_FILES "${_staged_rcc}")
+        install(FILES "${_staged_rcc}"
+                DESTINATION "${LIBRECAD_DATA_INSTALL_DIR}/help/${_lang}"
+                COMPONENT Resources)
+    endif()
 endforeach()
 
 add_custom_target(librecad_help_packs ALL DEPENDS ${HELP_RCC_FILES})

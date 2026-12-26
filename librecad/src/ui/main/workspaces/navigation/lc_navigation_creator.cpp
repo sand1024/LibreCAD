@@ -36,6 +36,7 @@
 #include "lc_cad_tool_matrix_dock_widget.h"
 #include "lc_default_navigation_layout_builder.h"
 #include "lc_dock_names.h"
+#include "lc_help_inspector.h"
 #include "lc_repository_menu_bar_and_toolbars.h"
 #include "lc_settings_app_state.h"
 #include "lc_settings_app_styling.h"
@@ -551,11 +552,24 @@ void LC_NavigationControlsCreator::applyToolbars(const NavigationLayoutConfig& c
             }
         }
 
-        const int groupProp = (tbDef.kind == ToolbarKind::Cad)
+        bool cadToolbar = tbDef.kind == ToolbarKind::Cad;
+        const int groupProp = cadToolbar
                                   ? NavigationConstants::TOOLBAR_GROUP_CAD
                                   : NavigationConstants::TOOLBAR_GROUP_GENERAL;
         tb->setProperty(NavigationConstants::PROP_TOOLBAR_GROUP, groupProp);
         tb->setProperty(NavigationConstants::PROP_TOOLBAR_NAME, tbDef.name);
+
+        QString helpTopic;
+        if (cadToolbar) {
+            helpTopic = "cad-toolbar";
+            LC_HelpInspector::setWidgetHelpTopic(tb, helpTopic);
+        }
+        else {
+            helpTopic = "toolbar";
+            if (!LC_HelpInspector::hasWidgetHelpTopic(tb)) { // there could be special toolbar with own topic
+                LC_HelpInspector::setWidgetHelpTopic(tb, helpTopic, true);
+            }
+        }
 
         if (tbDef.kind == ToolbarKind::Custom) {
             tb->setProperty(NavigationConstants::PROP_IS_CUSTOM_TOOLBAR, true);
@@ -607,6 +621,8 @@ QMenu* LC_NavigationControlsCreator::createMainWindowPopupMenu() const {
         m_specialMenuService->bindMenu(LC_ActionNames::MenuCadToolbars, menu);
         m_specialMenuService->bindMenu(LC_ActionNames::MenuCadDockWidgets, menu);
     }
+
+    LC_HelpInspector::setWidgetHelpTopic(menu, "menu-context");
 
     return menu;
 }

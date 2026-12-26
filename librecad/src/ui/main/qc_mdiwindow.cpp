@@ -42,6 +42,7 @@
 #include "lc_documentsstorage.h"
 #include "lc_fontfileviewer.h"
 #include "lc_graphicviewport.h"
+#include "lc_help_inspector.h"
 #include "lc_layouttabbar.h"
 #include "lc_printpreviewview.h"
 #include "qc_applicationwindow.h"
@@ -154,10 +155,12 @@ QC_MDIWindow::~QC_MDIWindow() {
 void QC_MDIWindow::setupGraphicView([[maybe_unused]]const QWidget* parent, const bool printPreview, LC_ActionContext* actionContext) {
     if (printPreview) {
         m_graphicView = new LC_PrintPreviewView(this, m_document, actionContext);
+        LC_HelpInspector::setWidgetHelpTopic(m_graphicView, "printing-preview", true);
         m_graphicView->initView();
     }
     else {
         m_graphicView = new QG_GraphicView(this, m_document, actionContext);
+        LC_HelpInspector::setWidgetHelpTopic(m_graphicView, "drafting-area", true);
         m_graphicView->initView();
     }
     m_graphicView->setPrintPreview(printPreview);

@@ -27,6 +27,7 @@
 #include <QToolBar>
 
 #include "lc_action.h"
+#include "lc_action_descriptor_registry_base.h"
 #include "lc_help_pages_provider_actions.h"
 #include "lc_action_group_manager.h"
 #include "lc_action_invocation_resolver.h"
@@ -40,6 +41,7 @@
 #include "lc_dock_names.h"
 #include "lc_help_browser_widget.h"
 #include "lc_help_inspector.h"
+#include "lc_help_pages_provider_cheatsheets.h"
 #include "lc_layertreewidget.h"
 #include "lc_namedviewslistwidget.h"
 #include "lc_penpalettewidget.h"
@@ -126,6 +128,7 @@ QToolBar* LC_WidgetFactory::createStatusBarToolbar(const QSizePolicy& tbPolicy, 
     }
     setWidgetToggleActionIcon(tb, iconName);
     addToBottom(tb);
+    LC_HelpInspector::setSameWidgetHelpTopic(tb, widget);
     return tb;
 }
 
@@ -427,10 +430,11 @@ QDockWidget* LC_WidgetFactory::createHelpBrowserWidget() {
              */
             LC_StructuredDocRegistryBase::groupPageId(LC_StructuredDocGroupIds::TOOLS_REFERENCE)));
 
-    widget->addProvider(
-       std::make_unique<LC_HelpPagesProviderBuiltinShortcuts>(m_agm));
-
+    widget->addProvider(std::make_unique<LC_HelpPagesProviderBuiltinShortcuts>(m_agm));
     widget->addProvider(std::make_unique<LC_HelpPagesProviderStructuredDoc>(structuredDocs));
+    auto cheatsheetsResolver = std::make_unique<LC_ActionInvocationResolver>(m_agm, m_appWin->getCommandManager(), registry);
+    widget->addProvider(
+        std::make_unique<LC_HelpPagesProviderCheatsheets>(*registry, std::move(cheatsheetsResolver), m_appWin->getShortcutsManager()));
 
     auto* helpInspector = new LC_HelpInspector(widget, widget);
     widget->setHelpInspector(helpInspector);
@@ -632,12 +636,13 @@ void LC_WidgetFactory::initSpecialToolbars() {
     snapTb->setWindowTitle(snapTitle);
     setupSpecialToolbar(snapTb, LC_ToolbarNames::SNAP, 3, QStringLiteral(":/icons/snap_visual.lci"));
     m_appWin->m_snapToolBar = snapTb;
-    LC_HelpInspector::setWidgetHelpTopic(snapTb, "snap-toolbar");
+    LC_HelpInspector::setWidgetHelpTopic(snapTb, "snap-selection-toolbar");
 
     // 3. Tool Options Toolbar (Container for interactive CAD options)
     auto* optTb = new QToolBar(tr("Tool Options"), m_appWin);
     setupSpecialToolbar(optTb, LC_ToolbarNames::TOOL_OPTIONS, 1, QStringLiteral(":/icons/tool_options.lci"));
     m_appWin->m_toolOptionsToolbar = optTb;
+    LC_HelpInspector::setWidgetHelpTopic(optTb, "tool-options-toolbar");
 }
 
 void LC_WidgetFactory::setDockWidgetTitleType(QDockWidget* widget, const bool verticalTitleBar) {
@@ -671,6 +676,11 @@ void LC_WidgetFactory::registerDockWidgetAction(const char* groupName, QDockWidg
 
     toggleAct->setProperty(LC_ActionKeys::PROP_DESCRIPTION, description);
     toggleAct->setProperty(LC_ActionKeys::PROP_WEIGHT, weight);
+
+    auto descriptor = new LC_ApplicationActionDescriptor(groupName, actionName, ActionCheckable| ActionExcludedFromRecentMenu);
+    descriptor->ui(title, iconPath, description);
+    auto registry = m_actionFactory->getActionDescriptorRegistry();
+    registry->add(descriptor);
 
     group->addAction(toggleAct);
     m_agm->getActionsMap().insert(actionName, toggleAct);
@@ -711,7 +721,9 @@ LC_CADDockWidget* LC_WidgetFactory::cadDockWidget(const QString& groupName) {
 
 void LC_WidgetFactory::initStatusBar() {
     RS_DEBUG->print("QC_ApplicationWindow::QC_ApplicationWindow: init status bar");
-    QStatusBar* status_bar = m_appWin->statusBar();
+    const auto status_bar = m_appWin->statusBar();
+
+    LC_HelpInspector::setWidgetHelpTopic(status_bar, "status-bar", true);
 
     m_appWin->m_coordinateWidget = new LC_CoordinatesWidget(status_bar, "coordinates");
     LC_HelpInspector::setWidgetHelpTopic(m_appWin->m_coordinateWidget, "coordinates-widget");

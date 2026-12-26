@@ -44,6 +44,7 @@
 
 #include "lc_app_window_dock_layout_manger.h"
 #include "lc_app_window_tool_bar_manager.h"
+#include "qg_actionhandler.h"
 
 class LC_ActionDescriptorRegistryBase;
 class LC_ActionFactory;
@@ -456,6 +457,7 @@ public:
     }
 
     LC_DockTabBarManager* getDockTabBarManager() const { return m_dockTabBarManager.get(); }
+    LC_ActionDescriptorRegistryBase* getActionDescriptorsRegistry() const {return m_actionHandler->getActionDescriptorsRegistry();}
 protected:
     friend struct LC_DockLayoutTestAccess;
     void doPrint(LC_Printing::PrinterType printerType);

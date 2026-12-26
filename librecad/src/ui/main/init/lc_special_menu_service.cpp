@@ -32,6 +32,7 @@
 #include "lc_action_factory.h"
 #include "lc_action_group_manager.h"
 #include "lc_group_names.h"
+#include "lc_help_inspector.h"
 #include "lc_mdiapplicationwindow.h"
 #include "lc_namedviewslistwidget.h"
 #include "lc_settings_app_styling.h"
@@ -234,6 +235,7 @@ void LC_SpecialMenuService::bindRecentFilesMenu(QMenu* parentMenu) const {
     }
 
     QMenu* recent = m_appWindow->getRecentFilesMenu();
+    LC_HelpInspector::setWidgetHelpTopic(recent, "menu-recent-files");
     const bool isEmpty = recent->actions().isEmpty();
 
     const bool allowTearOff = CFG_AppStyling::o_AllowMenusTearOff && parentMenu->isTearOffEnabled();
@@ -329,18 +331,20 @@ void LC_SpecialMenuService::populateToolbars(QMenu* menu, bool cadToolbarsOnly) 
 }
 
 void LC_SpecialMenuService::bindToolbarsMenu(QMenu* parentMenu) {
-    createDynamicSubMenu(parentMenu, QObject::tr("&Toolbars"), QString(), [this](QMenu* menu) {
+    auto menu = createDynamicSubMenu(parentMenu, QObject::tr("&Toolbars"), QString(), [this](QMenu* menu) {
         populateToolbars(menu, false);
     });
+    LC_HelpInspector::setWidgetHelpTopic(menu, "menu-toolbars");
 }
 
 void LC_SpecialMenuService::bindCadToolbarsMenu(QMenu* parentMenu) {
     if (!CFG_Startup::o_EnableCADToolbars) {
         return;
     }
-    createDynamicSubMenu(parentMenu, QObject::tr("&CAD Toolbars"), QString(), [this](QMenu* menu) {
+    auto menu = createDynamicSubMenu(parentMenu, QObject::tr("&CAD Toolbars"), QString(), [this](QMenu* menu) {
         populateToolbars(menu, true);
     });
+    LC_HelpInspector::setWidgetHelpTopic(menu, "menu-cad-toolbars");
 }
 
 void LC_SpecialMenuService::bindDrawingsMenu(QMenu* parentMenu) {
@@ -360,9 +364,10 @@ void LC_SpecialMenuService::bindDrawingsMenu(QMenu* parentMenu) {
     }
     else {
         // Nested mounting as a submenu (e.g. inside Workspace menu)
-        createDynamicSubMenu(parentMenu, QObject::tr("&Drawings"), ":/icons/document.lci", [this](QMenu* menu) {
+        auto menu = createDynamicSubMenu(parentMenu, QObject::tr("&Drawings"), ":/icons/document.lci", [this](QMenu* menu) {
             populateDrawings(menu);
         });
+        LC_HelpInspector::setWidgetHelpTopic(menu, "mdi-drawings-list");
     }
 }
 
@@ -424,7 +429,7 @@ void LC_SpecialMenuService::bindWorkspacesListMenu(QMenu* parentMenu) {
     m_appWindow->fillWorkspacesList(wsList);
     const bool isEmpty = wsList.isEmpty();
 
-    bindOrOmitSubMenu(parentMenu, QObject::tr("Restore Workspace"), ":/icons/workspace.lci", isEmpty, [this, isEmpty, wsList](QMenu* menu) {
+    auto menu = bindOrOmitSubMenu(parentMenu, QObject::tr("Restore Workspace"), ":/icons/workspace.lci", isEmpty, [this, isEmpty, wsList](QMenu* menu) {
         for (const auto& ws : wsList) {
             auto* act = menu->addAction(ws.second);
             const int id = ws.first;
@@ -433,6 +438,7 @@ void LC_SpecialMenuService::bindWorkspacesListMenu(QMenu* parentMenu) {
             });
         }
     });
+    LC_HelpInspector::setWidgetHelpTopic(menu, "menu-workspaces-restore");
 }
 
 void LC_SpecialMenuService::populateDrawings(QMenu* menu) const {
@@ -453,15 +459,18 @@ void LC_SpecialMenuService::populateDrawings(QMenu* menu) const {
     auto* actTab = menu->addAction(QObject::tr("Ta&b mode"), m_appWindow, &LC_MDIApplicationWindow::slotToggleTab);
     actTab->setCheckable(true);
     actTab->setChecked(tabbed);
+    LC_HelpInspector::setActionHelpTopic(actTab, "mdi-windows-tabify");
 
     auto* actWin = menu->addAction(QObject::tr("&Window mode"), m_appWindow, &LC_MDIApplicationWindow::slotToggleTab);
     actWin->setCheckable(true);
     actWin->setChecked(!tabbed);
+    LC_HelpInspector::setActionHelpTopic(actWin, "mdi-window-arrange");
 
     // 2. Conditional Submenus (Layout for Tab Mode, Arrange for Window Mode)
     if (tabbed) {
         auto* layoutSub = menu->addMenu(QObject::tr("&Layout"));
         if (layoutSub != nullptr) {
+            LC_HelpInspector::setWidgetHelpTopic(layoutSub, "mdi-windows-tabify");
             layoutSub->setTearOffEnabled(allowTearOff);
 
             auto* actRounded = layoutSub->addAction(QObject::tr("Rounded"), m_appWindow, &LC_MDIApplicationWindow::slotTabShapeRounded);
@@ -493,6 +502,7 @@ void LC_SpecialMenuService::populateDrawings(QMenu* menu) const {
     else {
         auto* arrangeSub = menu->addMenu(QObject::tr("&Arrange"));
         if (arrangeSub != nullptr) {
+            LC_HelpInspector::setWidgetHelpTopic(arrangeSub, "mdi-window-arrange");
             arrangeSub->setTearOffEnabled(allowTearOff);
 
             auto* actMax = arrangeSub->addAction(QObject::tr("&Maximized"), m_appWindow, &LC_MDIApplicationWindow::slotSetMaximized);
@@ -551,7 +561,7 @@ void LC_SpecialMenuService::bindNamedViewsListMenu(QMenu* parentMenu) {
         viewsWidget->fillViewsList(viewsList);
     }
     const bool isEmpty = viewsList.isEmpty();
-    bindOrOmitSubMenu(parentMenu, QObject::tr("Restore View"), ":/icons/nview_visible.lci", isEmpty, [this, viewsList](QMenu* menu) {
+    auto menu = bindOrOmitSubMenu(parentMenu, QObject::tr("Restore View"), ":/icons/nview_visible.lci", isEmpty, [this, viewsList](QMenu* menu) {
         auto* viewsWidget = m_appWindow->getNamedViewsListWidget();
         if (viewsWidget != nullptr) {
             for (const auto* v : viewsList) {
@@ -565,6 +575,8 @@ void LC_SpecialMenuService::bindNamedViewsListMenu(QMenu* parentMenu) {
             }
         }
     });
+
+    LC_HelpInspector::setWidgetHelpTopic(menu, "menu-named-views-list");
 }
 
 void LC_SpecialMenuService::bindUCSListMenu(QMenu* parentMenu) {
