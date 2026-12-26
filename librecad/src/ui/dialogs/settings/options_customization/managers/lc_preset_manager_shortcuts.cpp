@@ -84,13 +84,13 @@ bool LC_PresetManagerShortcuts::loadPreset(const QString& key) {
         m_treeModel->commitBaseline();
         setActivePresetKeyDefault();
         setDirtyState(false);
+        m_workingConfig = ShortcutsConfig();
         return true;
     }
 
     if (m_repository != nullptr) {
-        ShortcutsConfig config;
-        if (m_repository->loadByKey(key, config)) {
-            m_treeModel->applyShortcuts(config.shortcuts, true);
+        if (m_repository->loadByKey(key, m_workingConfig)) {
+            m_treeModel->applyShortcuts(m_workingConfig.shortcuts, true);
             setActivePresetKey(key);
             setDirtyState(false);
             return true;
@@ -102,6 +102,7 @@ bool LC_PresetManagerShortcuts::loadPreset(const QString& key) {
     m_treeModel->commitBaseline();
     setActivePresetKeyDefault();
     setDirtyState(false);
+    m_workingConfig = ShortcutsConfig();
     return false;
 }
 
@@ -185,7 +186,7 @@ void LC_PresetManagerShortcuts::onPostApplyPreset() {
     if (m_treeModel != nullptr && m_groupManager != nullptr && m_shortcutsManager != nullptr) {
         QMap<QString, LC_ShortcutInfo*> currentMap = m_treeModel->getShortcuts();
         auto actionsMap = m_groupManager->getActionsMap();
-        m_shortcutsManager->applyShortcutsMapToActionsMap(currentMap, actionsMap);
+        m_shortcutsManager->applyShortcutsMapToActionsMap(currentMap, actionsMap, m_workingConfig.name);
         m_shortcutsManager->updateActionTooltips(actionsMap);
         m_treeModel->commitBaseline();
     }
