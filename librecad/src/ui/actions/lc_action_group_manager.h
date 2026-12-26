@@ -29,6 +29,7 @@
 
 #include "lc_action.h"
 #include "lc_action_type_mapper.h"
+#include "lc_shortcuts_manager.h"
 #include "rs.h"
 
 class LC_ShortcutsManager;
@@ -55,7 +56,6 @@ public:
     QMap<QString, LC_ActionGroup*> allGroups();
     QList<LC_ActionGroup *> allGroupsList() const;
     void sortGroupsByName(QList<LC_ActionGroup*>& list);
-    int loadShortcuts(const QMap<QString, QAction *> &map);
     QMap<QString, QAction *> &getActionsMap();
     QAction *getActionByName(const QString &name) const;
     bool hasActionGroup(const QString& categoryName) const;
@@ -80,7 +80,6 @@ private:
     QMap<QString, LC_ActionGroup*> m_actionGroups;
     QMap<QString, QAction*> m_actionsMap; // should be initialized by action factory by call of loadShortcuts()
     QMap<int, QAction*> m_actionsByTypes;
-    std::unique_ptr<LC_ShortcutsManager> m_shortcutsManager;
     QList<bool> m_snapState;
     LC_ActionTypeMapper m_actionTypeMapper;
 };

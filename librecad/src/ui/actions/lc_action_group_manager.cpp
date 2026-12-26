@@ -103,12 +103,6 @@ void LC_ActionGroupManager::toggleTools(const bool state) const {
     }
 }
 
-int LC_ActionGroupManager::loadShortcuts([[maybe_unused]] const QMap<QString, QAction *> &map) {
-    const int loadResult = m_shortcutsManager->loadActiveScheme(m_actionsMap);
-    return loadResult;
-}
-
-
 QMap<QString, QAction *> &LC_ActionGroupManager::getActionsMap() {
     return m_actionsMap;
 }
