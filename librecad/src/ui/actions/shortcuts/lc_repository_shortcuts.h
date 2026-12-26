@@ -20,7 +20,7 @@
 #include "lc_preset_repository_base.h"
 
 struct ShortcutsConfig {
-    QString name;
+    QString name = CFG_AppState::DEFAULT_THEME_KEY;
     QMap<QString, QKeySequence> shortcuts;
 };
 

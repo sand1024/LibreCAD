@@ -36,12 +36,16 @@
 LC_ShortcutsManager::LC_ShortcutsManager(LC_RepositoryKeymaps* repository) : m_repository(repository) {
 };
 
+QString LC_ShortcutsManager::getActiveLoadedSchemeName() const {
+    return m_activeLoadedSchemeName;
+}
 
 int LC_ShortcutsManager::loadActiveScheme(QMap<QString, QAction*>& actionsMap) {
     LC_WaitCursorGuard guard;
     const QString activeScheme = CFG_AppState::o_ActiveShortcutsScheme;
     if (activeScheme.isEmpty() || activeScheme == CFG_AppState::DEFAULT_THEME_KEY) {
         // Fallback to native hardcoded QAction defaults
+        m_activeLoadedSchemeName = CFG_AppState::DEFAULT_THEME_KEY;
         updateActionTooltips(actionsMap);
         return LC_ShortcutsStorage::OK;
     }
@@ -49,12 +53,14 @@ int LC_ShortcutsManager::loadActiveScheme(QMap<QString, QAction*>& actionsMap) {
     if (m_repository != nullptr) {
         ShortcutsConfig config;
         if (m_repository->loadByKey(activeScheme, config)) {
+            m_activeLoadedSchemeName = config.name;
             applyKeySequencesMapToActionsMap(config.shortcuts, actionsMap);
             updateActionTooltips(actionsMap);
             return LC_ShortcutsStorage::OK;
         }
     }
 
+    m_activeLoadedSchemeName = CFG_AppState::DEFAULT_THEME_KEY;
     updateActionTooltips(actionsMap);
     return LC_ShortcutsStorage::OK;
 }
@@ -63,7 +69,8 @@ void LC_ShortcutsManager::updateActionTooltips(const QMap<QString, QAction *> &a
     LC_ActionTooltipBuilder::updateAllTooltips(actionsMap);
 }
 
-void LC_ShortcutsManager::applyShortcutsMapToActionsMap(QMap<QString, LC_ShortcutInfo*> &shortcuts, QMap<QString, QAction *> &actionsMap) const{
+void LC_ShortcutsManager::applyShortcutsMapToActionsMap(QMap<QString, LC_ShortcutInfo*> &shortcuts, QMap<QString, QAction *> &actionsMap, const QString& name){
+    m_activeLoadedSchemeName = name;
     for (auto [key, shortcut] : shortcuts.asKeyValueRange()){
         QAction* action = actionsMap[key];
         if (action != nullptr){

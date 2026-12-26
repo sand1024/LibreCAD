@@ -32,11 +32,14 @@ public:
     ~LC_ShortcutsManager() = default;
     static void assignShortcutsToActions(const QMap<QString, QAction *> &map, const std::vector<LC_ShortcutInfo> &shortcutsList);
     void updateActionTooltips(const QMap<QString, QAction *> &actionsMap) const;
-    void applyShortcutsMapToActionsMap(QMap<QString, LC_ShortcutInfo *> &shortcuts, QMap<QString, QAction *> &actionsMap) const;  // fixme - temporary, review
+    // fixme - temporary, review - called from settigns (present manager) replace by loadActiveScheme?
+    void applyShortcutsMapToActionsMap(QMap<QString, LC_ShortcutInfo *> &shortcuts, QMap<QString, QAction *> &actionsMap, const QString& name);
     int loadActiveScheme(QMap<QString, QAction*>& actionsMap);
     LC_RepositoryKeymaps* getRepository() const;
+    QString getActiveLoadedSchemeName() const;
 protected:
     LC_RepositoryKeymaps* m_repository {nullptr};
+    QString m_activeLoadedSchemeName = CFG_AppState::DEFAULT_THEME_KEY;
     [[deprecated]]
     QString strippedActionText(QString s) const;
     void applyKeySequencesMapToActionsMap(QMap<QString, QKeySequence> &shortcuts, QMap<QString, QAction *> &actionsMap) const;

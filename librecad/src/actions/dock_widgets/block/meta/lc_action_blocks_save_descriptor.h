@@ -38,7 +38,7 @@ namespace ActionBlocksSave {
 
     inline LC_ActionDescriptor* build() {
         auto* d = new LC_ToolActionDescriptor(GROUP, NAME, TYPE);
-        d->ui(actions::tr("Save Block", NAME), ICON, actions::tr("Saves modifications to active block."));
+        d->ui(actions::tr("Save Block", NAME), ICON, actions::tr("Writes the active block out into a drawing file of its own."));
         d->capabilities(ActionExcludedFromRecentMenu);
         d->factory([](LC_ActionContext* ctx, void*)->RS_ActionInterface* {
             return new RS_ActionBlocksSave(ctx);
