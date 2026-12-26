@@ -158,6 +158,7 @@ LC_CategoryBrowserWidget::LC_CategoryBrowserWidget(QWidget* parent)
 
     connect(ui->btnBack, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateBack);
     connect(ui->btnForward, &QToolButton::clicked, this, &LC_CategoryBrowserWidget::onNavigateForward);
+    setupNavigationShortcuts();
 
     ui->splPreview->setChildrenCollapsible(false);
     ui->splPreview->setStretchFactor(0, 1);
@@ -201,6 +202,48 @@ void LC_CategoryBrowserWidget::setFindShortcutContext(Qt::ShortcutContext contex
     if (m_findShortcut != nullptr) {
         m_findShortcut->setContext(context);
     }
+}
+
+void LC_CategoryBrowserWidget::setNavigationShortcutContext(Qt::ShortcutContext context) {
+    if (m_backShortcut != nullptr) {
+        m_backShortcut->setContext(context);
+    }
+    if (m_forwardShortcut != nullptr) {
+        m_forwardShortcut->setContext(context);
+    }
+}
+
+void LC_CategoryBrowserWidget::setupNavigationShortcuts() {
+    const QKeySequence backKey(Qt::ALT | Qt::Key_Left);
+    const QKeySequence forwardKey(Qt::ALT | Qt::Key_Right);
+
+    m_backShortcut = createNavigationShortcut({backKey, QKeySequence(Qt::Key_Back)}, ui->btnBack);
+    m_forwardShortcut = createNavigationShortcut({forwardKey, QKeySequence(Qt::Key_Forward)}, ui->btnForward);
+
+    if (ui->btnBack != nullptr) {
+        ui->btnBack->setToolTip(
+            tr("Back Button\n\nNavigates backward in the list\nof previously visited pages (%1)")
+                .arg(backKey.toString(QKeySequence::NativeText)));
+    }
+    if (ui->btnForward != nullptr) {
+        ui->btnForward->setToolTip(
+            tr("Forward Button\n\nNavigates forward in the list\nof previously visited pages (%1)")
+                .arg(forwardKey.toString(QKeySequence::NativeText)));
+    }
+}
+
+QShortcut* LC_CategoryBrowserWidget::createNavigationShortcut(const QList<QKeySequence>& keys,
+                                                              QToolButton* targetButton) {
+    auto* shortcut = new QShortcut(this);
+    shortcut->setKeys(keys);
+    shortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    shortcut->setEnabled(targetButton != nullptr && targetButton->isEnabled());
+    connect(shortcut, &QShortcut::activated, this, [targetButton]() {
+        if (targetButton != nullptr && targetButton->isEnabled() && targetButton->isVisible()) {
+            targetButton->animateClick();
+        }
+    });
+    return shortcut;
 }
 
 void LC_CategoryBrowserWidget::setSearchPlaceholder(const QString& placeholder, const QString& toolTipBase) {
@@ -1195,8 +1238,18 @@ void LC_CategoryBrowserWidget::navigateToHistoryIndex(int index) {
 }
 
 void LC_CategoryBrowserWidget::updateHistoryButtons() const {
-    ui->btnBack->setEnabled(m_historyIndex > 0);
-    ui->btnForward->setEnabled(m_historyIndex >= 0 && m_historyIndex < static_cast<int>(m_history.size()) - 1);
+    const bool canGoBack = (m_historyIndex > 0);
+    const bool canGoForward = (m_historyIndex >= 0 && m_historyIndex < static_cast<int>(m_history.size()) - 1);
+
+    ui->btnBack->setEnabled(canGoBack);
+    ui->btnForward->setEnabled(canGoForward);
+
+    if (m_backShortcut != nullptr) {
+        m_backShortcut->setEnabled(canGoBack);
+    }
+    if (m_forwardShortcut != nullptr) {
+        m_forwardShortcut->setEnabled(canGoForward);
+    }
 }
 
 void LC_CategoryBrowserWidget::restoreTreeExpandedState() const {

@@ -109,6 +109,7 @@ public:
     bool isReadOnly() const { return m_readOnly; }
 
     void setFindShortcutContext(Qt::ShortcutContext context);
+    void setNavigationShortcutContext(Qt::ShortcutContext context);
     void setSearchPlaceholder(const QString& placeholder, const QString& toolTipBase = QString());
 
     LC_CategoryFilterModel* filterModel() const;
@@ -177,12 +178,16 @@ private:
     void navigateToHistoryIndex(int index);
     void restoreTreeExpandedState() const;
     void updateSearchToolTip(const QString& toolTipBase);
+    void setupNavigationShortcuts();
+    QShortcut* createNavigationShortcut(const QList<QKeySequence>& keys, QToolButton* targetButton);
 
     std::unique_ptr<Ui::LC_CategoryBrowserWidget> ui;
 
     QStandardItemModel* m_treeModel = nullptr;
     LC_CategoryFilterModel* m_filterModel = nullptr;
     QShortcut* m_findShortcut = nullptr;
+    QShortcut* m_backShortcut = nullptr;
+    QShortcut* m_forwardShortcut = nullptr;
 
     std::map<QString, QWidget*> m_pageStackedWidgets;
     std::map<QString, QScrollArea*> m_pageScrollAreas;
