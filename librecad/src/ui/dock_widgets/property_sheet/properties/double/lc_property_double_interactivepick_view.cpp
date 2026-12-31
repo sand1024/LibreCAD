@@ -94,7 +94,7 @@ protected:
     }
 
     void onToolButtonClicked(bool) {
-        LC_ERR << "Pick button clicked!";
+        // LC_ERR << "Pick button clicked!";
         stopInplaceEdit();
         const auto propertyDouble = getBaseProperty();
         if (propertyDouble != nullptr) {

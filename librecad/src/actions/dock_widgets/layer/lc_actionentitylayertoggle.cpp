@@ -76,27 +76,27 @@ void LC_ActionLayerToggle::doWithLayer(RS_Graphic* graphic, RS_Layer* layer) {
 void LC_ActionLayerToggle::doUpdateActionPromptForSelectionStart() {
     switch (m_actionType) {
         case RS2::ActionLayerEntityActivate: {
-            updatePromptTRCancel("Select entity to activate layer");
+            updatePromptTRCancel(tr("Select entity to activate layer"));
             break;
         }
         case RS2::ActionLayerEntityToggleLock: {
-            updatePromptTRCancel("Select entity to toggle layer lock");
+            updatePromptTRCancel(tr("Select entity to toggle layer lock"));
             break;
         }
         case RS2::ActionLayerEntityHideOthers: {
-            updatePromptTRCancel("Select entity to hide other layers");
+            updatePromptTRCancel(tr("Select entity to hide other layers"));
             break;
         }
         case RS2::ActionLayerEntityToggleView: {
-            updatePromptTRCancel("Select entity to toggle layer visibility");
+            updatePromptTRCancel(tr("Select entity to toggle layer visibility"));
             break;
         }
         case RS2::ActionLayerEntityToggleConstruction: {
-            updatePromptTRCancel("Select entity to toggle layer print");
+            updatePromptTRCancel(tr("Select entity to toggle layer print"));
             break;
         }
         case RS2::ActionLayerEntityTogglePrint: {
-            updatePromptTRCancel("Select entity to toggle layer construction");
+            updatePromptTRCancel(tr("Select entity to toggle layer construction"));
             break;
         }
         default:
