@@ -22,14 +22,48 @@
 
 #include "lc_default_navigation_layout_builder.h"
 
+#include "lc_action_application_edit_descriptor.h"
+#include "lc_action_application_file_descriptor.h"
+#include "lc_action_application_help_descriptor.h"
+#include "lc_action_application_info_cursor_descriptor.h"
+#include "lc_action_application_layout_descriptor.h"
+#include "lc_action_application_named_views_descriptor.h"
+#include "lc_action_application_options_descriptor.h"
+#include "lc_action_application_view_descriptor.h"
+#include "lc_action_application_workspaces_descriptor.h"
+#include "lc_action_draw_image_descriptor.h"
+#include "lc_action_edit_copy_paste_descriptor.h"
+#include "lc_action_edit_paste_transform_descriptor.h"
+#include "lc_action_edit_undo_redo_descriptor.h"
 #include "lc_action_factory.h"
 #include "lc_action_group_manager.h"
+#include "lc_action_layer_toggle_descriptor.h"
+#include "lc_action_modify_delete_descriptor.h"
+#include "lc_action_options_drawing_descriptor.h"
+#include "lc_action_paste_to_points_descriptor.h"
+#include "lc_action_select_mode_toggle_descriptor.h"
+#include "lc_action_ucs_by_dim_ordinate_descriptor.h"
+#include "lc_action_ucs_create_descriptor.h"
+#include "lc_action_zoom_auto_descriptor.h"
+#include "lc_action_zoom_in_descriptor.h"
+#include "lc_action_zoom_pan_descriptor.h"
+#include "lc_action_zoom_previous_descriptor.h"
+#include "lc_action_zoom_redraw_descriptor.h"
+#include "lc_action_zoom_window_descriptor.h"
 #include "lc_dock_names.h"
 #include "lc_group_names.h"
 #include "lc_toolbar_names.h"
 #include "rs_debug.h"
 
 namespace {
+    /*
+     * Keys of submenus that are not action groups, so LC_GroupNames::Menu has nothing to
+     * name them. The values are persisted in customized layouts and must not change.
+     */
+    constexpr auto NODE_KEY_DRAWINGS          = "Menu:Drawings";
+    constexpr auto NODE_KEY_WORKSPACE_ACTIONS = "Menu:WorkspaceActions";
+    constexpr auto NODE_KEY_ENTITY_LAYERS     = "Menu:EntityLayers";
+
     QList<ActionNode> toNodes(const QList<QString>& names) {
         QList<ActionNode> nodes;
         nodes.reserve(names.size());
@@ -203,108 +237,108 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
     QList<ActionNode> menus = {
         // File
         {
-            "Menu:File",
+            LC_GroupNames::Menu::FILES,
             ":/icons/save.lci",
             {
-                "FileNew",
-                "FileNewTemplate",
-                "FileOpen",
-                "SpecialMenu:RecentFiles",
+                ActionApplicationFileNew::NAME,
+                ActionApplicationFileNewTemplate::NAME,
+                ActionApplicationFileOpen::NAME,
+                LC_ActionNames::MenuRecentFiles,
                 "-",
-                "FileSave",
-                "FileSaveAs",
-                "FileSaveAll",
+                ActionApplicationFileSave::NAME,
+                ActionApplicationFileSaveAs::NAME,
+                ActionApplicationFileSaveAll::NAME,
                 "-",
-                ActionNode{"Menu:Import", ":/icons/import.lci", {
-                    "DrawImage",
-                    "BlocksImport",
+                ActionNode{LC_GroupNames::Menu::IMPORT, ":/icons/import.lci", {
+                    ActionDrawImage::NAME,
+                    ActionApplicationBlocksImport::NAME,
                     "-",
-                    "BackupRestore"
+                    ActionApplicationBackupRestore::NAME
                 }},
-                ActionNode{"Menu:Export", ":/icons/export.lci", {
-                    "FileExportMakerCam",
-                    "FilePrintPDF",
-                    "FileExport",
+                ActionNode{LC_GroupNames::Menu::EXPORT, ":/icons/export.lci", {
+                    ActionApplicationFileExportMakerCam::NAME,
+                    ActionApplicationFilePrintPDF::NAME,
+                    ActionApplicationFileExport::NAME,
                     "-",
-                    "BackupExport"
+                    ActionApplicationBackupExport::NAME
                 }},
                 "-",
-                "FilePrint",
-                "FilePrintPreview",
+                ActionApplicationFilePrint::NAME,
+                ActionApplicationFilePrintPreview::NAME,
                 "-",
-                "FileClose",
-                "FileCloseAll",
-                "FileQuit"
+                ActionApplicationFileClose::NAME,
+                ActionApplicationFileCloseAll::NAME,
+                ActionApplicationFileQuit::NAME
             }
         },
 
         // Options
         {
-            "Menu:Options",
+            LC_GroupNames::Menu::OPTIONS,
             ":/icons/settings.lci",
             {
-                "OptionsGeneral",
-                "OptionsDrafting",
-                "OptionsCustomization",
-                "OptionsStyling",
+                ActionApplicationOptionsGeneral::NAME,
+                ActionApplicationOptionsDrafting::NAME,
+                ActionApplicationOptionsCustomization::NAME,
+                ActionApplicationOptionsStyling::NAME,
                 // "ShortcutsOptions",
-                "DeviceOptions",
-                "ReloadStyleSheet",
+                ActionApplicationDeviceOptions::NAME,
+                ActionApplicationReloadStyleSheet::NAME,
                 "-",
-                "OptionsDrawing"}
+                ActionOptionsDrawing::NAME}
         },
 
         // Edit
         {
-            "Menu:Edit",
+            LC_GroupNames::Menu::EDIT,
             ":/icons/rename_active_block.lci",
             {
-                "EditKillAllActions",
+                ActionApplicationEditKillAllActions::NAME,
                 "-",
-                "EditUndo",
-                "EditRedo",
+                ActionEditUndo::NAME,
+                ActionEditRedo::NAME,
                 "-",
-                "EditCut",
-                "EditCopy",
-                "EditPaste",
-                "EditPasteTransform",
-                "PasteToPoints",
+                ActionEditCut::NAME,
+                ActionEditCopy::NAME,
+                ActionEditPaste::NAME,
+                ActionEditPasteTransform::NAME,
+                ActionPasteToPoints::NAME,
                 "-",
-                "EditCutQuick",
-                "EditCopyQuick",
-                "ModifyDeleteQuick"
+                ActionEditCutQuick::NAME,
+                ActionEditCopyQuick::NAME,
+                ActionModifyDeleteQuick::NAME
             }
         },
 
         // View
         {
-            "Menu:View",
+            LC_GroupNames::Menu::VIEW,
             ":/icons/zoom_in.lci",
             {
-                "ViewGrid",
-                "ViewDraft",
-                "ViewLinesDraft",
-                "ViewAntialiasing",
+                ActionApplicationViewGrid::NAME,
+                ActionApplicationViewDraft::NAME,
+                ActionApplicationViewLinesDraft::NAME,
+                ActionApplicationViewAntialiasing::NAME,
                 "-",
-                "ViewGridOrtho",
-                "ViewGridIsoLeft",
-                "ViewGridIsoTop",
-                "ViewGridIsoRight",
+                ActionApplicationViewGridOrtho::NAME,
+                ActionApplicationViewGridIsoLeft::NAME,
+                ActionApplicationViewGridIsoTop::NAME,
+                ActionApplicationViewGridIsoRight::NAME,
                 "-",
-                "ZoomRedraw",
-                "ZoomIn",
-                "ZoomOut",
-                "ZoomAuto",
-                "ZoomPrevious",
-                "ZoomWindow",
-                "ZoomPan",
+                ActionZoomRedraw::NAME,
+                ActionZoomIn::NAME,
+                ActionZoomOut::NAME,
+                ActionZoomAuto::NAME,
+                ActionZoomPrevious::NAME,
+                ActionZoomWindow::NAME,
+                ActionZoomPan::NAME,
                 "-",
-                "ZoomViewSave",
+                ActionApplicationZoomViewSave::NAME,
                 LC_ActionNames::MenuNamedViewsList,
                 "-",
-                "UCSCreate",
-                "UCSSetWCS",
-                "UCSSetByDimOrdinate",
+                ActionUCSCreate::NAME,
+                ActionUCSSetWCS::NAME,
+                ActionUCSSetByDimOrdinate::NAME,
                 LC_ActionNames::MenuUCSList
             }
         },
@@ -314,47 +348,47 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
 
         // Tools (Combined minimal form)
         {
-            "Menu:Tools",
+            LC_GroupNames::Menu::TOOLS,
             ":/icons/line_polygon_star.lci",
             {
-                makeCategoryNode("line",      agm, af->lineActions),
-                makeCategoryNode("point",     agm, af->pointActions),
-                makeCategoryNode("circle",    agm, af->circleActions),
-                makeCategoryNode("curve",     agm, af->curveActions),
-                makeCategoryNode("shape",     agm, af->shapeActions),
-                makeCategoryNode("spline",    agm, af->splineActions),
-                makeCategoryNode("ellipse",   agm, af->ellipseActions),
-                makeCategoryNode("polyline",  agm, af->polylineActions),
-                makeCategoryNode("text",      agm, af->textActions),
-                makeCategoryNode("select",    agm, af->selectActions),
-                makeCategoryNode("dimension", agm, af->dimensionActions),
-                makeCategoryNode("other",     agm, af->otherDrawingActions),
-                makeCategoryNode("modify",    agm, af->modifyActions),
-                makeCategoryNode("info",      agm, af->infoActions),
-                makeCategoryNode("order",     agm, af->orderActions)
+                makeCategoryNode(LC_GroupNames::LINE,      agm, af->lineActions),
+                makeCategoryNode(LC_GroupNames::POINT,     agm, af->pointActions),
+                makeCategoryNode(LC_GroupNames::CIRCLE,    agm, af->circleActions),
+                makeCategoryNode(LC_GroupNames::CURVE,     agm, af->curveActions),
+                makeCategoryNode(LC_GroupNames::SHAPE,     agm, af->shapeActions),
+                makeCategoryNode(LC_GroupNames::SPLINE,    agm, af->splineActions),
+                makeCategoryNode(LC_GroupNames::ELLIPSE,   agm, af->ellipseActions),
+                makeCategoryNode(LC_GroupNames::POLYLINE,  agm, af->polylineActions),
+                makeCategoryNode(LC_GroupNames::TEXT,      agm, af->textActions),
+                makeCategoryNode(LC_GroupNames::SELECT,    agm, af->selectActions),
+                makeCategoryNode(LC_GroupNames::DIMENSION, agm, af->dimensionActions),
+                makeCategoryNode(LC_GroupNames::OTHER,     agm, af->otherDrawingActions),
+                makeCategoryNode(LC_GroupNames::MODIFY,    agm, af->modifyActions),
+                makeCategoryNode(LC_GroupNames::INFO,      agm, af->infoActions),
+                makeCategoryNode(LC_GroupNames::ORDER,     agm, af->orderActions)
             }
         },
 
         // Workspace
         {
-            "Menu:Workspace", ":/icons/workspace.lci",
+            LC_GroupNames::Menu::WORKSPACES, ":/icons/workspace.lci",
             {
-                "Fullscreen",
-                "MainMenu",
-                "ViewStatusBar",
+                ActionApplicationFullscreen::NAME,
+                ActionApplicationMainMenu::NAME,
+                ActionApplicationViewStatusBar::NAME,
                 "-",
-                {"Menu:DockAreas", "", {
-                    "LeftDockAreaToggle",
-                    "RightDockAreaToggle",
-                    "TopDockAreaToggle",
-                    "BottomDockAreaToggle",
-                    "FloatingDockwidgetsToggle"
+                {LC_GroupNames::Menu::DOCK_AREAS, "", {
+                    ActionApplicationLeftDockAreaToggle::NAME,
+                    ActionApplicationRightDockAreaToggle::NAME,
+                    ActionApplicationTopDockAreaToggle::NAME,
+                    ActionApplicationBottomDockAreaToggle::NAME,
+                    ActionApplicationFloatingDockwidgetsToggle::NAME
                 }},
-                {"Menu:ToolbarAreas", "", {
-                    "LeftTBAreaToggle",
-                    "RightTBAreaToggle",
-                    "TopTBAreaToggle",
-                    "BottomTBAreaToggle"
+                {LC_GroupNames::Menu::TB_AREAS, "", {
+                    ActionApplicationLeftTBAreaToggle::NAME,
+                    ActionApplicationRightTBAreaToggle::NAME,
+                    ActionApplicationTopTBAreaToggle::NAME,
+                    ActionApplicationBottomTBAreaToggle::NAME
                 }},
                 "-",
                 LC_ActionNames::MenuDockWidgets,
@@ -363,14 +397,14 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
                 LC_ActionNames::MenuToolbars,
                 LC_ActionNames::MenuCadToolbars,
                 "-",
-                "RedockWidgets",
+                ActionApplicationRedockWidgets::NAME,
                 "-",
-                "WorkspaceCreate",
+                ActionApplicationWorkspaceCreate::NAME,
                 LC_ActionNames::MenuWorkspacesList,
                 "-",
                 "-",
-                "InvokeMenuCreator",
-                "InvokeToolbarCreator",
+                ActionApplicationInvokeMenuCreator::NAME,
+                ActionApplicationInvokeToolbarCreator::NAME,
                 "-",
                 LC_ActionNames::MenuDrawings
             }
@@ -378,36 +412,36 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuMinimal(con
 
         // Help
         {
-            "Menu:Help",
+            LC_GroupNames::Menu::HELP,
             ":/icons/help.lci",
             {
-                "UIInspector",
-                "ToggleDock_Help",
-                "HelpCommands",
-                "HelpShortcuts",
+                ActionApplicationUIInspector::NAME,
+                LC_ActionNames::ToggleHelpBrowser,
+                ActionApplicationHelpCommands::NAME,
+                ActionApplicationHelpShortcuts::NAME,
                 "-",
                 ActionNode{
-                    "Menu:OnlineDocs",
+                    LC_GroupNames::Menu::ONLINE_DOCS,
                     ":/icons/help.lci",
                     {
-                        "HelpWiki",
-                        "HelpManual",
-                        "HelpStyleSheets",
-                        "HelpWidgets"
+                        ActionApplicationHelpWiki::NAME,
+                        ActionApplicationHelpManual::NAME,
+                        ActionApplicationHelpStyleSheets::NAME,
+                        ActionApplicationHelpWidgets::NAME
                     }
                 },
                 "-",
-                "HelpForum",
-                "HelpZulip",
+                ActionApplicationHelpForum::NAME,
+                ActionApplicationHelpZulip::NAME,
                 "-",
-                "HelpSubmitError",
-                "HelpRequestFeature",
-                "HelpReleases",
+                ActionApplicationHelpSubmitError::NAME,
+                ActionApplicationHelpRequestFeature::NAME,
+                ActionApplicationHelpReleases::NAME,
                 "-",
-                "HelpAbout",
-                "HelpLicense",
+                ActionApplicationHelpAbout::NAME,
+                ActionApplicationHelpLicense::NAME,
                 "-",
-                "HelpDonate"
+                ActionApplicationHelpDonate::NAME
             }
         }
     };
@@ -422,7 +456,7 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuCompact(con
 
     int toolsIdx = -1;
     for (int i = 0; i < menus.size(); ++i) {
-        if (menus[i].actionName == "Menu:Tools" || menus[i].groupTitle == "Menu:Tools") {
+        if (menus[i].actionName == LC_GroupNames::Menu::TOOLS || menus[i].groupTitle == LC_GroupNames::Menu::TOOLS) {
             toolsIdx = i;
             break;
         }
@@ -437,27 +471,27 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuCompact(con
 
     QList<ActionNode> modifyWithOrder = toNodes(af->modifyActions);
     modifyWithOrder.append(ActionNode("-"));
-    modifyWithOrder.append(makeCategoryNode("order", agm, toNodes(af->orderActions)));
+    modifyWithOrder.append(makeCategoryNode(LC_GroupNames::ORDER, agm, toNodes(af->orderActions)));
 
     QList<ActionNode> drawSubmenus = {
-        makeCategoryNode("line",     agm, af->lineActions),
-        makeCategoryNode("point",    agm, af->pointActions),
-        makeCategoryNode("circle",   agm, af->circleActions),
-        makeCategoryNode("curve",    agm, af->curveActions),
-        makeCategoryNode("shape",    agm, af->shapeActions),
-        makeCategoryNode("spline",   agm, af->splineActions),
-        makeCategoryNode("ellipse",  agm, af->ellipseActions),
-        makeCategoryNode("polyline", agm, af->polylineActions),
-        makeCategoryNode("text",     agm, af->textActions),
-        makeCategoryNode("other",    agm, af->otherDrawingActions)
+        makeCategoryNode(LC_GroupNames::LINE,     agm, af->lineActions),
+        makeCategoryNode(LC_GroupNames::POINT,    agm, af->pointActions),
+        makeCategoryNode(LC_GroupNames::CIRCLE,   agm, af->circleActions),
+        makeCategoryNode(LC_GroupNames::CURVE,    agm, af->curveActions),
+        makeCategoryNode(LC_GroupNames::SHAPE,    agm, af->shapeActions),
+        makeCategoryNode(LC_GroupNames::SPLINE,   agm, af->splineActions),
+        makeCategoryNode(LC_GroupNames::ELLIPSE,  agm, af->ellipseActions),
+        makeCategoryNode(LC_GroupNames::POLYLINE, agm, af->polylineActions),
+        makeCategoryNode(LC_GroupNames::TEXT,     agm, af->textActions),
+        makeCategoryNode(LC_GroupNames::OTHER,    agm, af->otherDrawingActions)
     };
 
     int insertIdx = toolsIdx;
-    menus.insert(insertIdx++, makeCategoryNode("select", agm, af->selectActions));
-    menus.insert(insertIdx++, ActionNode{"Menu:Draw", ":/icons/line.lci", drawSubmenus});
-    menus.insert(insertIdx++, ActionNode{"Menu:Modify", ":/icons/move_rotate.lci", modifyWithOrder});
-    menus.insert(insertIdx++, makeCategoryNode("dimension", agm, af->dimensionActions));
-    menus.insert(insertIdx++, makeCategoryNode("info", agm, af->infoActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::SELECT, agm, af->selectActions));
+    menus.insert(insertIdx++, ActionNode{LC_GroupNames::Menu::DRAW, ":/icons/line.lci", drawSubmenus});
+    menus.insert(insertIdx++, ActionNode{LC_GroupNames::Menu::MODIFY, ":/icons/move_rotate.lci", modifyWithOrder});
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::DIMENSION, agm, af->dimensionActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::INFO, agm, af->infoActions));
 
     return menus;
 }
@@ -469,7 +503,7 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuExtended(co
 
     int toolsIdx = -1;
     for (int i = 0; i < menus.size(); ++i) {
-        if (menus[i].actionName == "Menu:Tools" || menus[i].groupTitle == "Menu:Tools") {
+        if (menus[i].actionName == LC_GroupNames::Menu::TOOLS || menus[i].groupTitle == LC_GroupNames::Menu::TOOLS) {
             toolsIdx = i;
             break;
         }
@@ -484,27 +518,27 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuExtended(co
 
     QList<ActionNode> modifyWithOrder = toNodes(af->modifyActions);
     modifyWithOrder.append(ActionNode("-"));
-    modifyWithOrder.append(makeCategoryNode("order", agm, af->orderActions));
+    modifyWithOrder.append(makeCategoryNode(LC_GroupNames::ORDER, agm, af->orderActions));
 
     int insertIdx = toolsIdx;
-    menus.insert(insertIdx++, makeCategoryNode("select",    agm, af->selectActions));
-    menus.insert(insertIdx++, makeCategoryNode("line",      agm, af->lineActions));
-    menus.insert(insertIdx++, makeCategoryNode("point",     agm, af->pointActions));
-    menus.insert(insertIdx++, makeCategoryNode("circle",    agm, af->circleActions));
-    menus.insert(insertIdx++, makeCategoryNode("curve",     agm, af->curveActions));
-    menus.insert(insertIdx++, makeCategoryNode("shape",     agm, af->shapeActions));
-    menus.insert(insertIdx++, makeCategoryNode("spline",    agm, af->splineActions));
-    menus.insert(insertIdx++, makeCategoryNode("ellipse",   agm, af->ellipseActions));
-    menus.insert(insertIdx++, makeCategoryNode("polyline",  agm, af->polylineActions));
-    menus.insert(insertIdx++, makeCategoryNode("text",      agm, af->textActions));
-    menus.insert(insertIdx++, makeCategoryNode("other",     agm, af->otherDrawingActions));
-    menus.insert(insertIdx++, {"Menu:Modify", ":/icons/move_rotate.lci", modifyWithOrder});
-    menus.insert(insertIdx++, makeCategoryNode("dimension", agm, af->dimensionActions));
-    menus.insert(insertIdx++, makeCategoryNode("info",      agm, af->infoActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::SELECT,    agm, af->selectActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::LINE,      agm, af->lineActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::POINT,     agm, af->pointActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::CIRCLE,    agm, af->circleActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::CURVE,     agm, af->curveActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::SHAPE,     agm, af->shapeActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::SPLINE,    agm, af->splineActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::ELLIPSE,   agm, af->ellipseActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::POLYLINE,  agm, af->polylineActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::TEXT,      agm, af->textActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::OTHER,     agm, af->otherDrawingActions));
+    menus.insert(insertIdx++, {LC_GroupNames::Menu::MODIFY, ":/icons/move_rotate.lci", modifyWithOrder});
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::DIMENSION, agm, af->dimensionActions));
+    menus.insert(insertIdx++, makeCategoryNode(LC_GroupNames::INFO,      agm, af->infoActions));
 
     // Remove MenuDrawings from Workspace menu in Extended mode
     for (auto& topNode : menus) {
-        if (topNode.groupTitle == "Menu:Workspace" || topNode.actionName == "Menu:Workspace") {
+        if (topNode.groupTitle == LC_GroupNames::Menu::WORKSPACES || topNode.actionName == LC_GroupNames::Menu::WORKSPACES) {
             for (int i = 0; i < topNode.children.size(); ++i) {
                 if (topNode.children[i].actionName == LC_ActionNames::MenuDrawings) {
                     topNode.children.removeAt(i);
@@ -522,13 +556,13 @@ QList<ActionNode> LC_DefaultNavigationLayoutBuilder::buildDefaultMenuExtended(co
     // Insert dedicated top-level Drawings/Windows menu right before Help
     int helpIdx = menus.size();
     for (int i = 0; i < menus.size(); ++i) {
-        if (menus[i].groupTitle == "Menu:Help" || menus[i].actionName == "Menu:Help") {
+        if (menus[i].groupTitle == LC_GroupNames::Menu::HELP || menus[i].actionName == LC_GroupNames::Menu::HELP) {
             helpIdx = i;
             break;
         }
     }
 
-    menus.insert(helpIdx, ActionNode{"Menu:Drawings", ":/icons/document.lci", {
+    menus.insert(helpIdx, ActionNode{NODE_KEY_DRAWINGS, ":/icons/document.lci", {
         LC_ActionNames::MenuDrawings
     }});
 
@@ -545,80 +579,80 @@ QList<ToolbarDef> LC_DefaultNavigationLayoutBuilder::buildStandardToolbars(const
     return {
         // --- Top Area: Row 1 ---
         makeStandardToolbar(LC_ToolbarNames::INFO_CURSOR, ":/icons/info_cursor_enable.lci", Qt::TopToolBarArea, {
-            {"Menu:InfoCursor", ":/icons/info_cursor_enable.lci", {
-                "InfoCursorEnable",
-                "InfoCursorAbs",
-                "InfoCursorSnap",
-                "InfoCursorRel",
-                "InfoCursorPrompt",
-                "InfoCursorCaughtEntity",
-                "EntityDescriptionInfo"
+            {LC_GroupNames::Menu::INFO_CURSOR, ":/icons/info_cursor_enable.lci", {
+                ActionApplicationInfoCursorEnable::NAME,
+                ActionApplicationInfoCursorAbs::NAME,
+                ActionApplicationInfoCursorSnap::NAME,
+                ActionApplicationInfoCursorRel::NAME,
+                ActionApplicationInfoCursorPrompt::NAME,
+                ActionApplicationInfoCursorCaughtEntity::NAME,
+                ActionApplicationEntityDescriptionInfo::NAME
             }, ToolButtonPopupMode::SplitFirstAction}
         }),
 
         makeStandardToolbar(LC_ToolbarNames::FILE, ":/icons/fileopen.lci", Qt::TopToolBarArea, toNodes(af->file_Actions)),
 
         makeStandardToolbar(LC_ToolbarNames::EDIT, ":/icons/copy.lci", Qt::TopToolBarArea, {
-            {"select", ":/icons/cursor.lci", toNodes(af->selectActions), ToolButtonPopupMode::SplitFirstAction},
-            "SelectionModeToggle",
-            "EntityDescriptionInfo",
+            {LC_GroupNames::SELECT, ":/icons/cursor.lci", toNodes(af->selectActions), ToolButtonPopupMode::SplitFirstAction},
+            ActionSelectModeToggle::NAME,
+            ActionApplicationEntityDescriptionInfo::NAME,
             "-",
-            "EditUndo",
-            "EditRedo",
+            ActionEditUndo::NAME,
+            ActionEditRedo::NAME,
             "-",
-            "EditCut",
-            "EditCopy",
-            "EditPaste",
-            "EditPasteTransform"
+            ActionEditCut::NAME,
+            ActionEditCopy::NAME,
+            ActionEditPaste::NAME,
+            ActionEditPasteTransform::NAME
         }),
 
         makeStandardToolbar(LC_ToolbarNames::VIEW, ":/icons/draft.lci", Qt::TopToolBarArea, {
-            "ViewGrid",
-            "ViewDraft",
-            "ViewLinesDraft",
-            "ViewAntialiasing",
+            ActionApplicationViewGrid::NAME,
+            ActionApplicationViewDraft::NAME,
+            ActionApplicationViewLinesDraft::NAME,
+            ActionApplicationViewAntialiasing::NAME,
             "-",
-            "ZoomRedraw",
-            "ZoomIn",
-            "ZoomOut",
-            "ZoomAuto",
-            "ZoomPrevious",
-            "ZoomWindow",
-            "ZoomPan"
+            ActionZoomRedraw::NAME,
+            ActionZoomIn::NAME,
+            ActionZoomOut::NAME,
+            ActionZoomAuto::NAME,
+            ActionZoomPrevious::NAME,
+            ActionZoomWindow::NAME,
+            ActionZoomPan::NAME
         }),
 
         makeStandardToolbar(LC_ToolbarNames::WORKSPACES, ":/icons/workspace.lci", Qt::TopToolBarArea, {
-            {"Menu:WorkspaceActions", ":/icons/workspace.lci", {
-                "WorkspaceCreate",
-                "WorkspaceRemove"
+            {NODE_KEY_WORKSPACE_ACTIONS, ":/icons/workspace.lci", {
+                ActionApplicationWorkspaceCreate::NAME,
+                ActionApplicationWorkspaceRemove::NAME
             }, ToolButtonPopupMode::SplitFirstAction},
             LC_ActionNames::WidgetWorkspaceSelector
         }),
 
         makeStandardToolbar(LC_ToolbarNames::NAMED_VIEWS, ":/icons/nview_visible.lci", Qt::TopToolBarArea, {
-            "ZoomViewSave",
+            ActionApplicationZoomViewSave::NAME,
             LC_ActionNames::WidgetNamedViewsSelector
         }),
 
         makeStandardToolbar(LC_ToolbarNames::UCS, ":/icons/ucs_set_wcs.lci", Qt::TopToolBarArea, {
-            "UCSCreate",
+            ActionUCSCreate::NAME,
             LC_ActionNames::WidgetUCSSelector
         }),
 
         makeStandardToolbar(LC_ToolbarNames::OPTIONS, ":/icons/settings.lci", Qt::TopToolBarArea, {
-            "OptionsGeneral",
-            "OptionsDrafting",
-            "OptionsStyling",
-            "OptionsCustomization",
-            "OptionsDrawing"
+            ActionApplicationOptionsGeneral::NAME,
+            ActionApplicationOptionsDrafting::NAME,
+            ActionApplicationOptionsStyling::NAME,
+            ActionApplicationOptionsCustomization::NAME,
+            ActionOptionsDrawing::NAME
         }),
 
         // --- Top Area: Row 2 (lineBreak = true on pen starts the second row) ---
         makeStandardToolbar(LC_ToolbarNames::PEN, ":/icons/pen_apply.lci", Qt::TopToolBarArea, toNodes(af->penActions), true, true),
 
         makeStandardToolbar(LC_ToolbarNames::ENTITY_LAYER, ":/icons/select_entity.lci", Qt::TopToolBarArea, {
-            "EntityLayerActivate",
-            {"Menu:EntityLayers", ":/icons/not_visible.lci", toNodes(af->entityLayerActions), ToolButtonPopupMode::SplitFirstAction}
+            ActionLayerEntityActivate::NAME,
+            {NODE_KEY_ENTITY_LAYERS, ":/icons/not_visible.lci", toNodes(af->entityLayerActions), ToolButtonPopupMode::SplitFirstAction}
         }),
 
         makeHostToolbar(LC_ToolbarNames::TOOL_OPTIONS, ":/icons/drawing_settings.lci", Qt::TopToolBarArea, true),
@@ -646,16 +680,16 @@ QList<ToolbarDef> LC_DefaultNavigationLayoutBuilder::buildStandardToolbars(const
         makeHostToolbar(LC_ToolbarNames::SNAP, ":/icons/snap_visual.lci", Qt::BottomToolBarArea, true),
 
         makeStandardToolbar(LC_ToolbarNames::DOCK_AREAS, ":/icons/dockwidgets_left.lci", Qt::BottomToolBarArea, {
-            "LeftDockAreaToggle",
-            "RightDockAreaToggle",
-            "TopDockAreaToggle",
-            "BottomDockAreaToggle",
-            "FloatingDockwidgetsToggle"
+            ActionApplicationLeftDockAreaToggle::NAME,
+            ActionApplicationRightDockAreaToggle::NAME,
+            ActionApplicationTopDockAreaToggle::NAME,
+            ActionApplicationBottomDockAreaToggle::NAME,
+            ActionApplicationFloatingDockwidgetsToggle::NAME
         }),
 
         makeStandardToolbar(LC_ToolbarNames::CREATORS, ":/icons/create_toolbar.lci", Qt::BottomToolBarArea, {
-            "InvokeMenuCreator",
-            "InvokeToolbarCreator"
+            ActionApplicationInvokeMenuCreator::NAME,
+            ActionApplicationInvokeToolbarCreator::NAME
         })
     };
 }

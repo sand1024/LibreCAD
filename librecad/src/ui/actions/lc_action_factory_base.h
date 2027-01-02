@@ -34,6 +34,7 @@ class LC_ActionGroupDescriptor;
 class QActionGroup;
 class QAction;
 class QG_ActionHandler;
+class LC_ActionDescriptor;
 
 class LC_ActionFactoryBase : public QObject, public LC_AppWindowAware{
     Q_OBJECT
@@ -45,6 +46,17 @@ public:
     ~LC_ActionFactoryBase() override = default;
 
 protected:
+    void fillActionContainer(LC_ActionGroupManager* agm, bool useTheme);
+    void registerApplicationActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
+    void registerToolActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
+    void updateActionByCapabilities(QAction* action, LC_ActionDescriptor& desc);
+    /*
+     * Runs the descriptor's own setup hook on the QAction that was just created for it:
+     * the entry's checked state, a sibling it drives or a property it carries are all
+     * described by the descriptor, so nothing here knows a single action by name.
+     */
+    void applyActionSetup(const LC_ActionDescriptor& desc, QAction* action, const QMap<QString, QAction*>& actions) const;
+
     /*
      * Creates the empty QAction for one descriptor row: label, icon, description, object
      * name, group membership and the entry in the action map. Wiring, capabilities and

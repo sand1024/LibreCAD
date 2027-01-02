@@ -163,39 +163,39 @@ QList<LC_ActionGroupDescriptor *> LC_ActionGroupDescriptors::buildAll() {
     // ---------------------------------------------------------------- drafting
     container(all, DRAFTING, tr("Drafting"),
               tr("Everything that creates geometry: lines, points, polygons, circles, arcs, splines, ellipses and polylines."), ":/icons/line_polygon_star.lci", {
-        {LINE,     tr("Line"),     tr("Line drawing commands"),        ":/icons/line.lci",                   configurableToolsGroup, "Menu:Line"},
-        {POINT,    tr("Point"),    tr("Point drawing commands"),       ":/icons/points.lci",                 configurableToolsGroup, "Menu:Point"},
-        {SHAPE,    tr("Polygon"),  tr("Polygon drawing commands"),     ":/icons/rectangle_2_points.lci",     configurableToolsGroup, "Menu:Polygon"},
-        {CIRCLE,   tr("Circle"),   tr("Circle drawing commands"),      ":/icons/circle.lci",                 configurableToolsGroup, "Menu:Circle"},
-        {CURVE,    tr("Arc"),      tr("Arc drawing commands"),         ":/icons/arc_center_point_angle.lci", configurableToolsGroup, "Menu:Arc"},
-        {SPLINE,   tr("Spline"),   tr("Spline drawing commands"),      ":/icons/spline_points.lci",          configurableToolsGroup, "Menu:Spline"},
-        {ELLIPSE,  tr("Ellipse"),  tr("Ellipse drawing commands"),     ":/icons/ellipses.lci",               configurableToolsGroup, "Menu:Ellipse"},
-        {POLYLINE, tr("Polyline"), tr("Polyline drawing commands"),    ":/icons/polylines_polyline.lci",     configurableToolsGroup, "Menu:Polyline"},
-        {TEXT,     tr("Text"),     tr("Text and annotation commands"), ":/icons/text.lci",                   configurableToolsGroup, "Menu:Text"},
-        {OTHER,    tr("Other"),    tr("Other operations"),             ":/icons/camera.lci",                 configurableToolsGroup, "Menu:Other"},
+        {LINE,     tr("Line"),     tr("Line drawing commands"),        ":/icons/line.lci",                   configurableToolsGroup, Menu::LINE},
+        {POINT,    tr("Point"),    tr("Point drawing commands"),       ":/icons/points.lci",                 configurableToolsGroup, Menu::POINT},
+        {SHAPE,    tr("Polygon"),  tr("Polygon drawing commands"),     ":/icons/rectangle_2_points.lci",     configurableToolsGroup, Menu::SHAPE},
+        {CIRCLE,   tr("Circle"),   tr("Circle drawing commands"),      ":/icons/circle.lci",                 configurableToolsGroup, Menu::CIRCLE},
+        {CURVE,    tr("Arc"),      tr("Arc drawing commands"),         ":/icons/arc_center_point_angle.lci", configurableToolsGroup, Menu::CURVE},
+        {SPLINE,   tr("Spline"),   tr("Spline drawing commands"),      ":/icons/spline_points.lci",          configurableToolsGroup, Menu::SPLINE},
+        {ELLIPSE,  tr("Ellipse"),  tr("Ellipse drawing commands"),     ":/icons/ellipses.lci",               configurableToolsGroup, Menu::ELLIPSE},
+        {POLYLINE, tr("Polyline"), tr("Polyline drawing commands"),    ":/icons/polylines_polyline.lci",     configurableToolsGroup, Menu::POLYLINE},
+        {TEXT,     tr("Text"),     tr("Text and annotation commands"), ":/icons/text.lci",                   configurableToolsGroup, Menu::TEXT},
+        {OTHER,    tr("Other"),    tr("Other operations"),             ":/icons/camera.lci",                 configurableToolsGroup, Menu::OTHER},
     });
 
     // ---------------------------------------------------------------- editing
     container(all, EDITING, tr("Selection & Editing"),
               tr("Selecting existing entities and changing them: transforms, alignment, draw order and the edit commands."), ":/icons/rename_active_block.lci",{
-        {SELECT, tr("Select"), tr("Entity selection operations"), ":/icons/select.lci",              configurableToolsGroup, "Menu:Select"},
-        {MODIFY, tr("Modify"), tr("Modification operations"),     ":/icons/move_rotate.lci",         configurableToolsGroup, "Menu:Modify"},
-        {ALIGN,  tr("Align"),  tr("Alignment operations"),        ":/icons/align_one.lci",           configurableToolsGroup, "Menu:Align"},
-        {ORDER,  tr("Order"),  tr("Draw order operations"),       ":/icons/order.lci",               configurableToolsGroup, "Menu:Order"},
-        {EDIT,   tr("Edit"),   tr("Editing operations"),          ":/icons/rename_active_block.lci", shortcutsOnly, "Menu:Edit"},
+        {SELECT, tr("Select"), tr("Entity selection operations"), ":/icons/select.lci",              configurableToolsGroup, Menu::SELECT},
+        {MODIFY, tr("Modify"), tr("Modification operations"),     ":/icons/move_rotate.lci",         configurableToolsGroup, Menu::MODIFY},
+        {ALIGN,  tr("Align"),  tr("Alignment operations"),        ":/icons/align_one.lci",           configurableToolsGroup, Menu::ALIGN},
+        {ORDER,  tr("Order"),  tr("Draw order operations"),       ":/icons/order.lci",               configurableToolsGroup, Menu::ORDER},
+        {EDIT,   tr("Edit"),   tr("Editing operations"),          ":/icons/rename_active_block.lci", shortcutsOnly, Menu::EDIT},
     });
 
     // ---------------------------------------------------------------- annotations
     container(all, ANNOTATIONS, tr("Annotations & Measurement"),
               tr("Dimensioning the drawing and measuring what is already in it."),":/icons/dim_aligned.lci", {
-        {DIMENSION, tr("Dimension"), tr("Dimension creation commands"), ":/icons/dim_horizontal.lci", configurableToolsGroup, "Menu:Dimension"},
-        {INFO,      tr("Info"),      tr("Informational commands"),      ":/icons/measure.lci",        configurableToolsGroup, "Menu:Info"},
+        {DIMENSION, tr("Dimension"), tr("Dimension creation commands"), ":/icons/dim_horizontal.lci", configurableToolsGroup, Menu::DIMENSION},
+        {INFO,      tr("Info"),      tr("Informational commands"),      ":/icons/measure.lci",        configurableToolsGroup, Menu::INFO},
     });
 
     // ---------------------------------------------------------------- precision
     container(all, PRECISION, tr("Precision & Input"),
               tr("Snapping, restrictions and the assistants that keep point input exact."),":/icons/interactive_pick_point.lci", {
-        {SNAP,           tr("Snap"),                     tr("Snapping operations"),      ":/icons/snap_intersection.lci",  ActionGroupShortcutConfigurable, "Menu:Snap"},
+        {SNAP,           tr("Snap"),                     tr("Snapping operations"),      ":/icons/snap_intersection.lci",  ActionGroupShortcutConfigurable, Menu::SNAP},
         {VISUAL_SNAP,    tr("Visual Snap"),              tr("Visual snap guides and options"), ":/icons/snap_visual.lci", ActionGroupShortcutConfigurable, {}},
         {SNAP_EXTRAS,    tr("Snap Extras"),              tr("Additional Snaps"),         ":/icons/snap_free.lci",          ActionGroupShortcutConfigurable, {}},
         {RESTRICTION,    tr("Restriction"),              tr("Snap restrictions"),        ":/icons/restr_ortho.lci",        ActionGroupShortcutConfigurable, {}},
@@ -209,10 +209,10 @@ QList<LC_ActionGroupDescriptor *> LC_ActionGroupDescriptors::buildAll() {
     // they are attached there, not moved into this list - see below.
     container(all, DOCUMENT, tr("Drawing Document"),
               tr("The drawing as a document: layers, entity layers, blocks, coordinate systems, pens, named views and workspaces."), ":/icons/layer_list.lci", {
-        {LAYER,        tr("Layer"),        tr("Layer operations"),         ":/icons/deselect_layer.lci", shortcutsOnly, "Menu:Layer"},
+        {LAYER,        tr("Layer"),        tr("Layer operations"),         ":/icons/deselect_layer.lci", shortcutsOnly, Menu::LAYER},
         {ENTITY_LAYER, tr("Entity Layer"), tr("Entity's Layer"),           ":/icons/layer_list.lci",     shortcutsOnly, {}},
-        {BLOCK,        tr("Block"),        tr("Block related operations"), ":/icons/create_block.lci",   configurable, "Menu:Block"},
-        {UCS,          tr("UCS"),          tr("UCS operations"),           ":/icons/set_ucs.lci",        configurableToolsGroup, "Menu:UCS"},
+        {BLOCK,        tr("Block"),        tr("Block related operations"), ":/icons/create_block.lci",   configurable, Menu::BLOCK},
+        {UCS,          tr("UCS"),          tr("UCS operations"),           ":/icons/set_ucs.lci",        configurableToolsGroup, Menu::UCS},
         {PEN,          tr("Pen"),          tr("Pen related operations"),   ":/icons/pen_apply.lci",      shortcutsOnly, {}},
     });
 
@@ -225,12 +225,12 @@ QList<LC_ActionGroupDescriptor *> LC_ActionGroupDescriptors::buildAll() {
      * groups are created in.
      */
     attach(all, APPLICATION,{
-        {FILES,   tr("File"),     tr("File Operations"),         ":/icons/save.lci",              menuOnly, "Menu:File"},
-        {VIEW,    tr("View"),     tr("View related operations"), ":/icons/zoom_in.lci",           configurable, "Menu:View"},
-        {PLUGINS, tr("&Plugins"), tr("External plugins"),        ":/icons/plugin.lci",            nonConfigurable, "Menu:Plugins"},
-        {DRAW,    tr("&Draw"),    tr("CAD drafting commands"),   ":/icons/line.lci",              menuOnly, "Menu:Draw"},
-        {TOOLS,   tr("&Tools"),   tr("CAD tools"),               ":/icons/line_polygon_star.lci", menuOnly, "Menu:Tools"},
-        {WORKSPACES,  tr("Workspaces"),  tr("Workspaces operations"),       ":/icons/workspace.lci", configurable, "Menu:Workspace"},
+        {FILES,   tr("File"),     tr("File Operations"),         ":/icons/save.lci",              menuOnly, Menu::FILES},
+        {VIEW,    tr("View"),     tr("View related operations"), ":/icons/zoom_in.lci",           configurable, Menu::VIEW},
+        {PLUGINS, tr("&Plugins"), tr("External plugins"),        ":/icons/plugin.lci",            nonConfigurable, Menu::PLUGINS},
+        {DRAW,    tr("&Draw"),    tr("CAD drafting commands"),   ":/icons/line.lci",              menuOnly, Menu::DRAW},
+        {TOOLS,   tr("&Tools"),   tr("CAD tools"),               ":/icons/line_polygon_star.lci", menuOnly, Menu::TOOLS},
+        {WORKSPACES,  tr("Workspaces"),  tr("Workspaces operations"),       ":/icons/workspace.lci", configurable, Menu::WORKSPACES},
     });
     // Named Views and Workspaces keep the factory's place in the sequence, but the
     // documentation nests them under the drawing document, so they hang off it here.
@@ -243,25 +243,25 @@ QList<LC_ActionGroupDescriptor *> LC_ActionGroupDescriptors::buildAll() {
         {CREATORS,   tr("Creators"),   tr("Custom toolbars and menus creator"), ":/icons/create_toolbar.lci",    nonConfigurable, {}},
     });
     attach(all, APPLICATION, {
-        {OPTIONS, tr("Options"), tr("Options management"), ":/icons/settings.lci", configurable, "Menu:Options"},
+        {OPTIONS, tr("Options"), tr("Options management"), ":/icons/settings.lci", configurable, Menu::OPTIONS},
     });
     // Interactive Pick belongs to the precision container, though the factory lists it here.
     attach(all, PRECISION, {
         {INTERACTIVE_PICK, tr("Interactive"), tr("Interactive Pick"), ":/icons/interactive_pick_point.lci", ActionGroupToolGroup, {}},
     });
     attach(all, APPLICATION, {
-        {HELP, tr("Help"), tr("Help and Online Documentation"), ":/icons/help.lci", configurable, "Menu:Help"},
+        {HELP, tr("Help"), tr("Help and Online Documentation"), ":/icons/help.lci", configurable, Menu::HELP},
     });
 
     // ---------------------------------------------------------------- structural submenus
     // Import and Export are submenus of File here, though the factory gives them a section of
     // their own: a node may carry actions and still own children.
     attach(all, FILES, {
-        {IMPORT, tr("Import"), tr("Import operations"), ":/icons/import.lci",  menuOnly, "Menu:Import"},
-        {EXPORT, tr("Export"), tr("Export operations"), ":/icons/export.lci", menuOnly, "Menu:Export"},
+        {IMPORT, tr("Import"), tr("Import operations"), ":/icons/import.lci",  menuOnly, Menu::IMPORT},
+        {EXPORT, tr("Export"), tr("Export operations"), ":/icons/export.lci", menuOnly, Menu::EXPORT},
     });
     attach(all, VIEW, {
-        {VIEWS_RESTORE, tr("&Views Restore"), tr("Restore saved views"), ":/icons/nview_visible.lci", nonConfigurable, "Menu:ViewsRestore"},
+        {VIEWS_RESTORE, tr("&Views Restore"), tr("Restore saved views"), ":/icons/nview_visible.lci", nonConfigurable, Menu::VIEWS_RESTORE},
     });
 
     // ---------------------------------------------------------------- interface
@@ -269,18 +269,18 @@ QList<LC_ActionGroupDescriptor *> LC_ActionGroupDescriptors::buildAll() {
               tr("Visibility toggles for the window itself: tool windows, CAD tool windows, the tool options bar, dock and toolbar areas."),
    ":/icons/workspace.lci",{
         // The two toggle collections carry no icon in the factory, so they carry none here.
-        {DOCK_AREAS, tr("Dock Areas"),    tr("Toggle dock areas"),    {":/icons/dockwidgets_right.lci"}, configurable, "Menu:DockAreas"},
-        {TB_AREAS,   tr("Toolbar Areas"), tr("Toggle toolbar areas"), {":/icons/dockwidgets_top.lci"}, configurable, "Menu:ToolbarAreas"},
+        {DOCK_AREAS, tr("Dock Areas"),    tr("Toggle dock areas"),    {":/icons/dockwidgets_right.lci"}, configurable, Menu::DOCK_AREAS},
+        {TB_AREAS,   tr("Toolbar Areas"), tr("Toggle toolbar areas"), {":/icons/dockwidgets_top.lci"}, configurable, Menu::TB_AREAS},
     });
     // Online Docs is listed under the widget toggles in the factory; here it is a child of Help.
     // It keeps that position, which is why the remaining toggles follow it in their own list
     // instead of closing the container above.
     attach(all, HELP, {
-        {ONLINE_DOCS, tr("On&line Docs"), tr("Online documentation links"), ":/icons/help.lci", nonConfigurable, "Menu:OnlineDocs"},
+        {ONLINE_DOCS, tr("On&line Docs"), tr("Online documentation links"), ":/icons/help.lci", nonConfigurable, Menu::ONLINE_DOCS},
     });
     attach(all, INTERFACE, {
-        {DOCK_WIDGETS,     tr("Tool Windows"),     tr("Tool Windows visibility toggles"),     ":/icons/tool_windows_palette.lci", configurable, "Menu:DockWidgets"},
-        {CAD_DOCK_WIDGETS, tr("CAD Tool Windows"), tr("CAD Tool Windows visibility toggles"), ":/icons/dockwidgets_left.lci",     configurable, "Menu:CadDockWidgets"},
+        {DOCK_WIDGETS,     tr("Tool Windows"),     tr("Tool Windows visibility toggles"),     ":/icons/tool_windows_palette.lci", configurable, Menu::DOCK_WIDGETS},
+        {CAD_DOCK_WIDGETS, tr("CAD Tool Windows"), tr("CAD Tool Windows visibility toggles"), ":/icons/dockwidgets_left.lci",     configurable, Menu::CAD_DOCK_WIDGETS},
         {TOOL_OPTIONS,     tr("Tool Options"),     tr("Active Tool Options bar"),             ":/icons/tool_options.lci",         shortcutsOnly, {}},
         {BUILTIN_SYSTEM,   tr("System Built-in"),  tr("Built-in System & Canvas Shortcuts"),  ":/icons/info_cursor_enable.lci",   shortcutsOnly, {}},
     });

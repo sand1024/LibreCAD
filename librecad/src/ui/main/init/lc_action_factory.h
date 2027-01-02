@@ -103,9 +103,7 @@ public:
     LC_ActionFactory(QC_ApplicationWindow* parent, QG_ActionHandler* actionHandler, LC_ActionDescriptorRegistryBase* registry);
     void initActions(LC_ActionGroupManager* agm, bool useTheme);
     void setupDefaultShortcutsAndCompleteInit(LC_ActionGroupManager* agm);
-    void updateActionByCapabilities(QAction* action, LC_ActionDescriptor& desc);
-    void registerApplicationActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
-    void registerToolActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& map);
+
     QList<QString> file_Actions;
     QList<QString> lineActions;
     QList<QString> pointActions;
@@ -129,13 +127,6 @@ public:
 
 private:
     void initActionGroupManager(LC_ActionGroupManager* agm);
-    void fillActionContainer(LC_ActionGroupManager* agm, bool useTheme);
-    /*
-     * Runs the descriptor's own setup hook on the QAction that was just created for it:
-     * the entry's checked state, a sibling it drives or a property it carries are all
-     * described by the descriptor, so nothing here knows a single action by name.
-     */
-    void applyActionSetup(const LC_ActionDescriptor& desc, QAction* action, const QMap<QString, QAction*>& actions) const;
     void setDefaultShortcuts(QMap<QString, QAction *> &map, const LC_ActionGroupManager* agm);
     void fillActionLists(const QMap<QString, QAction *> &map);
 };

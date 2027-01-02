@@ -459,7 +459,7 @@ public:
     LC_DockTabBarManager* getDockTabBarManager() const { return m_dockTabBarManager.get(); }
     LC_ActionDescriptorRegistryBase* getActionDescriptorsRegistry() const {return m_actionHandler->getActionDescriptorsRegistry();}
 protected:
-    friend struct LC_DockLayoutTestAccess;
+    friend struct LC_DockLayoutTestAccess; // fixme - sand - that's so nice and cute. Production code that knows tests...!!!!
     void doPrint(LC_Printing::PrinterType printerType);
     void doRedockWidgets() override;
     bool closePrintPreview(QC_MDIWindow* parent);
@@ -601,7 +601,7 @@ protected:
     // fixme - review
     friend class LC_NavigationControlsCreator;
     friend class LC_WidgetFactory;
-    friend class LC_ActionFactory;
+    friend class LC_ActionFactoryBase;
     friend class LC_ApplicationWindowInitializer;
 };
 

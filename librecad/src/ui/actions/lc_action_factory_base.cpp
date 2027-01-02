@@ -36,6 +36,105 @@ LC_ActionFactoryBase::LC_ActionFactoryBase(QC_ApplicationWindow* parent, QG_Acti
     : QObject(parent), LC_AppWindowAware(parent), m_actionHandler(actionHandler), m_actionDescriptorRegistry{registry} {
 }
 
+void LC_ActionFactoryBase::registerToolActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& actionsMap) {
+    m_actionDescriptorRegistry->forEachToolDescriptor([agm, &actionsMap, this](LC_ToolActionDescriptor& desc) {
+         QString groupName = desc.getGroup();
+         auto parentGroup = agm->getGroupByName(groupName);
+         QAction* action = justCreateAction(actionsMap, desc.id(), desc.getDisplayName(), desc.getIcon(), parentGroup, desc.getDescription());
+         QG_ActionHandler* capturedHandler = m_actionHandler;
+         auto actionType = desc.actionType();
+         connect(action, &QAction::triggered, capturedHandler, [ capturedHandler, actionType](bool) {
+               capturedHandler->setCurrentAction(actionType);
+           });
+         LC_ActionGroupManager::associateQActionWithActionType(action, actionType);
+
+         updateActionByCapabilities(action, desc);
+         applyActionSetup(desc, action, actionsMap);
+    });
+}
+
+void LC_ActionFactoryBase::registerApplicationActionDescriptors(LC_ActionGroupManager* agm, QMap<QString, QAction*>& actionsMap) {
+    m_actionDescriptorRegistry->forEachApplicationActionDescriptor([agm, &actionsMap, this](LC_ApplicationActionDescriptor& desc) {
+        const QString groupName = desc.getGroup();
+        auto parentGroup = agm->getGroupByName(groupName);
+        QAction* action = justCreateAction(actionsMap, desc.id(), desc.getDisplayName(), desc.getIcon(), parentGroup, desc.getDescription());
+        updateActionByCapabilities(action, desc);
+
+        // the capability picks the signal: an entry that keeps a state listens to toggled,
+        // every other entry to triggered
+        const bool toggled = desc.capabilities().testFlag(ActionToggled);
+
+        if (const auto& handler = desc.applicationHandler(); handler != nullptr) {
+            if (m_appWin == nullptr) {
+                return;
+            }
+            // the connection ends with the window, which is what the handler needs to reach
+            const auto invoke = [handler, w = m_appWin](bool checked) {
+                handler(w, checked);
+            };
+            if (toggled) {
+                connect(action, &QAction::toggled, m_appWin, invoke);
+            }
+            else {
+                connect(action, &QAction::triggered, m_appWin, invoke);
+            }
+        }
+        else if (const auto& handler = desc.standaloneHandler(); handler != nullptr) {
+            // no window is involved, so the action itself is the context object
+            const auto invoke = [handler](bool checked) {
+                handler(checked);
+            };
+            if (toggled) {
+                connect(action, &QAction::toggled, invoke);
+            }
+            else {
+                connect(action, &QAction::triggered, invoke);
+            }
+        }
+
+        // capabilities and handler are in place; whatever the entry still needs - a state
+        // it mirrors, a sibling it drives, a property - is the descriptor's setup hook
+        applyActionSetup(desc, action, actionsMap);
+    });
+}
+
+void LC_ActionFactoryBase::applyActionSetup(const LC_ActionDescriptor& desc, QAction* action,
+                                        const QMap<QString, QAction*>& actions) const {
+    const auto& setup = desc.actionSetup();
+    if (setup) {
+        setup(m_appWin, action, actions);
+    }
+}
+
+void LC_ActionFactoryBase::updateActionByCapabilities(QAction* action, LC_ActionDescriptor& desc) {
+    auto actionCapabilities = desc.capabilities();
+    action->setCheckable(actionCapabilities.testFlag(ActionCheckable));
+
+    if (actionCapabilities.testFlag(ActionShortcutNonEditable)) {
+        action->setProperty(LC_ShortcutInfo::PROPERTY_ACTION_SHORTCUT_CONFIGURABLE, false);
+    }
+    if (actionCapabilities.testFlag(ActionProhibitedInMainMenu)) {
+        LC_ActionKeys::setProhibitedForMainMenu(action);
+    }
+    if (actionCapabilities.testFlag(ActionProhibitedInContextMenu)) {
+        LC_ActionKeys::setProhibitedForContextMenu(action);
+    }
+
+    if (actionCapabilities.testFlag(ActionProhibitedInToolbar)) {
+        LC_ActionKeys::setProhibitedForToolbar(action);
+    }
+
+    if (actionCapabilities.testFlag(ActionExcludedFromRecentMenu)) {
+        action->setProperty(LC_ActionNames::PropertyExcludeFromRecent, true);
+    }
+
+    // Print-preview availability is opt-in: every descriptor-backed action that does not
+    // request it stays enabled for normal work and is disabled while a print preview is open.
+    if (!actionCapabilities.testFlag(ActionAvailableInPrintPreview) && m_appWin != nullptr) {
+        m_appWin->m_actionsToDisableInPrintPreviewList.append(action);
+    }
+}
+
 QAction* LC_ActionFactoryBase::justCreateAction(QMap<QString, QAction*>& actionsMap, const QString name, const QString& text,
                                                 const QString iconName, QActionGroup* parent,
                                                 const QString& description) const {
@@ -90,4 +189,11 @@ void LC_ActionFactoryBase::createActionGroups(const QList<const LC_ActionGroupDe
         group->setToolbarMenuConfigurable(groupInfo->isToolbarMenuConfigurable());
         actionGroupManager->addActionGroup(groupInfo->id(), group, groupInfo->isToolGroup());
     }
+}
+
+void LC_ActionFactoryBase::fillActionContainer(LC_ActionGroupManager* agm, const bool useTheme){
+    m_usingTheme = useTheme;
+    QMap<QString, QAction*>& actionMap = agm->getActionsMap();
+    registerToolActionDescriptors(agm, actionMap);
+    registerApplicationActionDescriptors(agm, actionMap);
 }

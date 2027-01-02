@@ -22,9 +22,150 @@
 
 #include "lc_default_context_menus_builder.h"
 
+#include "lc_action_application_dimension_descriptor.h"
+#include "lc_action_application_edit_descriptor.h"
+#include "lc_action_application_file_descriptor.h"
+#include "lc_action_application_info_cursor_descriptor.h"
+#include "lc_action_application_named_views_descriptor.h"
+#include "lc_action_application_options_descriptor.h"
+#include "lc_action_application_view_descriptor.h"
+#include "lc_action_blocks_explode_descriptor.h"
+#include "lc_action_dim_aligned_descriptor.h"
+#include "lc_action_dim_angular_descriptor.h"
+#include "lc_action_dim_arc_descriptor.h"
+#include "lc_action_dim_diametric_descriptor.h"
+#include "lc_action_dim_leader_descriptor.h"
+#include "lc_action_dim_linear_descriptor.h"
+#include "lc_action_dim_ordinate_descriptor.h"
+#include "lc_action_dim_ordinate_rebase_descriptor.h"
+#include "lc_action_dim_radial_descriptor.h"
+#include "lc_action_dim_style_apply_descriptor.h"
+#include "lc_action_draw_arc3_points_descriptor.h"
+#include "lc_action_draw_arc_center_point_param_descriptor.h"
+#include "lc_action_draw_arc_tangential_descriptor.h"
+#include "lc_action_draw_bounding_box_descriptor.h"
+#include "lc_action_draw_center_line_descriptor.h"
+#include "lc_action_draw_center_mark_descriptor.h"
+#include "lc_action_draw_circle2_points_descriptor.h"
+#include "lc_action_draw_circle3_points_descriptor.h"
+#include "lc_action_draw_circle_by_arc_descriptor.h"
+#include "lc_action_draw_circle_center_point_descriptor.h"
+#include "lc_action_draw_circle_center_radius_descriptor.h"
+#include "lc_action_draw_circle_inscribe_descriptor.h"
+#include "lc_action_draw_circle_tangental1_entity2_points_descriptor.h"
+#include "lc_action_draw_circle_tangental2_entities1_point_descriptor.h"
+#include "lc_action_draw_circle_tangental2_entities_radius_descriptor.h"
+#include "lc_action_draw_circle_tangental3_entities_descriptor.h"
+#include "lc_action_draw_dim_baseline_descriptor.h"
+#include "lc_action_draw_ellipse_inscribe_descriptor.h"
+#include "lc_action_draw_hatch_descriptor.h"
+#include "lc_action_draw_image_descriptor.h"
+#include "lc_action_draw_line_angle_descriptor.h"
+#include "lc_action_draw_line_angle_rel_descriptor.h"
+#include "lc_action_draw_line_bisector_descriptor.h"
+#include "lc_action_draw_line_descriptor.h"
+#include "lc_action_draw_line_freehand_descriptor.h"
+#include "lc_action_draw_line_from_point_to_line_descriptor.h"
+#include "lc_action_draw_line_orth_tan_descriptor.h"
+#include "lc_action_draw_line_parallel_descriptor.h"
+#include "lc_action_draw_line_parallel_through_descriptor.h"
+#include "lc_action_draw_line_polygon_center_corner_descriptor.h"
+#include "lc_action_draw_line_radiant_descriptor.h"
+#include "lc_action_draw_line_rectangle_descriptor.h"
+#include "lc_action_draw_line_rel_angle_descriptor.h"
+#include "lc_action_draw_line_snake_descriptor.h"
+#include "lc_action_draw_line_tangent1_descriptor.h"
+#include "lc_action_draw_line_tangent2_descriptor.h"
+#include "lc_action_draw_m_text_descriptor.h"
+#include "lc_action_draw_points_lattice_descriptor.h"
+#include "lc_action_draw_points_line_descriptor.h"
+#include "lc_action_draw_polyline_descriptor.h"
+#include "lc_action_draw_slice_divide_descriptor.h"
+#include "lc_action_draw_spline_descriptor.h"
+#include "lc_action_draw_spline_points_descriptor.h"
+#include "lc_action_draw_text_descriptor.h"
+#include "lc_action_edit_copy_paste_descriptor.h"
+#include "lc_action_edit_paste_transform_descriptor.h"
+#include "lc_action_edit_undo_redo_descriptor.h"
 #include "lc_action_factory.h"
 #include "lc_action_group_manager.h"
+#include "lc_action_info3_points_angle_descriptor.h"
+#include "lc_action_info_angle_descriptor.h"
+#include "lc_action_info_area_descriptor.h"
+#include "lc_action_info_dist_descriptor.h"
+#include "lc_action_info_dist_point_to_entity_descriptor.h"
+#include "lc_action_info_pick_coordinates_descriptor.h"
+#include "lc_action_info_point_descriptor.h"
+#include "lc_action_info_properties_descriptor.h"
+#include "lc_action_info_total_length_descriptor.h"
+#include "lc_action_layer_toggle_descriptor.h"
+#include "lc_action_layers_freeze_all_descriptor.h"
+#include "lc_action_modify_align_descriptor.h"
+#include "lc_action_modify_align_ref_descriptor.h"
+#include "lc_action_modify_align_single_descriptor.h"
+#include "lc_action_modify_bevel_descriptor.h"
+#include "lc_action_modify_break_divide_descriptor.h"
+#include "lc_action_modify_cut_descriptor.h"
+#include "lc_action_modify_delete_descriptor.h"
+#include "lc_action_modify_duplicate_descriptor.h"
+#include "lc_action_modify_explode_text_descriptor.h"
+#include "lc_action_modify_line_gap_descriptor.h"
+#include "lc_action_modify_line_join_descriptor.h"
+#include "lc_action_modify_mirror_descriptor.h"
+#include "lc_action_modify_move_descriptor.h"
+#include "lc_action_modify_move_rotate_descriptor.h"
+#include "lc_action_modify_offset_descriptor.h"
+#include "lc_action_modify_revert_direction_descriptor.h"
+#include "lc_action_modify_rotate_descriptor.h"
+#include "lc_action_modify_rotate_twice_descriptor.h"
+#include "lc_action_modify_round_descriptor.h"
+#include "lc_action_modify_scale_descriptor.h"
+#include "lc_action_modify_stretch_descriptor.h"
+#include "lc_action_modify_trim_amount_descriptor.h"
+#include "lc_action_modify_trim_descriptor.h"
+#include "lc_action_options_drawing_descriptor.h"
+#include "lc_action_order_descriptor.h"
+#include "lc_action_paste_to_points_descriptor.h"
+#include "lc_action_pen_apply_descriptor.h"
+#include "lc_action_pen_pick_descriptor.h"
+#include "lc_action_polyline_add_descriptor.h"
+#include "lc_action_polyline_append_descriptor.h"
+#include "lc_action_polyline_arcs_to_lines_descriptor.h"
+#include "lc_action_polyline_change_segment_type_descriptor.h"
+#include "lc_action_polyline_delete_node_between_descriptor.h"
+#include "lc_action_polyline_delete_node_descriptor.h"
+#include "lc_action_polyline_equidistant_descriptor.h"
+#include "lc_action_polyline_from_segment_descriptor.h"
+#include "lc_action_polyline_trim_descriptor.h"
+#include "lc_action_remove_spline_points_descriptor.h"
+#include "lc_action_select_all_descriptor.h"
+#include "lc_action_select_contour_descriptor.h"
+#include "lc_action_select_dim_ordinate_same_origin_descriptor.h"
+#include "lc_action_select_intersected_descriptor.h"
+#include "lc_action_select_invert_descriptor.h"
+#include "lc_action_select_layer_descriptor.h"
+#include "lc_action_select_mode_toggle_descriptor.h"
+#include "lc_action_select_points_descriptor.h"
+#include "lc_action_select_quick_descriptor.h"
+#include "lc_action_select_single_descriptor.h"
+#include "lc_action_select_window_descriptor.h"
+#include "lc_action_spline_add_point_descriptor.h"
+#include "lc_action_spline_append_point_descriptor.h"
+#include "lc_action_spline_explode_descriptor.h"
+#include "lc_action_spline_from_polyline_descriptor.h"
+#include "lc_action_spline_remove_between_descriptor.h"
+#include "lc_action_tool_regenerate_dimensions_descriptor.h"
+#include "lc_action_ucs_by_dim_ordinate_descriptor.h"
+#include "lc_action_ucs_create_descriptor.h"
+#include "lc_action_zoom_auto_descriptor.h"
+#include "lc_action_zoom_in_descriptor.h"
+#include "lc_action_zoom_pan_descriptor.h"
+#include "lc_action_zoom_previous_descriptor.h"
+#include "lc_action_zoom_redraw_descriptor.h"
+#include "lc_action_zoom_window_descriptor.h"
 #include "lc_default_navigation_layout_builder.h"
+#include "lc_group_names.h"
+
 namespace {
     QList<ActionNode> toNodes(const QList<QString>& names) {
         QList<ActionNode> nodes;
@@ -44,40 +185,40 @@ ActionNode LC_DefaultContextMenusBuilder::makeSubMenu(const QString& title, cons
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonEntityHeader() {
     return {
-        ActionNode("SpecialMenu:RecentActions"),
-        ActionNode("EditKillAllActions"),
-        ActionNode("Menu:Edit", ":/icons/rename_active_block.lci", commonEditActions())
+        ActionNode(LC_ActionNames::MenuRecentActions),
+        ActionNode(ActionApplicationEditKillAllActions::NAME),
+        ActionNode(LC_GroupNames::Menu::EDIT, ":/icons/rename_active_block.lci", commonEditActions())
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonGeometryTail(const LC_ActionGroupManager* agm) {
     return {
-        makeSubMenu(tr("Modify Generic"), "modify", commonModifyActions(), agm),
-        makeSubMenu(tr("Align"), "align", commonAlignActions(), agm),
-        makeSubMenu(tr("Order"), "order", commonOrderActions(), agm),
-        makeSubMenu(tr("Layers"), "layer", commonLayerActions(), agm),
-        makeSubMenu(tr("Info"), "info", commonInfoActions(), agm),
-        ActionNode("EntityInfo")
+        makeSubMenu(tr("Modify Generic"), LC_GroupNames::MODIFY, commonModifyActions(), agm),
+        makeSubMenu(tr("Align"), LC_GroupNames::ALIGN, commonAlignActions(), agm),
+        makeSubMenu(tr("Order"), LC_GroupNames::ORDER, commonOrderActions(), agm),
+        makeSubMenu(tr("Layers"), LC_GroupNames::LAYER, commonLayerActions(), agm),
+        makeSubMenu(tr("Info"), LC_GroupNames::INFO, commonInfoActions(), agm),
+        ActionNode(ActionInfoProperties::NAME)
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonDimensionTail(const LC_ActionGroupManager* agm) {
     return {
-        makeSubMenu(tr("Align"), "align", commonAlignActions(), agm),
-        makeSubMenu(tr("Order"), "order", commonOrderActions(), agm),
-        makeSubMenu(tr("Layers"), "layer", commonLayerActions(), agm),
-        makeSubMenu(tr("Info"), "info", commonInfoActions(), agm),
-        ActionNode("EntityInfo")
+        makeSubMenu(tr("Align"), LC_GroupNames::ALIGN, commonAlignActions(), agm),
+        makeSubMenu(tr("Order"), LC_GroupNames::ORDER, commonOrderActions(), agm),
+        makeSubMenu(tr("Layers"), LC_GroupNames::LAYER, commonLayerActions(), agm),
+        makeSubMenu(tr("Info"), LC_GroupNames::INFO, commonInfoActions(), agm),
+        ActionNode(ActionInfoProperties::NAME)
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonExtendedFooter() {
     return {
         ActionNode("-"),
-        ActionNode("Menu:View", ":/icons/zoom_in.lci", commonViewActions()),
-        ActionNode("Menu:File", ":/icons/save.lci", commonFileActions()),
-        ActionNode("SpecialMenu:WorkspacesRescue"),
-        ActionNode("Menu:Options", ":/icons/settings.lci", commonOptionActions())
+        ActionNode(LC_GroupNames::Menu::VIEW, ":/icons/zoom_in.lci", commonViewActions()),
+        ActionNode(LC_GroupNames::Menu::FILES, ":/icons/save.lci", commonFileActions()),
+        ActionNode(LC_ActionNames::MenuWorkspacesRescue),
+        ActionNode(LC_GroupNames::Menu::OPTIONS, ":/icons/settings.lci", commonOptionActions())
     };
 }
 
@@ -103,14 +244,14 @@ ContextMenuDef LC_DefaultContextMenusBuilder::extendEntityMenu(const ContextMenu
     ContextMenuDef ext = compactDef;
     ext.nodes.clear();
 
-    ext.nodes.append(ActionNode("SpecialMenu:RecentActions"));
-    ext.nodes.append(ActionNode("EditKillAllActions"));
-    ext.nodes.append(ActionNode("Menu:Select", ":/icons/select.lci", commonSelectActions()));
-    ext.nodes.append(ActionNode("Menu:Edit", ":/icons/rename_active_block.lci", commonEditActions()));
+    ext.nodes.append(ActionNode(LC_ActionNames::MenuRecentActions));
+    ext.nodes.append(ActionNode(ActionApplicationEditKillAllActions::NAME));
+    ext.nodes.append(ActionNode(LC_GroupNames::Menu::SELECT, ":/icons/select.lci", commonSelectActions()));
+    ext.nodes.append(ActionNode(LC_GroupNames::Menu::EDIT, ":/icons/rename_active_block.lci", commonEditActions()));
 
     for (const auto& node : compactDef.nodes) {
-        if (node.actionName == "SpecialMenu:RecentActions" || node.actionName == "EditKillAllActions" || node.actionName == "Menu:Edit" ||
-            node.groupTitle == "Menu:Edit") {
+        if (node.actionName == LC_ActionNames::MenuRecentActions || node.actionName == ActionApplicationEditKillAllActions::NAME || node.actionName == LC_GroupNames::Menu::EDIT ||
+            node.groupTitle == LC_GroupNames::Menu::EDIT) {
             continue;
         }
         ext.nodes.append(node);
@@ -126,66 +267,66 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuEmptySpace(const LC_ActionFact
         tr("Empty Space (Right-Click)"),
         {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, false, RS2::EntityUnknown},
         {
-            "SpecialMenu:RecentActions",
-            "EditKillAllActions",
-            makeSubMenu(tr("Select"), "select", commonSelectActions(), agm),
-            makeSubMenu(tr("Edit"), "edit", commonEditActions(), agm),
+            LC_ActionNames::MenuRecentActions,
+            ActionApplicationEditKillAllActions::NAME,
+            makeSubMenu(tr("Select"), LC_GroupNames::SELECT, commonSelectActions(), agm),
+            makeSubMenu(tr("Edit"), LC_GroupNames::EDIT, commonEditActions(), agm),
             {
-                "Menu:Draw",
+                LC_GroupNames::Menu::DRAW,
                 ":/icons/line_2p.lci",
                 {
-                    makeSubMenu(tr("Line"), "line", {
-                                    "DrawLine",
-                                    "DrawLineAngle",
-                                    "DrawLineHorizontal",
-                                    "DrawLineVertical",
-                                    "DrawLineParallel"
+                    makeSubMenu(tr("Line"), LC_GroupNames::LINE, {
+                                    ActionDrawLine::NAME,
+                                    ActionDrawLineAngle::NAME,
+                                    ActionDrawLineHorizontal::NAME,
+                                    ActionDrawLineVertical::NAME,
+                                    ActionDrawLineParallel::NAME
                                 }, agm),
-                    makeSubMenu(tr("Circle"), "circle", {
-                        "DrawCircle",
-                        "DrawCircle2P",
-                        "DrawCircleCR",
-                        "DrawCircle3P"
+                    makeSubMenu(tr("Circle"), LC_GroupNames::CIRCLE, {
+                        ActionDrawCircleCenterPoint::NAME,
+                        ActionDrawCircle2Points::NAME,
+                        ActionDrawCircleCenterRadius::NAME,
+                        ActionDrawCircle3Points::NAME
                     }, agm),
-                    makeSubMenu(tr("Arc"), "curve", {
-                        "DrawArc",
-                        "DrawArc3P",
-                        "DrawArcTangential"
+                    makeSubMenu(tr("Arc"), LC_GroupNames::CURVE, {
+                        ActionDrawArc::NAME,
+                        ActionDrawArc3P::NAME,
+                        ActionDrawArcTangential::NAME
                         }, agm),
-                    makeSubMenu(tr("Polyline"), "polyline", {
-                        "DrawPolyline",
-                        "PolylineAdd",
-                        "PolylineAppend",
-                        "PolylineTrim"
+                    makeSubMenu(tr("Polyline"), LC_GroupNames::POLYLINE, {
+                        ActionDrawPolyline::NAME,
+                        ActionPolylineAdd::NAME,
+                        ActionPolylineAppend::NAME,
+                        ActionPolylineTrim::NAME
                     }, agm),
-                    makeSubMenu(tr("Spline"), "spline",{
-                        "DrawSpline",
-                        "DrawSplinePoints"
+                    makeSubMenu(tr("Spline"), LC_GroupNames::SPLINE,{
+                        ActionDrawSpline::NAME,
+                        ActionDrawSplinePoints::NAME
                     }, agm),
-                    makeSubMenu(tr("Polygon"), "shape", {
-                        "DrawLineRectangle",
-                        "DrawLinePolygonCenCor"
+                    makeSubMenu(tr("Polygon"), LC_GroupNames::SHAPE, {
+                        ActionDrawLineRectangle::NAME,
+                        ActionDrawLinePolygonCenCor::NAME
                     }, agm),
-                    makeSubMenu(tr("Other"), "other", {
-                         "DrawText",
-                         "DrawMText",
-                         "DrawHatch",
-                         "DrawImage"
+                    makeSubMenu(tr("Other"), LC_GroupNames::OTHER, {
+                         ActionDrawText::NAME,
+                         ActionDrawMText::NAME,
+                         ActionDrawHatch::NAME,
+                         ActionDrawImage::NAME
                     }, agm)
                 }
             },
-            makeSubMenu(tr("Modify"), "modify", commonModifyActions(), agm),
-            makeSubMenu(tr("Align"), "align", commonAlignActions(), agm),
-            makeSubMenu(tr("Order"), "order", commonOrderActions(), agm),
-            makeSubMenu(tr("Layers"), "layer", {
-                "LayersDefreezeAll"
+            makeSubMenu(tr("Modify"), LC_GroupNames::MODIFY, commonModifyActions(), agm),
+            makeSubMenu(tr("Align"), LC_GroupNames::ALIGN, commonAlignActions(), agm),
+            makeSubMenu(tr("Order"), LC_GroupNames::ORDER, commonOrderActions(), agm),
+            makeSubMenu(tr("Layers"), LC_GroupNames::LAYER, {
+                ActionLayersDefreezeAll::NAME
             }, agm),
-            makeSubMenu(tr("Info"), "info", commonInfoActions(), agm),
+            makeSubMenu(tr("Info"), LC_GroupNames::INFO, commonInfoActions(), agm),
             "-",
-            makeSubMenu(tr("View"), "view", commonViewActions(), agm),
-            makeSubMenu(tr("File"), "file", commonFileActions(), agm),
-            "SpecialMenu:WorkspacesRescue",
-            makeSubMenu(tr("Options"), "options", commonOptionActions(), agm)
+            makeSubMenu(tr("View"), LC_GroupNames::VIEW, commonViewActions(), agm),
+            makeSubMenu(tr("File"), LC_GroupNames::FILES, commonFileActions(), agm),
+            LC_ActionNames::MenuWorkspacesRescue,
+            makeSubMenu(tr("Options"), LC_GroupNames::OPTIONS, commonOptionActions(), agm)
         }
     };
 }
@@ -207,36 +348,36 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuEmptySpaceExtended(const LC_Ac
         tr("Empty Space (Right-Click)"),
         {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, false, RS2::EntityUnknown},
         {
-            "SpecialMenu:RecentActions",
-            "EditKillAllActions",
-            makeSubMenu(tr("Select"), "select", commonSelectActions(), agm),
-            makeSubMenu(tr("Edit"), "edit", commonEditActions(), agm),
+            LC_ActionNames::MenuRecentActions,
+            ActionApplicationEditKillAllActions::NAME,
+            makeSubMenu(tr("Select"), LC_GroupNames::SELECT, commonSelectActions(), agm),
+            makeSubMenu(tr("Edit"), LC_GroupNames::EDIT, commonEditActions(), agm),
             {
-                "Menu:Draw",
+                LC_GroupNames::Menu::DRAW,
                 ":/icons/line_2p.lci",
                 {
-                    makeSubMenu(tr("Line"), "line", lineNodes, agm),
-                    makeSubMenu(tr("Polyline"), "polyline", polyNodes, agm),
-                    makeSubMenu(tr("Point"), "point", pointNodes, agm),
-                    makeSubMenu(tr("Circle"), "circle", circleNodes, agm),
-                    makeSubMenu(tr("Arc"), "curve", curveNodes, agm),
-                    makeSubMenu(tr("Polygon"), "shape", shapeNodes, agm),
-                    makeSubMenu(tr("Spline"), "spline", splineNodes, agm),
-                    makeSubMenu(tr("Ellipse"), "ellipse", ellipseNodes, agm),
-                    makeSubMenu(tr("Other"), "other", otherNodes, agm)
+                    makeSubMenu(tr("Line"), LC_GroupNames::LINE, lineNodes, agm),
+                    makeSubMenu(tr("Polyline"), LC_GroupNames::POLYLINE, polyNodes, agm),
+                    makeSubMenu(tr("Point"), LC_GroupNames::POINT, pointNodes, agm),
+                    makeSubMenu(tr("Circle"), LC_GroupNames::CIRCLE, circleNodes, agm),
+                    makeSubMenu(tr("Arc"), LC_GroupNames::CURVE, curveNodes, agm),
+                    makeSubMenu(tr("Polygon"), LC_GroupNames::SHAPE, shapeNodes, agm),
+                    makeSubMenu(tr("Spline"), LC_GroupNames::SPLINE, splineNodes, agm),
+                    makeSubMenu(tr("Ellipse"), LC_GroupNames::ELLIPSE, ellipseNodes, agm),
+                    makeSubMenu(tr("Other"), LC_GroupNames::OTHER, otherNodes, agm)
                 }
             },
-            makeSubMenu(tr("Modify"), "modify", modifyNodes, agm),
-            makeSubMenu(tr("Dimensions"), "dimension", dimNodes, agm),
-            makeSubMenu(tr("Align"), "align", commonAlignActions(), agm),
-            makeSubMenu(tr("Order"), "order", commonOrderActions(), agm),
-            makeSubMenu(tr("Layers"), "layer", {{"LayersDefreezeAll"}}, agm),
-            makeSubMenu(tr("Info"), "info", commonInfoActions(), agm),
+            makeSubMenu(tr("Modify"), LC_GroupNames::MODIFY, modifyNodes, agm),
+            makeSubMenu(tr("Dimensions"), LC_GroupNames::DIMENSION, dimNodes, agm),
+            makeSubMenu(tr("Align"), LC_GroupNames::ALIGN, commonAlignActions(), agm),
+            makeSubMenu(tr("Order"), LC_GroupNames::ORDER, commonOrderActions(), agm),
+            makeSubMenu(tr("Layers"), LC_GroupNames::LAYER, {{ActionLayersDefreezeAll::NAME}}, agm),
+            makeSubMenu(tr("Info"), LC_GroupNames::INFO, commonInfoActions(), agm),
             "-",
-            makeSubMenu(tr("View"), "view", commonViewActions(), agm),
-            makeSubMenu(tr("File"), "file", commonFileActions(), agm),
-            "SpecialMenu:WorkspacesRescue",
-            makeSubMenu(tr("Options"), "options", commonOptionActions(), agm)
+            makeSubMenu(tr("View"), LC_GroupNames::VIEW, commonViewActions(), agm),
+            makeSubMenu(tr("File"), LC_GroupNames::FILES, commonFileActions(), agm),
+            LC_ActionNames::MenuWorkspacesRescue,
+            makeSubMenu(tr("Options"), LC_GroupNames::OPTIONS, commonOptionActions(), agm)
         }
     };
 }
@@ -248,48 +389,48 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuAnyEntity(const LC_ActionGroup
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuArc(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Arc (Right-Click)"), {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityArc}, {
-                                    makeSubMenu(tr("Modify Arc"), "modify", {
-                                                    "DrawSliceDivideCircle",
-                                                    "ModifyBreakDivide",
-                                                    "ModifyCut",
-                                                    "ModifyTrimAmount",
-                                                    "ModifyTrim",
-                                                    "ModifyTrim2",
-                                                    "ModifyOffset",
-                                                    "ModifyRevertDirection",
+                                    makeSubMenu(tr("Modify Arc"), LC_GroupNames::MODIFY, {
+                                                    ActionDrawSliceDivideCircle::NAME,
+                                                    ActionModifyBreakDivide::NAME,
+                                                    ActionModifyCut::NAME,
+                                                    ActionModifyTrimAmount::NAME,
+                                                    ActionModifyTrim::NAME,
+                                                    ActionModifyTrim2::NAME,
+                                                    ActionModifyOffset::NAME,
+                                                    ActionModifyRevertDirection::NAME,
                                                     "-",
-                                                    "ModifyRound"
+                                                    ActionModifyRound::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Circle"), "circle", {
-                                                    "DrawCircleByArc",
-                                                    "DrawCircleTan1_2P",
-                                                    "DrawCircleTan2",
-                                                    "DrawCircleTan2_1P",
-                                                    "DrawCircleTan3"
+                                    makeSubMenu(tr("Draw Circle"), LC_GroupNames::CIRCLE, {
+                                                    ActionDrawCircleByArc::NAME,
+                                                    ActionDrawCircleTangental1Entity2Points::NAME,
+                                                    ActionDrawCircleTan2EntitiesRadius::NAME,
+                                                    ActionDrawCircleTangental2Entities1Point::NAME,
+                                                    ActionDrawCircleTan3Entities::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Line"), "line", {
-                                                    "DrawLineOrthTan",
-                                                    "DrawLineTangent1",
-                                                    "DrawLineTangent2",
-                                                    "DrawLineOrthogonal",
-                                                    "DrawLineRelAngle"
+                                    makeSubMenu(tr("Draw Line"), LC_GroupNames::LINE, {
+                                                    ActionDrawLineOrthTan::NAME,
+                                                    ActionDrawLineTangent1::NAME,
+                                                    ActionDrawLineTangent2::NAME,
+                                                    ActionDrawLineOrthogonal::NAME,
+                                                    ActionDrawLineRelAngle::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {
-                                                    "DrawArcTangential",
-                                                    "DrawCross",
-                                                    "DrawCircleParallel",
-                                                    "DrawLineParallelThrough",
-                                                    "DrawBoundingBox",
-                                                    "PolylineSegment"
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {
+                                                    ActionDrawArcTangential::NAME,
+                                                    ActionDrawCenterMark::NAME,
+                                                    ActionDrawCircleParallel::NAME,
+                                                    ActionDrawLineParallelThrough::NAME,
+                                                    ActionDrawBoundingBox::NAME,
+                                                    ActionPolylineSegment::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Dimensions"), "dimension", {
-                                                    "DimRadial",
-                                                    "DimDiametric",
-                                                    "DimArc",
-                                                    "DimLeader",
-                                                    "DimOrdinate",
+                                    makeSubMenu(tr("Dimensions"), LC_GroupNames::DIMENSION, {
+                                                    ActionDimRadial::NAME,
+                                                    ActionDimDiametric::NAME,
+                                                    ActionDimArc::NAME,
+                                                    ActionDimLeader::NAME,
+                                                    ActionDimOrdinate::NAME,
                                                     "-",
-                                                    "DimStyles"
+                                                    ActionApplicationDimStyles::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -297,44 +438,44 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuArc(const LC_ActionGroupManage
 ContextMenuDef LC_DefaultContextMenusBuilder::menuPolyline(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Polyline (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityPolyline}, {
-                                    makeSubMenu(tr("Modify Polyline"), "modify", {
-                                                    "PolylineAdd",
-                                                    "PolylineAppend",
-                                                    "PolylineDel",
-                                                    "PolylineDelBetween",
-                                                    "PolylineTrim",
-                                                    "PolylineSegmentType",
-                                                    "PolylineArcToLines",
-                                                    "PolylineSegment",
-                                                    "PolylineEquidistant",
-                                                    "BlocksExplode",
-                                                    "ModifyRevertDirection",
-                                                    "ModifyOffset"
+                                    makeSubMenu(tr("Modify Polyline"), LC_GroupNames::MODIFY, {
+                                                    ActionPolylineAdd::NAME,
+                                                    ActionPolylineAppend::NAME,
+                                                    ActionPolylineDel::NAME,
+                                                    ActionPolylineDelBetween::NAME,
+                                                    ActionPolylineTrim::NAME,
+                                                    ActionPolylineChangeSegmentType::NAME,
+                                                    ActionPolylineArcsToLines::NAME,
+                                                    ActionPolylineSegment::NAME,
+                                                    ActionPolylineEquidistant::NAME,
+                                                    ActionBlocksExplode::NAME,
+                                                    ActionModifyRevertDirection::NAME,
+                                                    ActionModifyOffset::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Line"), "line", {
-                                                    "DrawLineBisector",
-                                                    "DrawLineOrthTan",
-                                                    "DrawLineTangent1",
-                                                    "DrawLineTangent2",
-                                                    "DrawLineOrthogonal",
-                                                    "DrawLineRelAngle"
+                                    makeSubMenu(tr("Draw Line"), LC_GroupNames::LINE, {
+                                                    ActionDrawLineBisector::NAME,
+                                                    ActionDrawLineOrthTan::NAME,
+                                                    ActionDrawLineTangent1::NAME,
+                                                    ActionDrawLineTangent2::NAME,
+                                                    ActionDrawLineOrthogonal::NAME,
+                                                    ActionDrawLineRelAngle::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {
-                                                    "PolylineEquidistant",
-                                                    "DrawLineParallelThrough",
-                                                    "DrawSplineFromPolyline",
-                                                    "DrawBoundingBox"
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {
+                                                    ActionPolylineEquidistant::NAME,
+                                                    ActionDrawLineParallelThrough::NAME,
+                                                    ActionDrawSplineFromPolyline::NAME,
+                                                    ActionDrawBoundingBox::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Dimensions"), "dimension", {
-                                                    "DimAligned",
-                                                    "DimLinear",
-                                                    "DimLinearHor",
-                                                    "DimLinearVer",
-                                                    "DimAngular",
-                                                    "DimLeader",
-                                                    "DimOrdinate",
+                                    makeSubMenu(tr("Dimensions"), LC_GroupNames::DIMENSION, {
+                                                    ActionDimAligned::NAME,
+                                                    ActionDimLinear::NAME,
+                                                    ActionDimLinearHor::NAME,
+                                                    ActionDimLinearVer::NAME,
+                                                    ActionDimAngular::NAME,
+                                                    ActionDimLeader::NAME,
+                                                    ActionDimOrdinate::NAME,
                                                     "-",
-                                                    "DimStyles"
+                                                    ActionApplicationDimStyles::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -342,14 +483,14 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuPolyline(const LC_ActionGroupM
 ContextMenuDef LC_DefaultContextMenusBuilder::menuSpline(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Spline (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntitySpline}, {
-                                    makeSubMenu(tr("Modify Spline"), "modify", {
-                                                    "DrawSplinePointsAdd",
-                                                    "DrawSplinePointsAppend",
-                                                    "DrawSplinePointsRemove",
-                                                    "DrawSplineExplode",
-                                                    "DrawSplinePointsDelTwo",
-                                                    "BlocksExplode",
-                                                    "ModifyRevertDirection"
+                                    makeSubMenu(tr("Modify Spline"), LC_GroupNames::MODIFY, {
+                                                    ActionDrawSplinePointAdd::NAME,
+                                                    ActionDrawSplinePointAppend::NAME,
+                                                    ActionDrawSplinePointRemove::NAME,
+                                                    ActionDrawSplineExplode::NAME,
+                                                    ActionDrawSplinePointDelTwo::NAME,
+                                                    ActionBlocksExplode::NAME,
+                                                    ActionModifyRevertDirection::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -357,36 +498,36 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuSpline(const LC_ActionGroupMan
 ContextMenuDef LC_DefaultContextMenusBuilder::menuSplinePoints(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Spline by Points (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntitySplinePoints}, {
-                                    makeSubMenu(tr("Modify Spline Points"), "modify", {
-                                                    "DrawSplinePointsAdd",
-                                                    "DrawSplinePointsAppend",
-                                                    "DrawSplinePointsRemove",
-                                                    "DrawSplineExplode",
-                                                    "DrawSplinePointsDelTwo",
-                                                    "ModifyCut",
-                                                    "ModifyRevertDirection"
+                                    makeSubMenu(tr("Modify Spline Points"), LC_GroupNames::MODIFY, {
+                                                    ActionDrawSplinePointAdd::NAME,
+                                                    ActionDrawSplinePointAppend::NAME,
+                                                    ActionDrawSplinePointRemove::NAME,
+                                                    ActionDrawSplineExplode::NAME,
+                                                    ActionDrawSplinePointDelTwo::NAME,
+                                                    ActionModifyCut::NAME,
+                                                    ActionModifyRevertDirection::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {{"DrawLineTangent1"}, {"DrawBoundingBox"}}, agm)
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {{ActionDrawLineTangent1::NAME}, {ActionDrawBoundingBox::NAME}}, agm)
                                 }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuEllipse(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Ellipse (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityEllipse}, {
-                                    "ModifyCut",
-                                    "ModifyRound",
-                                    makeSubMenu(tr("Draw Line"), "line", {
-                                                    "DrawLineOrthTan",
-                                                    "DrawLineOrthogonal",
-                                                    "DrawLineTangent1",
-                                                    "DrawLineTangent2",
-                                                    "DrawLineRelAngle"
+                                    ActionModifyCut::NAME,
+                                    ActionModifyRound::NAME,
+                                    makeSubMenu(tr("Draw Line"), LC_GroupNames::LINE, {
+                                                    ActionDrawLineOrthTan::NAME,
+                                                    ActionDrawLineOrthogonal::NAME,
+                                                    ActionDrawLineTangent1::NAME,
+                                                    ActionDrawLineTangent2::NAME,
+                                                    ActionDrawLineRelAngle::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {
-                                                    "DrawCross",
-                                                    "DrawBoundingBox",
-                                                    "DrawArcTangential",
-                                                    "ModifyRevertDirection"
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {
+                                                    ActionDrawCenterMark::NAME,
+                                                    ActionDrawBoundingBox::NAME,
+                                                    ActionDrawArcTangential::NAME,
+                                                    ActionModifyRevertDirection::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -394,36 +535,36 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuEllipse(const LC_ActionGroupMa
 ContextMenuDef LC_DefaultContextMenusBuilder::menuPoint(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Point (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityPoint}, {
-                                    "SelectPoints",
-                                    "PasteToPoints",
-                                    "DrawPointsMiddle",
-                                    "DrawLinePoints",
-                                    "DrawPointLattice"
+                                    ActionSelectPoints::NAME,
+                                    ActionPasteToPoints::NAME,
+                                    ActionDrawPointsMiddle::NAME,
+                                    ActionDrawPointsLine::NAME,
+                                    ActionDrawPointsLattice::NAME
                                 }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuParabola(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Parabola (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityParabola}, {
-                                    "DrawLineOrthTan",
-                                    "DrawLineTangent1",
-                                    "DrawLineTangent2",
-                                    "ModifyCut",
-                                    "DrawBoundingBox"
+                                    ActionDrawLineOrthTan::NAME,
+                                    ActionDrawLineTangent1::NAME,
+                                    ActionDrawLineTangent2::NAME,
+                                    ActionModifyCut::NAME,
+                                    ActionDrawBoundingBox::NAME
                                 }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuText(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Text (Right-Click)"), {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityText},
-                                {ActionNode("ModifyExplodeText"), ActionNode("BlocksExplode"), ActionNode("DrawBoundingBox")}, agm);
+                                {ActionNode(ActionModifyExplodeText::NAME), ActionNode(ActionBlocksExplode::NAME), ActionNode(ActionDrawBoundingBox::NAME)}, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuMText(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("MText (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityMText}, {
-                                    "ModifyExplodeText",
-                                    "BlocksExplode",
-                                    "DrawBoundingBox"
+                                    ActionModifyExplodeText::NAME,
+                                    ActionBlocksExplode::NAME,
+                                    ActionDrawBoundingBox::NAME
                                 }, agm);
 }
 
@@ -431,8 +572,8 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuInsert(const LC_ActionGroupMan
     return assembleGeometryMenu(tr("Block Insert (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityInsert}, {
                                     LC_ActionNames::ActionEditBlock,
-                                    "EntityInfo",
-                                    "BlocksExplode"
+                                    ActionInfoProperties::NAME,
+                                    ActionBlocksExplode::NAME
                                 }, agm);
 }
 
@@ -449,92 +590,92 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuHatch(const LC_ActionGroupMana
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimAligned(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Aligned (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimAligned}, {
-                                     "DimPickApply",
-                                     "DimBaseline",
-                                     "DimContinue",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimBaseline::NAME,
+                                     ActionDimContinue::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimRadial(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Radial (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimRadial}, {
-                                     "DimPickApply",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimDiametric(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Diametric (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimDiametric}, {
-                                     "DimPickApply",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimArc(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Arc (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimArc}, {
-                                     "DimPickApply",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimOrdinate(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Ordinate (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimOrdinate}, {
-                                     "DimPickApply",
-                                     "DimOrdinateForBase",
-                                     "DimOrdinateReBase",
-                                     "UCSSetByDimOrdinate",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimOrdByOriginSelect::NAME,
+                                     ActionDimOrdRebase::NAME,
+                                     ActionUCSSetByDimOrdinate::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimLeader(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Leader (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimLeader}, {
-                                     "DimPickApply",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
@@ -542,7 +683,7 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuAutoZoom() {
     return {
         tr("AutoZoom (Middle Double-Click)"),
         {LC_MenuActivator::MIDDLE, LC_MenuActivator::DBL_CLICK, false, RS2::EntityUnknown},
-        {ActionNode("ZoomAuto")}
+        {ActionNode(ActionZoomAuto::NAME)}
     };
 }
 
@@ -553,59 +694,59 @@ bool LC_DefaultContextMenusBuilder::isBuiltInContextMenu(const ContextMenuDef& m
 ContextMenuDef LC_DefaultContextMenusBuilder::menuLine(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Line (Right-Click)"), {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityLine},
                                 {
-                                    makeSubMenu(tr("Modify Line"), "modify", {
-                                                    "DrawSliceDivideLine",
-                                                    "ModifyCut",
-                                                    "ModifyBreakDivide",
-                                                    "ModifyTrimAmount",
-                                                    "ModifyLineJoin",
-                                                    "ModifyTrim",
-                                                    "ModifyTrim2",
-                                                    "ModifyLineGap",
-                                                    "ModifyOffset",
-                                                    "ModifyRevertDirection",
+                                    makeSubMenu(tr("Modify Line"), LC_GroupNames::MODIFY, {
+                                                    ActionDrawSliceDivideLine::NAME,
+                                                    ActionModifyCut::NAME,
+                                                    ActionModifyBreakDivide::NAME,
+                                                    ActionModifyTrimAmount::NAME,
+                                                    ActionModifyLineJoin::NAME,
+                                                    ActionModifyTrim::NAME,
+                                                    ActionModifyTrim2::NAME,
+                                                    ActionModifyLineGap::NAME,
+                                                    ActionModifyOffset::NAME,
+                                                    ActionModifyRevertDirection::NAME,
                                                     "-",
-                                                    "ModifyRound",
-                                                    "ModifyBevel"
+                                                    ActionModifyRound::NAME,
+                                                    ActionModifyBevel::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Line"), "line", {
-                                                    "DrawLineParallelThrough",
-                                                    "DrawLineOrthogonalRel",
-                                                    "DrawLineOrthogonal",
-                                                    "DrawLineParallel",
-                                                    "DrawLineRel",
-                                                    "DrawLineRelAngle",
-                                                    "DrawLineAngleRel",
-                                                    "DrawLineOrthTan",
-                                                    "DrawLineBisector",
-                                                    "DrawLineFree",
-                                                    "DrawLineMiddle",
-                                                    "DrawLineFromPointToLine",
-                                                    "DrawLineRadiant"
+                                    makeSubMenu(tr("Draw Line"), LC_GroupNames::LINE, {
+                                                    ActionDrawLineParallelThrough::NAME,
+                                                    ActionDrawLineOrthogonalRel::NAME,
+                                                    ActionDrawLineOrthogonal::NAME,
+                                                    ActionDrawLineParallel::NAME,
+                                                    ActionDrawSnakeLine::NAME,
+                                                    ActionDrawLineRelAngle::NAME,
+                                                    ActionDrawLineAngleRel::NAME,
+                                                    ActionDrawLineOrthTan::NAME,
+                                                    ActionDrawLineBisector::NAME,
+                                                    ActionDrawLineFreehand::NAME,
+                                                    ActionDrawCenterLine::NAME,
+                                                    ActionDrawLineFromPointToLine::NAME,
+                                                    ActionDrawLineRadiant::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Circle"), "circle", {
-                                                    "DrawCircleTan1_2P",
-                                                    "DrawCircleTan2",
-                                                    "DrawCircleTan2_1P",
-                                                    "DrawCircleTan3",
-                                                    "DrawCircleInscribe"
+                                    makeSubMenu(tr("Draw Circle"), LC_GroupNames::CIRCLE, {
+                                                    ActionDrawCircleTangental1Entity2Points::NAME,
+                                                    ActionDrawCircleTan2EntitiesRadius::NAME,
+                                                    ActionDrawCircleTangental2Entities1Point::NAME,
+                                                    ActionDrawCircleTan3Entities::NAME,
+                                                    ActionDrawCircleInscribe::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {
-                                                    "DrawArcTangential",
-                                                    "DrawEllipseInscribe",
-                                                    "DrawBoundingBox",
-                                                    "PolylineSegment"
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {
+                                                    ActionDrawArcTangential::NAME,
+                                                    ActionDrawEllipseInscribe::NAME,
+                                                    ActionDrawBoundingBox::NAME,
+                                                    ActionPolylineSegment::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Dimensions"), "dimension", {
-                                                    "DimAligned",
-                                                    "DimLinear",
-                                                    "DimLinearHor",
-                                                    "DimLinearVer",
-                                                    "DimAngular",
-                                                    "DimLeader",
-                                                    "DimOrdinate",
+                                    makeSubMenu(tr("Dimensions"), LC_GroupNames::DIMENSION, {
+                                                    ActionDimAligned::NAME,
+                                                    ActionDimLinear::NAME,
+                                                    ActionDimLinearHor::NAME,
+                                                    ActionDimLinearVer::NAME,
+                                                    ActionDimAngular::NAME,
+                                                    ActionDimLeader::NAME,
+                                                    ActionDimOrdinate::NAME,
                                                     "-",
-                                                    "DimStyles"
+                                                    ActionApplicationDimStyles::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -613,42 +754,42 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuLine(const LC_ActionGroupManag
 ContextMenuDef LC_DefaultContextMenusBuilder::menuCircle(const LC_ActionGroupManager* agm) {
     return assembleGeometryMenu(tr("Circle (Right-Click)"),
                                 {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityCircle}, {
-                                    makeSubMenu(tr("Modify Circle"), "modify", {
-                                                    "DrawSliceDivideCircle",
-                                                    "ModifyBreakDivide",
-                                                    "ModifyCut",
-                                                    "ModifyTrim",
-                                                    "ModifyTrim2",
-                                                    "ModifyOffset",
+                                    makeSubMenu(tr("Modify Circle"), LC_GroupNames::MODIFY, {
+                                                    ActionDrawSliceDivideCircle::NAME,
+                                                    ActionModifyBreakDivide::NAME,
+                                                    ActionModifyCut::NAME,
+                                                    ActionModifyTrim::NAME,
+                                                    ActionModifyTrim2::NAME,
+                                                    ActionModifyOffset::NAME,
                                                     "-",
-                                                    "ModifyRound"
+                                                    ActionModifyRound::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Circle"), "circle", {
-                                                    "DrawCircleTan1_2P",
-                                                    "DrawCircleTan2",
-                                                    "DrawCircleTan2_1P",
-                                                    "DrawCircleTan3",
-                                                    "DrawCircleParallel",
-                                                    "DrawLineParallelThrough"
+                                    makeSubMenu(tr("Draw Circle"), LC_GroupNames::CIRCLE, {
+                                                    ActionDrawCircleTangental1Entity2Points::NAME,
+                                                    ActionDrawCircleTan2EntitiesRadius::NAME,
+                                                    ActionDrawCircleTangental2Entities1Point::NAME,
+                                                    ActionDrawCircleTan3Entities::NAME,
+                                                    ActionDrawCircleParallel::NAME,
+                                                    ActionDrawLineParallelThrough::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Line"), "line", {
-                                                    "DrawLineOrthTan",
-                                                    "DrawLineTangent1",
-                                                    "DrawLineTangent2",
-                                                    "DrawLineRelAngle",
-                                                    "DrawLineOrthogonal"
+                                    makeSubMenu(tr("Draw Line"), LC_GroupNames::LINE, {
+                                                    ActionDrawLineOrthTan::NAME,
+                                                    ActionDrawLineTangent1::NAME,
+                                                    ActionDrawLineTangent2::NAME,
+                                                    ActionDrawLineRelAngle::NAME,
+                                                    ActionDrawLineOrthogonal::NAME
                                                 }, agm),
-                                    makeSubMenu(tr("Draw Other"), "other", {
-                                                    "DrawCross",
-                                                    "DrawBoundingBox"
+                                    makeSubMenu(tr("Draw Other"), LC_GroupNames::OTHER, {
+                                                    ActionDrawCenterMark::NAME,
+                                                    ActionDrawBoundingBox::NAME
                                                 },agm),
-                                    makeSubMenu(tr("Dimensions"), "dimension", {
-                                                    "DimRadial",
-                                                    "DimDiametric",
-                                                    "DimLeader",
-                                                    "DimOrdinate",
+                                    makeSubMenu(tr("Dimensions"), LC_GroupNames::DIMENSION, {
+                                                    ActionDimRadial::NAME,
+                                                    ActionDimDiametric::NAME,
+                                                    ActionDimLeader::NAME,
+                                                    ActionDimOrdinate::NAME,
                                                     "-",
-                                                    "DimStyles"
+                                                    ActionApplicationDimStyles::NAME
                                                 }, agm)
                                 }, agm);
 }
@@ -656,34 +797,34 @@ ContextMenuDef LC_DefaultContextMenusBuilder::menuCircle(const LC_ActionGroupMan
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimLinear(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Linear (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimLinear}, {
-                                     "DimPickApply",
-                                     "DimBaseline",
-                                     "DimContinue",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimBaseline::NAME,
+                                     ActionDimContinue::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
 ContextMenuDef LC_DefaultContextMenusBuilder::menuDimAngular(const LC_ActionGroupManager* agm) {
     return assembleDimensionMenu(tr("Dimension Angular (Right-Click)"),
                                  {LC_MenuActivator::RIGHT, LC_MenuActivator::CLICK_RELEASE, true, RS2::EntityDimAngular}, {
-                                     "DimPickApply",
-                                     "DimBaseline",
-                                     "DimContinue",
-                                     "DimRegenerate",
+                                     ActionDimStyleApply::NAME,
+                                     ActionDimBaseline::NAME,
+                                     ActionDimContinue::NAME,
+                                     ActionDimRegenerate::NAME,
                                      "-",
-                                     "DimMeasuredValueCopy",
-                                     "DimMeasuredValueCopyFormatted",
+                                     ActionApplicationDimMeasuredValueCopy::NAME,
+                                     ActionApplicationDimMeasuredValueCopyFormatted::NAME,
                                      "-",
-                                     "DimStyles",
+                                     ActionApplicationDimStyles::NAME,
                                      "-",
-                                     "EntityInfo"
+                                     ActionInfoProperties::NAME
                                  }, agm);
 }
 
@@ -767,168 +908,168 @@ ContextMenusConfig LC_DefaultContextMenusBuilder::createExtendedConfig(const LC_
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonEditActions() {
     return {
-        "EditUndo",
-        "EditRedo",
+        ActionEditUndo::NAME,
+        ActionEditRedo::NAME,
         "-",
-        "EditCopy",
-        "EditCopyQuick",
+        ActionEditCopy::NAME,
+        ActionEditCopyQuick::NAME,
         "-",
-        "EditPaste",
-        "EditPasteTransform",
-        "PasteToPoints",
+        ActionEditPaste::NAME,
+        ActionEditPasteTransform::NAME,
+        ActionPasteToPoints::NAME,
         "-",
-        "EditCut",
-        "EditCutQuick",
+        ActionEditCut::NAME,
+        ActionEditCutQuick::NAME,
         "-",
-        "PenPick",
-        "PenPickResolved",
-        "PenApply",
-        "PenCopy"
+        ActionPenPick::NAME,
+        ActionPenPickResolved::NAME,
+        ActionPenApply::NAME,
+        ActionPenCopy::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonSelectActions() {
     return {
-        "SelectSingle",
-        "SelectContour",
-        "SelectIntersected",
-        "DeselectIntersected",
-        "SelectLayer",
-        "SelectPoints",
-        "SelectWindow",
-        "DeselectWindow",
-        "SelectAll",
-        "DeselectAll",
-        "SelectInvert",
-        "SelectQuick",
-        "SelectionModeToggle"
+        ActionSelectSingle::NAME,
+        ActionSelectContour::NAME,
+        ActionSelectIntersected::NAME,
+        ActionDeselectIntersected::NAME,
+        ActionSelectLayer::NAME,
+        ActionSelectPoints::NAME,
+        ActionSelectWindow::NAME,
+        ActionDeselectWindow::NAME,
+        ActionSelectAll::NAME,
+        ActionDeselectAll::NAME,
+        ActionSelectInvert::NAME,
+        ActionSelectQuick::NAME,
+        ActionSelectModeToggle::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonModifyActions() {
     return {
-        "ModifyMove",
-        "ModifyCopy",
-        "ModifyDuplicate",
-        "ModifyRotate",
-        "ModifyMirror",
-        "ModifyScale",
-        "ModifyStretch",
-        "ModifyMoveRotate",
-        "ModifyRotate2",
+        ActionModifyMove::NAME,
+        ActionModifyCopy::NAME,
+        ActionModifyDuplicate::NAME,
+        ActionModifyRotate::NAME,
+        ActionModifyMirror::NAME,
+        ActionModifyScale::NAME,
+        ActionModifyStretch::NAME,
+        ActionModifyMoveRotate::NAME,
+        ActionModifyRotateTwice::NAME,
         "-",
-        "ModifyDelete",
-        "EntityInfo"
+        ActionModifyDelete::NAME,
+        ActionInfoProperties::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonAlignActions() {
-    return {{"ModifyAlign"}, {"ModifyAlignOne"}, {"ModifyAlignRef"}};
+    return {{ActionModifyAlign::NAME}, {ActionModifyAlignOne::NAME}, {ActionModifyAlignRef::NAME}};
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonOrderActions() {
     return {
-        "OrderBottom",
-        "OrderLower",
+        ActionOrderBottom::NAME,
+        ActionOrderLower::NAME,
         "-",
-        "OrderTop",
-        "OrderRaise"
+        ActionOrderTop::NAME,
+        ActionOrderRaise::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonLayerActions() {
     return {
-        "SpecialAction:EntityLayerActivate",
-        "EntityLayerView",
-        "EntityLayerLock",
-        "EntityLayerPrint",
-        "EntityLayerConstruction",
-        "EntityLayerHideOthers",
-        "LayersDefreezeAll"
+        LC_ActionNames::ActionEntityLayerActivate,
+        ActionLayerEntityToggleView::NAME,
+        ActionLayerEntityToggleLock::NAME,
+        ActionLayerEntityTogglePrint::NAME,
+        ActionLayerEntityToggleConstruction::NAME,
+        ActionLayerEntityHideOthers::NAME,
+        ActionLayersDefreezeAll::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonInfoActions() {
     return {
-        "EntityInfo",
-        "InfoPoint",
-        "InfoDist2",
-        "InfoDist",
-        "InfoDist3",
-        "InfoAngle",
-        "InfoAngle3Points",
-        "InfoTotalLength",
-        "InfoArea",
-        "PickCoordinates",
+        ActionInfoProperties::NAME,
+        ActionInfoPoint::NAME,
+        ActionInfoDistEntity2Point::NAME,
+        ActionInfoDistPoint2Point::NAME,
+        ActionInfoDistPoint2Entity::NAME,
+        ActionInfoAngle::NAME,
+        ActionInfoAngle3Points::NAME,
+        ActionInfoTotalLength::NAME,
+        ActionInfoArea::NAME,
+        ActionInfoPickCoordinates::NAME,
         "-",
-        "EntityDescriptionInfo"
+        ActionApplicationEntityDescriptionInfo::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonViewActions() {
     return {
-        "Fullscreen",
-        "ViewGrid",
-        "ViewDraft",
-        "ViewLinesDraft",
-        "ViewAntialiasing",
+        ActionApplicationFullscreen::NAME,
+        ActionApplicationViewGrid::NAME,
+        ActionApplicationViewDraft::NAME,
+        ActionApplicationViewLinesDraft::NAME,
+        ActionApplicationViewAntialiasing::NAME,
         "-",
-        "ViewGridOrtho",
-        "ViewGridIsoLeft",
-        "ViewGridIsoTop",
-        "ViewGridIsoRight",
+        ActionApplicationViewGridOrtho::NAME,
+        ActionApplicationViewGridIsoLeft::NAME,
+        ActionApplicationViewGridIsoTop::NAME,
+        ActionApplicationViewGridIsoRight::NAME,
         "-",
-        "ZoomRedraw",
-        "ZoomIn",
-        "ZoomOut",
-        "ZoomAuto",
-        "ZoomPrevious",
-        "ZoomWindow",
-        "ZoomPan",
+        ActionZoomRedraw::NAME,
+        ActionZoomIn::NAME,
+        ActionZoomOut::NAME,
+        ActionZoomAuto::NAME,
+        ActionZoomPrevious::NAME,
+        ActionZoomWindow::NAME,
+        ActionZoomPan::NAME,
         "-",
-        "ZoomViewSave",
+        ActionApplicationZoomViewSave::NAME,
         {
-            "Menu:ViewsRestore",
+            LC_GroupNames::Menu::VIEWS_RESTORE,
             ":/icons/nview_visible.lci",
-            {{"ZoomViewRestore1"}, {"ZoomViewRestore2"}, {"ZoomViewRestore3"}, {"ZoomViewRestore4"}, {"ZoomViewRestore5"}}
+            {{ActionApplicationZoomViewRestore1::NAME}, {ActionApplicationZoomViewRestore2::NAME}, {ActionApplicationZoomViewRestore3::NAME}, {ActionApplicationZoomViewRestore4::NAME}, {ActionApplicationZoomViewRestore5::NAME}}
         },
         "-",
-        "UCSCreate",
-        "UCSSetWCS",
-        "UCSSetByDimOrdinate",
+        ActionUCSCreate::NAME,
+        ActionUCSSetWCS::NAME,
+        ActionUCSSetByDimOrdinate::NAME,
         LC_ActionNames::MenuUCSList
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonFileActions() {
     return {
-        "FileNew",
-        "FileNewTemplate",
-        "FileOpen",
-        "SpecialMenu:RecentFiles",
+        ActionApplicationFileNew::NAME,
+        ActionApplicationFileNewTemplate::NAME,
+        ActionApplicationFileOpen::NAME,
+        LC_ActionNames::MenuRecentFiles,
         "-",
-        "FileSave",
-        "FileSaveAs",
-        "FileSaveAll",
+        ActionApplicationFileSave::NAME,
+        ActionApplicationFileSaveAs::NAME,
+        ActionApplicationFileSaveAll::NAME,
         "-",
-        {"Menu:Import", ":/icons/import.lci", {{"DrawImage"}, {"BlocksImport"}}},
-        {"Menu:Export", ":/icons/export.lci", {{"FileExportMakerCam"}, {"FilePrintPDF"}, {"FileExport"}}},
+        {LC_GroupNames::Menu::IMPORT, ":/icons/import.lci", {{ActionDrawImage::NAME}, {ActionApplicationBlocksImport::NAME}}},
+        {LC_GroupNames::Menu::EXPORT, ":/icons/export.lci", {{ActionApplicationFileExportMakerCam::NAME}, {ActionApplicationFilePrintPDF::NAME}, {ActionApplicationFileExport::NAME}}},
         "-",
-        "FilePrint",
-        "FilePrintPreview",
+        ActionApplicationFilePrint::NAME,
+        ActionApplicationFilePrintPreview::NAME,
         "-",
-        "FileClose",
-        "FileCloseAll",
-        "FileQuit"
+        ActionApplicationFileClose::NAME,
+        ActionApplicationFileCloseAll::NAME,
+        ActionApplicationFileQuit::NAME
     };
 }
 
 QList<ActionNode> LC_DefaultContextMenusBuilder::commonOptionActions() {
     return {
-        "OptionsDrawing",
-        "OptionsGeneral",
-        "OptionsDrafting",
-        "OptionsStyling", 
-        "OptionsCustomization"
+        ActionOptionsDrawing::NAME,
+        ActionApplicationOptionsGeneral::NAME,
+        ActionApplicationOptionsDrafting::NAME,
+        ActionApplicationOptionsStyling::NAME, 
+        ActionApplicationOptionsCustomization::NAME
     };
 }
